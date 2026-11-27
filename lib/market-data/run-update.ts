@@ -6,6 +6,7 @@
 import { db } from '@/db'
 import { userPreferences, users } from '@/db/schema'
 import { and, eq, isNotNull } from 'drizzle-orm'
+import { recordAdvice } from '@/lib/advice/service'
 import { runFoWatch, sendEntryAlerts } from '@/lib/fo-watch/service'
 import logger from '@/lib/logger'
 import { runPositionalWatch } from '@/lib/positional/service'
@@ -33,6 +34,8 @@ export async function runMarketDataUpdate(): Promise<UpdateSummary> {
   await runFoWatch()
   // Positional signals read the prices and results dates just loaded. Failures are logged inside
   await runPositionalWatch()
+  const advice = await recordAdvice()
+  if (advice) logger.info('Advice saved', { rows: advice })
   return summary
 }
 

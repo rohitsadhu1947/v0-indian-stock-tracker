@@ -979,3 +979,16 @@ export const modelPortfolioEvents = pgTable('model_portfolio_events', {
 }, (table) => ({
   portfolioDateIdx: index('model_portfolio_events_portfolio_date_idx').on(table.portfolioId, table.date),
 }))
+
+export const adviceLog = pgTable('advice_log', {
+  id: serial('id').primaryKey(),
+  adviceDate: date('advice_date').notNull(),
+  source: text('source').notNull(),
+  stock: text('stock').notNull(),
+  action: text('action').notNull(),
+  quantity: integer('quantity'),
+  price: doublePrecision('price').notNull(),
+  targetPrice: doublePrecision('target_price'),
+}, (table) => ({
+  unique: uniqueIndex('advice_log_source_advice_date_stock_action_key').on(table.source, table.adviceDate, table.stock, table.action),
+}))
