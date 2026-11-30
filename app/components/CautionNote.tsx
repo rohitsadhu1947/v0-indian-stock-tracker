@@ -5,7 +5,7 @@ import { cautionText, type Caution } from '@/lib/positional/caution'
 export default function CautionNote({ caution }: { caution: Caution | undefined }) {
   if (!caution) return null
   return (
-    <div style={{ color: '#f2cc60', fontSize: '0.8em', fontWeight: 400, whiteSpace: 'normal', maxWidth: 320, marginTop: 2 }}>
+    <div style={{ color: 'var(--vt-paper-text)', fontSize: '0.8em', fontWeight: 400, whiteSpace: 'normal', maxWidth: 320, marginTop: 2 }}>
       Caution: {cautionText(caution)}
     </div>
   )
