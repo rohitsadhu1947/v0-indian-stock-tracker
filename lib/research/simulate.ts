@@ -37,6 +37,11 @@ export interface Strategy {
   name: string
   /** Target weights by symbol. They may sum to less than 1; the rest is cash. */
   targets(ctx: StrategyContext): Record<string, number>
+  /**
+   * Optional, asked at every session's close: holdings to sell in full during
+   * the next session. The cash stays idle until the next month-end.
+   */
+  exits?(date: number, held: string[]): string[]
 }
 
 export interface SimOptions {
@@ -247,6 +252,8 @@ export function simulate(market: Market, strategy: Strategy, options: Partial<Si
     const equity = equityAt(date, symbol => lastClose(symbol, date))
     result.dates.push(date)
     result.equity.push(equity)
+
+    if (strategy.exits && units.size) for (const symbol of strategy.exits(date, [...units.keys()])) if (units.has(symbol)) blockedExits.add(symbol)
 
     const monthEnd = t < last && Math.floor(sessions[t + 1] / 100) !== Math.floor(date / 100)
     if (monthEnd) {

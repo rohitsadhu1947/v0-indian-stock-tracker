@@ -1,0 +1,282 @@
+{
+  "note": "Monthly Plan as a book, after charges and tax. A new pick that closes the stated distance below its month-end close within its first sessions is sold during the next session at the average price. The cash earns 6% until the next month-end.",
+  "growth": {
+    "as now": {
+      "cagrPct": 21.45,
+      "maxDrawdownPct": -44.39,
+      "newPicks": 572,
+      "soldEarly": 0,
+      "charges": 450343,
+      "tax": 3161196,
+      "periods": {
+        "2011-2019": 14.53,
+        "2020-2022": 33.29,
+        "2023-now": 29.33
+      }
+    },
+    "sell on a 5% fall in the first 10 sessions": {
+      "cagrPct": 19.52,
+      "maxDrawdownPct": -43.23,
+      "newPicks": 800,
+      "soldEarly": 293,
+      "charges": 516647,
+      "tax": 2183327,
+      "periods": {
+        "2011-2019": 12.7,
+        "2020-2022": 34.38,
+        "2023-now": 25.13
+      }
+    },
+    "the same, not bought back for 1 month": {
+      "cagrPct": 20.79,
+      "maxDrawdownPct": -42.82,
+      "newPicks": 802,
+      "soldEarly": 289,
+      "charges": 582149,
+      "tax": 2451727,
+      "periods": {
+        "2011-2019": 12.46,
+        "2020-2022": 37.93,
+        "2023-now": 28.6
+      }
+    },
+    "the same, not bought back for 3 months": {
+      "cagrPct": 21.09,
+      "maxDrawdownPct": -40.84,
+      "newPicks": 796,
+      "soldEarly": 289,
+      "charges": 611661,
+      "tax": 2499702,
+      "periods": {
+        "2011-2019": 13.25,
+        "2020-2022": 40.39,
+        "2023-now": 25.99
+      }
+    },
+    "sell on an 8% fall in the first 10 sessions, 1 month": {
+      "cagrPct": 20.29,
+      "maxDrawdownPct": -46.04,
+      "newPicks": 702,
+      "soldEarly": 156,
+      "charges": 497750,
+      "tax": 2355231,
+      "periods": {
+        "2011-2019": 12.81,
+        "2020-2022": 36.29,
+        "2023-now": 26.63
+      }
+    },
+    "sell on a 5% fall in the first 20 sessions, 1 month": {
+      "cagrPct": 20.18,
+      "maxDrawdownPct": -43.51,
+      "newPicks": 948,
+      "soldEarly": 473,
+      "charges": 680813,
+      "tax": 2107143,
+      "periods": {
+        "2011-2019": 12.54,
+        "2020-2022": 39.88,
+        "2023-now": 24.39
+      }
+    },
+    "sell on a 10% fall in the first 20 sessions, 1 month": {
+      "cagrPct": 20.38,
+      "maxDrawdownPct": -43.83,
+      "newPicks": 727,
+      "soldEarly": 206,
+      "charges": 545090,
+      "tax": 2527586,
+      "periods": {
+        "2011-2019": 13.14,
+        "2020-2022": 36.31,
+        "2023-now": 26.2
+      }
+    }
+  },
+  "balanced": {
+    "as now": {
+      "cagrPct": 17.62,
+      "maxDrawdownPct": -27.98,
+      "newPicks": 327,
+      "soldEarly": 0,
+      "charges": 233362,
+      "tax": 1721454,
+      "periods": {
+        "2011-2019": 18.32,
+        "2020-2022": 16.9,
+        "2023-now": 16.53
+      }
+    },
+    "sell on a 5% fall in the first 10 sessions": {
+      "cagrPct": 16.7,
+      "maxDrawdownPct": -27.13,
+      "newPicks": 400,
+      "soldEarly": 91,
+      "charges": 244463,
+      "tax": 1329314,
+      "periods": {
+        "2011-2019": 16.92,
+        "2020-2022": 16.1,
+        "2023-now": 16.6
+      }
+    },
+    "the same, not bought back for 1 month": {
+      "cagrPct": 17.15,
+      "maxDrawdownPct": -26.62,
+      "newPicks": 403,
+      "soldEarly": 94,
+      "charges": 241246,
+      "tax": 1439488,
+      "periods": {
+        "2011-2019": 16.87,
+        "2020-2022": 14.08,
+        "2023-now": 20.19
+      }
+    },
+    "the same, not bought back for 3 months": {
+      "cagrPct": 17.91,
+      "maxDrawdownPct": -27.01,
+      "newPicks": 412,
+      "soldEarly": 100,
+      "charges": 266740,
+      "tax": 1618027,
+      "periods": {
+        "2011-2019": 17.16,
+        "2020-2022": 17.1,
+        "2023-now": 20.24
+      }
+    },
+    "sell on an 8% fall in the first 10 sessions, 1 month": {
+      "cagrPct": 17.07,
+      "maxDrawdownPct": -27.32,
+      "newPicks": 355,
+      "soldEarly": 33,
+      "charges": 224916,
+      "tax": 1384320,
+      "periods": {
+        "2011-2019": 17.4,
+        "2020-2022": 16.18,
+        "2023-now": 16.91
+      }
+    },
+    "sell on a 5% fall in the first 20 sessions, 1 month": {
+      "cagrPct": 15.91,
+      "maxDrawdownPct": -27.67,
+      "newPicks": 478,
+      "soldEarly": 174,
+      "charges": 239848,
+      "tax": 1075635,
+      "periods": {
+        "2011-2019": 14.23,
+        "2020-2022": 15.56,
+        "2023-now": 20.16
+      }
+    },
+    "sell on a 10% fall in the first 20 sessions, 1 month": {
+      "cagrPct": 16.7,
+      "maxDrawdownPct": -28.18,
+      "newPicks": 360,
+      "soldEarly": 45,
+      "charges": 222147,
+      "tax": 1404530,
+      "periods": {
+        "2011-2019": 16.61,
+        "2020-2022": 15.04,
+        "2023-now": 18.15
+      }
+    }
+  },
+  "defensive": {
+    "as now": {
+      "cagrPct": 13.61,
+      "maxDrawdownPct": -26.06,
+      "newPicks": 93,
+      "soldEarly": 0,
+      "charges": 43140,
+      "tax": 497869,
+      "periods": {
+        "2011-2019": 15.22,
+        "2020-2022": 13.08,
+        "2023-now": 10.28
+      }
+    },
+    "sell on a 5% fall in the first 10 sessions": {
+      "cagrPct": 13.08,
+      "maxDrawdownPct": -26.61,
+      "newPicks": 113,
+      "soldEarly": 21,
+      "charges": 45451,
+      "tax": 416267,
+      "periods": {
+        "2011-2019": 14.42,
+        "2020-2022": 12.73,
+        "2023-now": 10.23
+      }
+    },
+    "the same, not bought back for 1 month": {
+      "cagrPct": 13.9,
+      "maxDrawdownPct": -26.71,
+      "newPicks": 116,
+      "soldEarly": 22,
+      "charges": 52039,
+      "tax": 541664,
+      "periods": {
+        "2011-2019": 15.35,
+        "2020-2022": 13.22,
+        "2023-now": 11.07
+      }
+    },
+    "the same, not bought back for 3 months": {
+      "cagrPct": 13.74,
+      "maxDrawdownPct": -26.45,
+      "newPicks": 117,
+      "soldEarly": 24,
+      "charges": 51928,
+      "tax": 494996,
+      "periods": {
+        "2011-2019": 15.57,
+        "2020-2022": 11.66,
+        "2023-now": 11.12
+      }
+    },
+    "sell on an 8% fall in the first 10 sessions, 1 month": {
+      "cagrPct": 13.64,
+      "maxDrawdownPct": -27.13,
+      "newPicks": 107,
+      "soldEarly": 13,
+      "charges": 47210,
+      "tax": 466994,
+      "periods": {
+        "2011-2019": 14.85,
+        "2020-2022": 11.94,
+        "2023-now": 12.13
+      }
+    },
+    "sell on a 5% fall in the first 20 sessions, 1 month": {
+      "cagrPct": 13.03,
+      "maxDrawdownPct": -27.06,
+      "newPicks": 124,
+      "soldEarly": 37,
+      "charges": 50496,
+      "tax": 449939,
+      "periods": {
+        "2011-2019": 14.07,
+        "2020-2022": 12.1,
+        "2023-now": 11.28
+      }
+    },
+    "sell on a 10% fall in the first 20 sessions, 1 month": {
+      "cagrPct": 13.99,
+      "maxDrawdownPct": -26.79,
+      "newPicks": 108,
+      "soldEarly": 18,
+      "charges": 48493,
+      "tax": 494913,
+      "periods": {
+        "2011-2019": 15.45,
+        "2020-2022": 12.72,
+        "2023-now": 11.56
+      }
+    }
+  }
+}

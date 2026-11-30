@@ -37,6 +37,7 @@
     "research:price-guide": "tsx scripts/research/price-guide.ts",
     "research:three-ideas": "tsx scripts/research/three-ideas.ts",
     "research:growth-dip": "tsx scripts/research/growth-dip.ts",
+    "research:sell-early-dippers": "tsx scripts/research/sell-early-dippers.ts",
     "filings:watch": "tsx --env-file=.env.local scripts/filings/watch.ts",
     "fundamentals:fetch": "tsx --env-file=.env.local scripts/fundamentals/fetch.ts",
     "fo-watch": "tsx --env-file=.env.local scripts/fo-watch/run.ts",
