@@ -10,26 +10,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import type { Screen, ScreenRow } from '@/lib/screener/service'
 import { MODES, type RiskMode } from '@/lib/portfolio/config'
+import { More, signedPct, toneOf } from './vt'
 
 const MODE_IDS = Object.keys(MODES) as RiskMode[]
-const card: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: 20, marginBottom: 16,
-}
-const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
-const th: React.CSSProperties = {
-  textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.15)', fontWeight: 600, fontSize: '0.85em',
-  opacity: 0.85, cursor: 'pointer', whiteSpace: 'nowrap', userSelect: 'none',
-}
-const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em', whiteSpace: 'nowrap' }
-const chip = (on: boolean): React.CSSProperties => ({
-  padding: '6px 14px', borderRadius: 20, cursor: 'pointer', color: '#fff', fontSize: '0.9em',
-  border: on ? '1px solid #79c0ff' : '1px solid rgba(255,255,255,0.15)', background: on ? '#2f81f7' : 'transparent',
-})
-const input: React.CSSProperties = {
-  padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(0,0,0,0.25)', color: '#fff',
-}
-const gain = (n: number | null): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined })
-const signed = (n: number | null, d = 1) => (n == null ? '' : `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`)
+const signed = (n: number | null, d = 1) => (n == null ? '' : signedPct(n, d))
+const gain = (n: number | null) => toneOf(n)
 
 type View = 'prices' | 'results'
 
@@ -50,7 +35,7 @@ const FILTERS: Array<{ id: string; view?: View; label: string; test: (r: ScreenR
 ]
 
 const TREND_WORDS = { up: 'Up', mixed: 'Mixed', down: 'Down' } as const
-const TREND_COLOR = { up: '#3fb950', mixed: '#f2cc60', down: '#f85149' } as const
+const TREND_COLOR = { up: 'var(--vt-up)', mixed: 'var(--vt-paper-text)', down: 'var(--vt-down)' } as const
 
 const crore = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString('en-IN', { maximumFractionDigits: 0 }))
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
@@ -62,14 +47,21 @@ interface Column {
   /** What the column sorts on. Stocks with no value go last. */
   value: (r: ScreenRow) => number | string | null
   cell: (r: ScreenRow) => React.ReactNode
-  style?: (r: ScreenRow) => React.CSSProperties
+  /** A colour class for the cell: vt-up, vt-down or vt-muted. */
+  tone?: (r: ScreenRow) => string | undefined
+  /** Shows the cell in bold. */
+  strong?: (r: ScreenRow) => boolean
+  /** The column passed testing: the Monthly Plan ranks. */
+  tested?: boolean
+  /** Text rather than a number, so it is not set in the number font. */
+  text?: boolean
   /** Sorts smallest first on the first click: names and ranks. */
   ascending?: boolean
 }
 
 const STOCK: Column = {
-  key: 'symbol', label: 'Stock', hint: 'NSE symbol and sector', ascending: true, value: r => r.symbol,
-  cell: r => <><span style={{ fontWeight: 600 }}>{r.symbol}</span><div style={{ ...muted, fontSize: '0.8em' }}>{r.sector}</div></>,
+  key: 'symbol', label: 'Stock', hint: 'NSE symbol and sector', ascending: true, text: true, value: r => r.symbol,
+  cell: r => <><b>{r.symbol}</b><div className="vt-muted" style={{ fontSize: 12 }}>{r.sector}</div></>,
 }
 const CLOSE: Column = {
   key: 'close', label: 'Close', hint: 'Last closing price', value: r => r.close,
@@ -79,10 +71,10 @@ const CLOSE: Column = {
 const COLUMNS: Record<View, Column[]> = {
   prices: [
     STOCK, CLOSE,
-    { key: 'dayPct', label: 'Day', hint: 'Change on the last session', value: r => r.dayPct, cell: r => signed(r.dayPct, 2), style: r => gain(r.dayPct) },
-    { key: 'weekPct', label: 'Week', hint: 'Change over 5 sessions', value: r => r.weekPct, cell: r => signed(r.weekPct), style: r => gain(r.weekPct) },
-    { key: 'monthPct', label: 'Month', hint: 'Change over 21 sessions', value: r => r.monthPct, cell: r => signed(r.monthPct), style: r => gain(r.monthPct) },
-    { key: 'momentumPct', label: '12-1m', hint: '12-month return, skipping the latest month', value: r => r.momentumPct, cell: r => signed(r.momentumPct, 0), style: r => gain(r.momentumPct) },
+    { key: 'dayPct', label: 'Day', hint: 'Change on the last session', value: r => r.dayPct, cell: r => signed(r.dayPct, 2), tone: r => gain(r.dayPct) },
+    { key: 'weekPct', label: 'Week', hint: 'Change over 5 sessions', value: r => r.weekPct, cell: r => signed(r.weekPct), tone: r => gain(r.weekPct) },
+    { key: 'monthPct', label: 'Month', hint: 'Change over 21 sessions', value: r => r.monthPct, cell: r => signed(r.monthPct), tone: r => gain(r.monthPct) },
+    { key: 'momentumPct', label: '12-1m', hint: '12-month return, skipping the latest month', value: r => r.momentumPct, cell: r => signed(r.momentumPct, 0), tone: r => gain(r.momentumPct) },
     { key: 'volatilityPct', label: 'Volatility', hint: 'How much the price swings in a year', value: r => r.volatilityPct, cell: r => (r.volatilityPct == null ? '' : `${r.volatilityPct.toFixed(0)}%`) },
     {
       key: 'belowHighPct', label: 'Below high', hint: 'How far below the highest close of the last year', value: r => r.belowHighPct,
@@ -94,22 +86,23 @@ const COLUMNS: Record<View, Column[]> = {
       cell: r => (
         <>
           {r.trend && <span style={{ color: TREND_COLOR[r.trend], fontWeight: 600 }}>{TREND_WORDS[r.trend]}</span>}
-          {r.vs200Pct != null && <span style={muted}> {signed(r.vs200Pct, 0)}</span>}
+          {r.vs200Pct != null && <span className="vt-muted"> {signed(r.vs200Pct, 0)}</span>}
         </>
       ),
     },
     {
       key: 'volumeRatio', label: 'Volume', hint: 'Rupees traded today against the 20-day average', value: r => r.volumeRatio,
-      cell: r => (r.volumeRatio == null ? '' : `${r.volumeRatio.toFixed(1)}x`), style: r => ({ fontWeight: (r.volumeRatio ?? 0) >= 2 ? 700 : undefined }),
+      cell: r => (r.volumeRatio == null ? '' : `${r.volumeRatio.toFixed(1)}x`), strong: r => (r.volumeRatio ?? 0) >= 2,
     },
     { key: 'deliveryPct', label: 'Delivery', hint: 'Share of today\'s volume taken into delivery', value: r => r.deliveryPct, cell: r => (r.deliveryPct == null ? '' : `${r.deliveryPct.toFixed(0)}%`) },
     ...MODE_IDS.map((m): Column => ({
-      key: m, label: MODES[m].label, hint: `Rank today in ${MODES[m].label} mode, 1 is best`, ascending: true, value: r => r.ranks[m] ?? null,
+      key: m, label: MODES[m].label, hint: `Rank today in ${MODES[m].label} mode, 1 is best`, ascending: true, tested: true, value: r => r.ranks[m] ?? null,
       cell: r => r.ranks[m] ?? 'n/a',
-      style: r => {
+      tone: r => {
         const rank = r.ranks[m]
-        return { fontWeight: rank && rank <= 20 ? 700 : undefined, color: rank && rank <= 20 ? '#3fb950' : undefined, opacity: rank ? 1 : 0.5 }
+        return rank ? (rank <= 20 ? 'vt-up' : undefined) : 'vt-muted'
       },
+      strong: r => { const rank = r.ranks[m]; return !!rank && rank <= 20 },
     })),
   ],
   results: [
@@ -117,16 +110,16 @@ const COLUMNS: Record<View, Column[]> = {
     { key: 'salesCr', label: 'Sales', hint: 'Sales in the quarter, rupees crore', value: r => r.results?.salesCr ?? null, cell: r => crore(r.results?.salesCr) },
     {
       key: 'salesYoyPct', label: 'Sales growth', hint: 'Sales against the same quarter a year ago', value: r => r.results?.salesYoyPct ?? null,
-      cell: r => signed(r.results?.salesYoyPct ?? null), style: r => gain(r.results?.salesYoyPct ?? null),
+      cell: r => signed(r.results?.salesYoyPct ?? null), tone: r => gain(r.results?.salesYoyPct ?? null),
     },
     {
       key: 'profitCr', label: 'Profit', hint: 'Profit after tax in the quarter, rupees crore', value: r => r.results?.profitCr ?? null,
-      cell: r => crore(r.results?.profitCr), style: r => ({ color: (r.results?.profitCr ?? 0) < 0 ? '#f85149' : undefined }),
+      cell: r => crore(r.results?.profitCr), tone: r => ((r.results?.profitCr ?? 0) < 0 ? 'vt-down' : undefined),
     },
     {
       key: 'profitYoyPct', label: 'Profit growth', value: r => r.results?.profitYoyPct ?? null,
       hint: 'Profit after tax against the same quarter a year ago. Blank when either quarter was a loss',
-      cell: r => signed(r.results?.profitYoyPct ?? null), style: r => gain(r.results?.profitYoyPct ?? null),
+      cell: r => signed(r.results?.profitYoyPct ?? null), tone: r => gain(r.results?.profitYoyPct ?? null),
     },
     {
       key: 'marginPct', label: 'Margin', hint: 'Operating profit as a share of sales. Blank for banks and lenders', value: r => r.results?.marginPct ?? null,
@@ -137,10 +130,10 @@ const COLUMNS: Record<View, Column[]> = {
       value: r => r.results?.pe ?? null, cell: r => (r.results?.pe == null ? '' : r.results.pe.toFixed(1)),
     },
     {
-      key: 'filedAt', label: 'Quarter', hint: 'The quarter these figures are for and the day they were filed', value: r => r.results?.filedAt ?? null,
+      key: 'filedAt', label: 'Quarter', text: true, hint: 'The quarter these figures are for and the day they were filed', value: r => r.results?.filedAt ?? null,
       cell: r => (r.results
-        ? <>{r.results.quarter}<span style={muted}> {day(r.results.filedAt)}{r.results.basis === 'standalone' ? ', standalone' : ''}</span></>
-        : <span style={{ opacity: 0.5 }}>Not loaded</span>),
+        ? <>{r.results.quarter}<span className="vt-muted"> {day(r.results.filedAt)}{r.results.basis === 'standalone' ? ', standalone' : ''}</span></>
+        : <span className="vt-muted">Not loaded</span>),
     },
   ],
 }
@@ -195,69 +188,95 @@ export default function ScreenerTab() {
 
   const shown = showAll ? rows : rows.slice(0, PAGE)
   return (
-    <div>
-      <div style={card}>
-        <h2 style={{ margin: '0 0 6px' }}>🔎 Screener</h2>
-        <p style={{ ...muted, margin: 0 }}>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 4 }}>
+        <h1 className="vt-h1">Screener</h1>
+        <div className="vt-muted">
           Every stock in the index, from last night&apos;s NSE data{screen ? ` (${screen.asOf})` : ''}. Use it to look through the market.
           It does not tell you what to buy.
-        </p>
-        <details style={{ marginTop: 8 }}>
-          <summary style={{ cursor: 'pointer', ...muted }}>What has been tested and what has not</summary>
-          <p style={{ ...muted, marginBottom: 0 }}>
-            The last three columns are each stock&apos;s rank today in the Monthly Plan&apos;s modes{screen ? `, out of ${screen.ranked}` : ''}. Those
-            rankings were backtested over 15 years, for holding a month or longer. The other columns are plain facts about the price.
-            We tested trading on them over 3 to 7 days (dips, breakouts, new highs, heavy volume) and none of them made money after
-            costs, so treat them as information.
-          </p>
-          <p style={{ ...muted, marginBottom: 0 }}>
-            Quarterly results show each company&apos;s latest reported quarter. The figures come from Drishti, which reads them from the
-            filings by machine, so an odd number can be wrong: check the filing before you rely on one. They describe the company. We have
-            not tested them as a way to pick stocks.
-          </p>
-        </details>
-
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14, alignItems: 'center' }}>
-          {(['prices', 'results'] as const).map(v => (
-            <button key={v} aria-pressed={view === v} style={{ ...chip(view === v), fontWeight: 700 }} onClick={() => show(v)}>
-              {v === 'prices' ? 'Prices and ranks' : 'Quarterly results'}
-            </button>
-          ))}
-          <span style={{ opacity: 0.3 }}>|</span>
-          {(['NIFTY100', 'NIFTY500'] as const).map(i => (
-            <button key={i} aria-pressed={index === i} style={{ ...chip(index === i), fontWeight: 700 }} onClick={() => { setIndex(i); setSector(''); setShowAll(false) }}>
-              {i === 'NIFTY100' ? 'NIFTY 100' : 'NIFTY 500'}
-            </button>
-          ))}
-          <input style={{ ...input, width: 150 }} placeholder="Find a symbol" value={search} onChange={e => setSearch(e.target.value)} aria-label="Find a symbol" />
-          <select style={input} value={sector} onChange={e => setSector(e.target.value)} aria-label="Sector">
-            <option value="">All sectors</option>
-            {sectors.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-          {FILTERS.filter(f => !f.view || f.view === view).map(f => (
-            <button key={f.id} aria-pressed={filter === f.id} style={chip(filter === f.id)} onClick={() => { setFilter(f.id); setShowAll(false) }}>{f.label}</button>
-          ))}
-        </div>
-      </div>
+      </section>
 
-      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
-      {!screen && !error && <div style={card}>Loading the screen…</div>}
+      <section className="vt-card vt-stack">
+        <div className="vt-stack" style={{ gap: 6 }}>
+          <h2 className="vt-eyebrow">What passed testing</h2>
+          <div className="vt-soft" style={{ fontSize: 14 }}>
+            <span className="vt-tag vt-tag-live">TESTED</span> Only the three Monthly Plan rank columns, at the end of the prices view. They
+            were backtested over 15 years, for holding a month or longer.
+          </div>
+          <div className="vt-soft" style={{ fontSize: 14 }}>
+            <span className="vt-tag vt-tag-off">FACTS ONLY</span> Every other column. Trading on the price facts over 3 to 7 days made no
+            money after costs. Quarterly results have not been tested as a way to pick stocks.
+          </div>
+          <More summary="More on what was tested and where the figures come from">
+            <div className="vt-stack" style={{ gap: 8 }}>
+              <div>
+                The rank columns show each stock&apos;s rank today in the Monthly Plan&apos;s modes{screen ? `, out of ${screen.ranked}` : ''}. The
+                other price columns are plain facts about the price. We tested trading on them over 3 to 7 days (dips, breakouts, new highs,
+                heavy volume) and none of them made money after costs, so treat them as information.
+              </div>
+              <div>
+                Quarterly results show each company&apos;s latest reported quarter. The figures come from Drishti, which reads them from the
+                filings by machine, so an odd number can be wrong: check the filing before you rely on one. They describe the company.
+              </div>
+            </div>
+          </More>
+        </div>
+
+        <div className="vt-divider vt-stack" style={{ gap: 12 }}>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <div className="vt-chips" role="group" aria-label="Choose a view">
+              {(['prices', 'results'] as const).map(v => (
+                <button key={v} className="vt-chip" aria-pressed={view === v} onClick={() => show(v)}>
+                  {v === 'prices' ? 'Prices and ranks' : 'Quarterly results'}
+                </button>
+              ))}
+            </div>
+            <div className="vt-chips" role="group" aria-label="Choose an index">
+              {(['NIFTY100', 'NIFTY500'] as const).map(i => (
+                <button key={i} className="vt-chip" aria-pressed={index === i} onClick={() => { setIndex(i); setSector(''); setShowAll(false) }}>
+                  {i === 'NIFTY100' ? 'NIFTY 100' : 'NIFTY 500'}
+                </button>
+              ))}
+            </div>
+            <label className="vt-field">Find a symbol
+              <input placeholder="e.g. TCS" value={search} onChange={e => setSearch(e.target.value)} aria-label="Find a symbol" />
+            </label>
+            <label className="vt-field">Sector
+              <select value={sector} onChange={e => setSector(e.target.value)} aria-label="Sector">
+                <option value="">All sectors</option>
+                {sectors.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="vt-chips" role="group" aria-label="Filter the stocks">
+            {FILTERS.filter(f => !f.view || f.view === view).map(f => (
+              <button key={f.id} className="vt-chip" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setShowAll(false) }}>{f.label}</button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {error && <div className="error">{error}</div>}
+      {!screen && !error && <div className="loading">Loading the screen…</div>}
 
       {screen && (
-        <div style={card}>
-          <div style={muted}>
-            {rows.length} of {inIndex.length} stocks. Click a column heading to sort.
+        <section className="vt-card vt-stack" style={{ gap: 10 }}>
+          <div className="vt-muted vt-small">
+            <span className="vt-mono">{rows.length}</span> of <span className="vt-mono">{inIndex.length}</span> stocks. Click a column heading to sort.
             {view === 'results' && ` Results are loaded for ${covered} of the ${inIndex.length}.`}
           </div>
-          <div style={{ overflowX: 'auto', marginTop: 8 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <div className="vt-scroll-x">
+            <table className="vt-table">
               <thead>
                 <tr>
                   {COLUMNS[view].map(c => (
-                    <th key={c.key} style={th} title={c.hint} onClick={() => sortBy(c)} aria-sort={sort.key === c.key ? (sort.down ? 'descending' : 'ascending') : undefined}>
-                      {c.label}{sort.key === c.key ? (sort.down ? ' ▼' : ' ▲') : ''}
+                    <th
+                      key={c.key} title={c.hint} onClick={() => sortBy(c)} style={{ cursor: 'pointer', userSelect: 'none', color: sort.key === c.key ? 'var(--vt-text)' : undefined }}
+                      aria-sort={sort.key === c.key ? (sort.down ? 'descending' : 'ascending') : undefined}
+                    >
+                      {c.label}{c.tested && <span className="vt-tag vt-tag-live" style={{ marginLeft: 6, fontSize: 10, padding: '1px 5px' }}>TESTED</span>}
+                      {sort.key === c.key ? (sort.down ? ' ▼' : ' ▲') : ''}
                     </th>
                   ))}
                 </tr>
@@ -265,17 +284,19 @@ export default function ScreenerTab() {
               <tbody>
                 {shown.map(r => (
                   <tr key={r.symbol} title={view === 'results' ? r.results?.summary ?? undefined : undefined}>
-                    {COLUMNS[view].map(c => <td key={c.key} style={{ ...td, ...c.style?.(r) }}>{c.cell(r)}</td>)}
+                    {COLUMNS[view].map(c => (
+                      <td key={c.key} className={`${c.text ? '' : 'vt-mono'} ${c.tone?.(r) ?? ''}`} style={{ whiteSpace: 'nowrap', fontWeight: c.strong?.(r) ? 700 : undefined }}>{c.cell(r)}</td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {rows.length === 0 && <p style={muted}>No stock matches.</p>}
+          {rows.length === 0 && <div className="vt-muted vt-small">No stock matches.</div>}
           {rows.length > PAGE && !showAll && (
-            <button style={{ ...chip(false), marginTop: 12 }} onClick={() => setShowAll(true)}>Show all {rows.length}</button>
+            <div><button className="vt-btn" onClick={() => setShowAll(true)}>Show all {rows.length}</button></div>
           )}
-        </div>
+        </section>
       )}
     </div>
   )

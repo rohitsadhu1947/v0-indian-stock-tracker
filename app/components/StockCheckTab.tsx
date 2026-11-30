@@ -9,23 +9,15 @@
 import React, { useState } from 'react'
 import type { StockCheckResult, Severity, Evidence } from '@/lib/stock-check'
 import { UNIVERSE_SYMBOLS } from '@/lib/portfolio/universe'
+import { More, Stat } from './vt'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
-const card: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 12, padding: 20, marginBottom: 16,
-}
-const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
-const input: React.CSSProperties = {
-  padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)',
-  background: 'rgba(0,0,0,0.3)', color: '#fff', fontSize: '1em',
-}
 
-const SEVERITY: Record<Severity, { color: string; label: string; icon: string }> = {
-  warning: { color: '#f85149', label: 'Warning', icon: '⛔' },
-  caution: { color: '#f2cc60', label: 'Caution', icon: '⚠️' },
-  info: { color: '#79c0ff', label: 'Info', icon: 'ℹ️' },
-  positive: { color: '#3fb950', label: 'Positive', icon: '✅' },
+const SEVERITY: Record<Severity, { color: string; label: string; tag: string }> = {
+  warning: { color: 'var(--vt-down)', label: 'Warning', tag: 'vt-tag vt-tag-sell' },
+  caution: { color: 'var(--vt-paper-text)', label: 'Caution', tag: 'vt-tag vt-tag-paper' },
+  info: { color: 'var(--vt-link)', label: 'Info', tag: 'vt-tag vt-tag-live' },
+  positive: { color: 'var(--vt-up)', label: 'Positive', tag: 'vt-tag vt-tag-buy' },
 }
 const EVIDENCE: Record<Evidence, string> = {
   strong: 'Strong evidence',
@@ -70,143 +62,121 @@ export default function StockCheckTab() {
     : []
 
   return (
-    <div>
-      <div style={card}>
-        <h2 style={{ margin: '0 0 6px' }}>🔍 Stock Check</h2>
-        <p style={{ ...muted, margin: 0 }}>
-          A risk report card for any NSE or BSE stock before you trade it. It states facts, rates how much evidence backs each one,
-          and tells you how big a position fits your risk limit. It does not say buy or sell.
-        </p>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 4 }}>
+        <h1 className="vt-h1">Check a stock</h1>
+        <div className="vt-muted">
+          A risk report for any NSE or BSE stock. It gives facts about the price, shows how much evidence backs each one, and works out
+          how big a position fits your risk limit. It is not a tested way to trade and it does not say buy or sell.
+        </div>
+      </section>
 
-        <form onSubmit={run} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16, alignItems: 'flex-end' }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 180px' }}>
-            <span style={muted}>Symbol (NSE or BSE)</span>
-            <input
-              style={input}
-              value={symbol}
-              onChange={e => setSymbol(e.target.value.toUpperCase())}
-              placeholder="e.g. RELIANCE or SPICEJET"
-              list="stock-check-symbols"
-              autoCapitalize="characters"
-              aria-label="NSE symbol"
-            />
-            <datalist id="stock-check-symbols">
-              {UNIVERSE_SYMBOLS.map(s => <option key={s} value={s} />)}
-            </datalist>
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 140px' }}>
-            <span style={muted}>Your capital (₹)</span>
-            <input
-              style={input}
-              type="number"
-              min={10000}
-              step={10000}
-              value={capital}
-              onChange={e => setCapital(Math.max(10000, Number(e.target.value) || 10000))}
-              aria-label="Capital in rupees"
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 160px' }}>
-            <span style={muted}>Most you&apos;ll lose on this trade</span>
-            <select style={input} value={maxLossPct} onChange={e => setMaxLossPct(Number(e.target.value))} aria-label="Maximum loss per trade">
-              <option value={0.5}>0.5% of capital</option>
-              <option value={1}>1% of capital</option>
-              <option value={2}>2% of capital</option>
-            </select>
-          </label>
-          <button
-            type="submit"
-            disabled={loading || !symbol.trim()}
-            style={{ padding: '10px 20px', borderRadius: 8, border: 'none', fontWeight: 700, background: '#2f81f7', color: '#fff', cursor: 'pointer' }}
-          >
-            {loading ? 'Checking…' : 'Check'}
-          </button>
-        </form>
-      </div>
+      <form onSubmit={run} className="vt-card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <label className="vt-field" style={{ flex: '1 1 180px' }}>Symbol (NSE or BSE)
+          <input
+            style={{ width: '100%' }}
+            value={symbol}
+            onChange={e => setSymbol(e.target.value.toUpperCase())}
+            placeholder="e.g. RELIANCE or SPICEJET"
+            list="stock-check-symbols"
+            autoCapitalize="characters"
+            aria-label="NSE symbol"
+          />
+          <datalist id="stock-check-symbols">
+            {UNIVERSE_SYMBOLS.map(s => <option key={s} value={s} />)}
+          </datalist>
+        </label>
+        <label className="vt-field" style={{ flex: '1 1 140px' }}>Your capital (₹)
+          <input
+            style={{ width: '100%' }}
+            type="number"
+            min={10000}
+            step={10000}
+            value={capital}
+            onChange={e => setCapital(Math.max(10000, Number(e.target.value) || 10000))}
+            aria-label="Capital in rupees"
+          />
+        </label>
+        <label className="vt-field" style={{ flex: '1 1 160px' }}>Most you will lose on this trade
+          <select style={{ width: '100%' }} value={maxLossPct} onChange={e => setMaxLossPct(Number(e.target.value))} aria-label="Maximum loss per trade">
+            <option value={0.5}>0.5% of capital</option>
+            <option value={1}>1% of capital</option>
+            <option value={2}>2% of capital</option>
+          </select>
+        </label>
+        <button type="submit" className="vt-btn-primary" disabled={loading || !symbol.trim()}>
+          {loading ? 'Checking…' : 'Check'}
+        </button>
+      </form>
 
-      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
+      {error && <div className="error">{error}</div>}
 
       {result && (
         <>
-          <div style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-              <div>
-                <h3 style={{ margin: 0 }}>{result.symbol} <span style={{ ...muted, fontWeight: 400 }}>{exchange}</span></h3>
-                <div style={muted}>
-                  {result.context.industry ?? (result.context.inNifty500 ? '' : 'Outside the NIFTY 500')}
-                  {' · '}₹{result.lastClose.toLocaleString('en-IN')} on {result.asOf}
-                  {' · '}{source === 'broker' ? 'live from Kite' : 'stored prices'}
-                </div>
-                {result.context.inMomentumBook && (
-                  <div style={{ marginTop: 6, color: '#3fb950', fontSize: '0.9em' }}>In this month&apos;s top 20 momentum ranking (Monthly Plan).</div>
-                )}
+          <section className="vt-card vt-stack">
+            <div className="vt-stack" style={{ gap: 4 }}>
+              <h2 className="vt-h3">{result.symbol} <span className="vt-muted vt-small" style={{ fontWeight: 400 }}>{exchange}</span></h2>
+              <div className="vt-muted vt-small">
+                {result.context.industry ?? (result.context.inNifty500 ? '' : 'Outside the NIFTY 500')}
+                {' · '}<span className="vt-mono">₹{result.lastClose.toLocaleString('en-IN')}</span> on {result.asOf}
+                {' · '}{source === 'broker' ? 'live from Kite' : 'stored prices'}
               </div>
-              <div style={{ display: 'flex', gap: 14 }}>
-                {counts.map(([s, n]) => (
-                  <div key={s} style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '1.5em', fontWeight: 700, color: SEVERITY[s].color }}>{n}</div>
-                    <div style={muted}>{SEVERITY[s].label}{n === 1 ? '' : 's'}</div>
-                  </div>
-                ))}
-              </div>
+              {result.context.inMomentumBook && (
+                <div className="vt-small vt-up">In this month&apos;s top 20 momentum ranking (Monthly Plan).</div>
+              )}
             </div>
-          </div>
+            <div className="vt-grid-3">
+              {counts.map(([s, n]) => (
+                <Stat key={s} label={`${SEVERITY[s].label}${n === 1 ? '' : 's'}`} value={<span style={{ color: SEVERITY[s].color }}>{n}</span>} />
+              ))}
+            </div>
+          </section>
 
-          <div style={card}>
-            <h3 style={{ marginTop: 0 }}>The facts</h3>
-            {result.checks.map(c => (
-              <div key={c.id} style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', gap: 12 }}>
-                <div aria-hidden style={{ fontSize: '1.2em' }}>{SEVERITY[c.severity].icon}</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, color: SEVERITY[c.severity].color }}>
-                    <span className="sr-only">{SEVERITY[c.severity].label}: </span>{c.title}
+          <section className="vt-card vt-stack" style={{ gap: 10 }}>
+            <h2 className="vt-sub">The facts</h2>
+            <div>
+              {result.checks.map(c => (
+                <div key={c.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--vt-line-soft)' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                    <span className={SEVERITY[c.severity].tag}>{SEVERITY[c.severity].label.toUpperCase()}</span>
+                    <span style={{ fontWeight: 600 }}>{c.title}</span>
+                    <span className="vt-muted" style={{ fontSize: 12, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{EVIDENCE[c.evidence]}</span>
                   </div>
-                  <div style={{ fontSize: '0.9em', marginTop: 2 }}>{c.detail}</div>
+                  <div className="vt-soft" style={{ fontSize: 14, marginTop: 4 }}>{c.detail}</div>
                 </div>
-                <div style={{ ...muted, whiteSpace: 'nowrap', fontSize: '0.75em', alignSelf: 'center' }}>{EVIDENCE[c.evidence]}</div>
-              </div>
-            ))}
-            <p style={{ ...muted, marginBottom: 0 }}>
+              ))}
+            </div>
+            <More summary="What the evidence ratings mean">
               Strong: volatility and trading volume persist, so they reliably describe risk. Moderate: documented effects that
               have been weak in India recently. Weak: popular rules our own tests could not confirm.
-            </p>
-          </div>
+            </More>
+          </section>
 
-          <div style={card}>
-            <h3 style={{ marginTop: 0 }}>How big a position fits your risk limit</h3>
+          <section className="vt-card vt-stack" style={{ gap: 10 }}>
+            <h2 className="vt-sub">How big a position fits your risk limit</h2>
             {result.sizing.maxPositionValue !== null ? (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
                   <Stat label="You accept losing" value={inr(result.sizing.maxLossAmount)} note={`${result.sizing.maxLossPct}% of ${inr(result.sizing.capital)}`} />
                   <Stat label="Stop-loss distance" value={`${result.sizing.suggestedStopPct!.toFixed(1)}% below entry`} note="about 2x this stock's normal 2-week swing" />
                   <Stat label="Largest position with that stop" value={inr(result.sizing.maxPositionValue)} note={`${result.sizing.maxPositionPctOfCapital!.toFixed(0)}% of your capital`} />
-                  <Stat label="If you won't use a stop" value={inr(result.sizing.noStopPositionValue!)} note={`a normal month moves it about ${result.sizing.typicalMonthMovePct!.toFixed(0)}%`} />
+                  <Stat label="If you will not use a stop" value={inr(result.sizing.noStopPositionValue!)} note={`a normal month moves it about ${result.sizing.typicalMonthMovePct!.toFixed(0)}%`} />
                 </div>
-                <p style={muted}>
-                  Buying more than this means a normal adverse move costs more than you chose to risk.
-                  {result.sizing.suggestedStopPct! >= 15 && ' The stop is wide because this stock swings a lot; that is why the position is small.'}
-                </p>
+                <div className="vt-muted vt-small">
+                  If you buy more than this, a normal move against you costs more than you chose to risk.
+                  {result.sizing.suggestedStopPct! >= 15 && ' The stop is wide because this stock swings a lot. That is why the position is small.'}
+                </div>
               </>
             ) : (
-              <p style={muted}>Not enough history to estimate volatility, so no size can be suggested. Treat it as high risk.</p>
+              <div className="vt-muted vt-small">Not enough history to estimate volatility, so no size can be suggested. Treat it as high risk.</div>
             )}
-          </div>
+          </section>
 
-          <p style={{ ...muted, textAlign: 'center' }}>
-            Not a buy or sell recommendation. Check the company&apos;s news and results yourself; this card only covers price behaviour.
-          </p>
+          <div className="vt-muted vt-small">
+            Not a buy or sell recommendation. Check the company&apos;s news and results yourself. This report only covers how the price behaves.
+          </div>
         </>
       )}
-    </div>
-  )
-}
-
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 8, padding: 12 }}>
-      <div style={muted}>{label}</div>
-      <div style={{ fontSize: '1.2em', fontWeight: 700, marginTop: 4 }}>{value}</div>
-      <div style={{ ...muted, fontSize: '0.8em', marginTop: 2 }}>{note}</div>
     </div>
   )
 }

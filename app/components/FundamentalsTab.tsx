@@ -1,6 +1,6 @@
 'use client'
 
-import React, { memo, useEffect } from 'react'
+import React, { memo, useEffect, useState } from 'react'
 import { useUIStore } from '@/lib/stores/ui-store'
 import { useWatchlistStore } from '@/lib/stores/watchlist-store'
 import { useAuthStore } from '@/lib/stores/auth-store'
@@ -9,6 +9,48 @@ import {
   formatLargeNumber,
   getCompanySize,
 } from '@/lib/fundamentals-utils'
+import { More, Stat } from './vt'
+
+// The score's rating, said as a plain description of the numbers
+const RATING_WORDS: Record<string, string> = {
+  EXCELLENT: 'very strong numbers',
+  GOOD: 'strong numbers',
+  FAIR: 'mixed numbers',
+  POOR: 'weak numbers',
+  'VERY POOR': 'very weak numbers',
+}
+
+const moodWord = (mood: string) => (mood === 'POSITIVE' ? 'Positive' : mood === 'NEGATIVE' ? 'Negative' : 'Neutral')
+const moodTone = (mood: string) => (mood === 'POSITIVE' ? 'vt-up' : mood === 'NEGATIVE' ? 'vt-down' : undefined)
+
+function MoodTag({ mood }: { mood: string }) {
+  const cls = mood === 'POSITIVE' ? 'vt-tag vt-tag-buy' : mood === 'NEGATIVE' ? 'vt-tag vt-tag-sell' : 'vt-tag vt-tag-off'
+  return <span className={cls}>{moodWord(mood).toUpperCase()}</span>
+}
+
+function Row({ label, tone, children }: { label: string; tone?: string; children: React.ReactNode }) {
+  return (
+    <div className="vt-row">
+      <span className="vt-muted">{label}</span>
+      <span className={`vt-mono ${tone ?? ''}`}>{children}</span>
+    </div>
+  )
+}
+
+/** The first three headlines of one kind of news */
+function Headlines({ title, items }: { title: string; items: any[] }) {
+  return (
+    <div className="vt-stack" style={{ gap: 8 }}>
+      <h4 className="vt-sub">{title} <span className="vt-count">{items.length}</span></h4>
+      {items.slice(0, 3).map((item: any, idx: number) => (
+        <div key={idx} className="vt-small" style={{ paddingTop: 8, borderTop: '1px solid var(--vt-line-soft)' }}>
+          <div className="vt-soft">{item.title.substring(0, 60)}...</div>
+          <div className="vt-muted">{item.source}{item.sentiment?.label ? ` · ${moodWord(item.sentiment.label)}` : ''}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export default memo(function FundamentalsTab() {
   const {
@@ -29,6 +71,8 @@ export default memo(function FundamentalsTab() {
 
   const { watchlist, stockData } = useWatchlistStore()
   const { authStatus } = useAuthStore()
+  // Which half of the result is on screen
+  const [view, setView] = useState<'numbers' | 'news'>('numbers')
 
   // ─── Functions ─────────────────────────────────────────────────────────────
 
@@ -36,7 +80,7 @@ export default memo(function FundamentalsTab() {
     const targetSymbol = symbol || fundamentalSymbol.trim().toUpperCase()
 
     if (!targetSymbol) {
-      alert('⚠️ Please enter a stock symbol first')
+      alert('Please enter a stock symbol first')
       return
     }
 
@@ -65,7 +109,7 @@ export default memo(function FundamentalsTab() {
 
     } catch (error: any) {
       console.error('❌ Error fetching multi-layer news:', error)
-      alert(`❌ Failed to fetch news: ${error.message}`)
+      alert(`Could not load the news: ${error.message}`)
     } finally {
       setIsFetchingNews(false)
     }
@@ -75,7 +119,7 @@ export default memo(function FundamentalsTab() {
     const targetSymbol = symbol || fundamentalSymbol.trim().toUpperCase()
 
     if (!targetSymbol) {
-      alert('⚠️ Please enter a stock symbol first')
+      alert('Please enter a stock symbol first')
       return
     }
 
@@ -101,7 +145,7 @@ export default memo(function FundamentalsTab() {
 
     } catch (error: any) {
       console.error('❌ Error fetching stock news:', error)
-      alert(`❌ Failed to fetch news: ${error.message}`)
+      alert(`Could not load the news: ${error.message}`)
     } finally {
       setIsFetchingNews(false)
     }
@@ -130,7 +174,7 @@ export default memo(function FundamentalsTab() {
 
     } catch (error: any) {
       console.error('❌ Error fetching market news:', error)
-      alert(`❌ Failed to fetch market news: ${error.message}`)
+      alert(`Could not load the market news: ${error.message}`)
     } finally {
       setIsFetchingNews(false)
     }
@@ -140,7 +184,7 @@ export default memo(function FundamentalsTab() {
     const symbol = fundamentalSymbol.trim().toUpperCase()
 
     if (!symbol) {
-      alert('⚠️ Please enter a stock symbol')
+      alert('Please enter a stock symbol')
       return
     }
 
@@ -185,7 +229,7 @@ export default memo(function FundamentalsTab() {
         suggestion = 'This could be due to:\n• Invalid symbol name\n• Yahoo Finance API issue\n• Network connectivity\n• Symbol not available on selected exchange\n\nCheck browser console for detailed error logs.'
       }
 
-      alert(`❌ ${errorMessage}\n\n${suggestion}`)
+      alert(`${errorMessage}\n\n${suggestion}`)
     } finally {
       setIsFetchingFundamentals(false)
     }
@@ -193,709 +237,339 @@ export default memo(function FundamentalsTab() {
 
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
-  return (
-    <div>
-      {/* Search Section */}
-      <div className="screener-results" style={{ marginBottom: '20px' }}>
-        <h3 style={{ marginBottom: '15px' }}>📊 Fundamental Analysis</h3>
-        <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '20px' }}>
-          Fundamental data, valuation metrics and recent news for a stock. Information only: nothing here is a buy or sell signal
-        </p>
+  const scoreTone = (n: number) => (n >= 70 ? 'var(--vt-up)' : n >= 50 ? 'var(--vt-paper-text)' : 'var(--vt-down)')
+  const newsList = newsTab === 'stock' ? stockNews : marketNews
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <input
-            type="text"
-            value={fundamentalSymbol}
-            onChange={(e) => setFundamentalSymbol(e.target.value.toUpperCase())}
-            onKeyPress={(e) => e.key === 'Enter' && fetchFundamentals()}
-            placeholder="Enter Stock Symbol (e.g., RELIANCE, TCS)"
-            style={{
-              flex: '1',
-              minWidth: '250px',
-              padding: '12px',
-              fontSize: '15px'
-            }}
-          />
-          <select
-            value={fundamentalExchange}
-            onChange={(e) => setFundamentalExchange(e.target.value as 'NSE' | 'BSE')}
-            style={{ padding: '12px', fontSize: '15px' }}
-          >
-            <option value="NSE">NSE</option>
-            <option value="BSE">BSE</option>
-          </select>
-          <button
-            onClick={fetchFundamentals}
-            disabled={isFetchingFundamentals || !fundamentalSymbol}
-            style={{
-              padding: '12px 30px',
-              fontSize: '16px',
-              fontWeight: 'bold',
-              background: isFetchingFundamentals
-                ? 'rgba(255, 255, 255, 0.2)'
-                : 'linear-gradient(45deg, #2f81f7, #2f81f7)',
-              cursor: isFetchingFundamentals || !fundamentalSymbol ? 'not-allowed' : 'pointer'
-            }}
-          >
-            {isFetchingFundamentals ? '🔄 Analyzing...' : '📊 Analyze'}
+  return (
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 12 }}>
+        <div className="vt-stack" style={{ gap: 4 }}>
+          <h1 className="vt-h1">Fundamentals</h1>
+          <div className="vt-muted">Company numbers and recent news for one stock.</div>
+        </div>
+        <div className="vt-note">
+          Information only. Nothing on this page is a tested trading rule, and nothing here tells you what to do with a stock.
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+          <label className="vt-field" style={{ flex: '1 1 200px', maxWidth: 320 }}>Stock symbol
+            <input
+              type="text"
+              value={fundamentalSymbol}
+              onChange={(e) => setFundamentalSymbol(e.target.value.toUpperCase())}
+              onKeyPress={(e) => e.key === 'Enter' && fetchFundamentals()}
+              placeholder="For example RELIANCE or TCS"
+              style={{ width: '100%' }}
+            />
+          </label>
+          <label className="vt-field">Exchange
+            <select
+              value={fundamentalExchange}
+              onChange={(e) => setFundamentalExchange(e.target.value as 'NSE' | 'BSE')}
+              style={{ width: 100 }}
+            >
+              <option value="NSE">NSE</option>
+              <option value="BSE">BSE</option>
+            </select>
+          </label>
+          <button className="vt-btn-primary" onClick={fetchFundamentals} disabled={isFetchingFundamentals || !fundamentalSymbol}>
+            {isFetchingFundamentals ? 'Loading…' : 'Show the numbers'}
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Loading State */}
-      {isFetchingFundamentals && (
-        <div style={{
-          padding: '60px 20px',
-          textAlign: 'center',
-          background: 'rgba(47, 129, 247, 0.1)',
-          borderRadius: '15px',
-          border: '2px solid rgba(47, 129, 247, 0.3)'
-        }}>
-          <div style={{ fontSize: '4em', marginBottom: '20px' }}>📊</div>
-          <h3>Fetching Fundamental Data...</h3>
-          <p style={{ opacity: 0.7, marginTop: '10px' }}>
-            Analyzing valuation, profitability, financial health, and growth metrics
-          </p>
-        </div>
-      )}
+      {isFetchingFundamentals && <div className="loading">Loading the company numbers…</div>}
 
-      {/* Fundamental Data Display */}
       {fundamentalData && fundamentalScore && !isFetchingFundamentals && (
-        <div>
-          {/* Company Header */}
-          <div className="screener-results" style={{ marginBottom: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
+        <>
+          {/* Company and score */}
+          <section className="vt-card vt-stack" style={{ gap: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
               <div>
-                <h2 style={{ fontSize: '2em', margin: 0, marginBottom: '5px', color: '#79c0ff' }}>
-                  {fundamentalData.symbol}
-                </h2>
-                <p style={{ fontSize: '1.1em', margin: 0, opacity: 0.8 }}>
-                  {fundamentalData.companyName}
-                </p>
+                <h2 className="vt-h3">{fundamentalData.symbol}</h2>
+                <div className="vt-soft">{fundamentalData.companyName}</div>
                 {fundamentalData.sector && (
-                  <p style={{ fontSize: '0.9em', margin: 0, marginTop: '5px', opacity: 0.6 }}>
-                    {fundamentalData.sector} • {getCompanySize(fundamentalData.marketCap)}
-                  </p>
+                  <div className="vt-muted vt-small">{fundamentalData.sector} · {getCompanySize(fundamentalData.marketCap)}</div>
                 )}
               </div>
-
-              {/* Overall Score */}
-              <div style={{
-                padding: '20px 30px',
-                background: fundamentalScore.overall >= 70
-                  ? 'linear-gradient(135deg, rgba(63, 185, 80, 0.2), rgba(63, 185, 80, 0.1))'
-                  : fundamentalScore.overall >= 50
-                  ? 'linear-gradient(135deg, rgba(210, 153, 34, 0.2), rgba(210, 153, 34, 0.1))'
-                  : 'linear-gradient(135deg, rgba(248, 81, 73, 0.2), rgba(248, 81, 73, 0.1))',
-                border: `2px solid ${
-                  fundamentalScore.overall >= 70 ? '#3fb950' :
-                  fundamentalScore.overall >= 50 ? '#d29922' : '#f85149'
-                }`,
-                borderRadius: '12px',
-                textAlign: 'center'
-              }}>
-                <div style={{ fontSize: '3em', fontWeight: 'bold', lineHeight: '1' }}>
-                  {fundamentalScore.overall}
+              <div className="vt-stack" style={{ gap: 4, alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontWeight: 600 }}>
+                    Score <span className="vt-mono" style={{ color: scoreTone(fundamentalScore.overall), fontSize: 19 }}>{fundamentalScore.overall}</span> of 100: {RATING_WORDS[fundamentalScore.rating] ?? 'no description'}
+                  </span>
+                  <span className="vt-tag vt-tag-off">NOT TESTED</span>
                 </div>
-                <div style={{ fontSize: '0.9em', opacity: 0.8, marginTop: '5px' }}>
-                  out of 100
-                </div>
-                <div style={{
-                  fontSize: '1.2em',
-                  fontWeight: 'bold',
-                  marginTop: '10px',
-                  color: fundamentalScore.overall >= 70 ? '#3fb950' :
-                         fundamentalScore.overall >= 50 ? '#d29922' : '#f85149'
-                }}>
-                  {fundamentalScore.rating}
-                </div>
+                <div className="vt-muted vt-small">The score has not been tested as a way to pick stocks.</div>
               </div>
             </div>
+
+            <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+              <Stat label="Valuation" value={`${fundamentalScore.valuation}/100`} note="P/E, P/B, dividend yield" />
+              <Stat label="Profitability" value={`${fundamentalScore.profitability}/100`} note="ROE, profit margins" />
+              <Stat label="Financial health" value={`${fundamentalScore.financial_health}/100`} note="Debt and cash ratios" />
+              <Stat label="Growth" value={`${fundamentalScore.growth}/100`} note="Revenue and earnings growth" />
+            </div>
+
+            {fundamentalScore.reasons.length > 0 && (
+              <More summary={`What moved the score (${fundamentalScore.reasons.length})`}>
+                <ul style={{ lineHeight: 1.8 }}>
+                  {fundamentalScore.reasons.map((reason: string, idx: number) => (
+                    <li key={idx}>{reason}</li>
+                  ))}
+                </ul>
+              </More>
+            )}
+            <More summary="What the score and the short names mean">
+              The score adds up points for each number below: more points for a low price against profit, high profit, low debt and
+              fast growth. Each of the four parts is out of 100 and the total is out of 100. <b>P/E</b> is the share price divided by
+              profit per share. <b>P/B</b> is the share price divided by the company&apos;s net assets per share. <b>EPS</b> is profit per
+              share. <b>ROE</b> is profit as a share of the owners&apos; money in the business. <b>Debt/Equity</b> is debt divided by the
+              owners&apos; money. <b>Current ratio</b> and <b>quick ratio</b> compare what the company can turn into cash soon with what
+              it must pay soon. <b>Beta</b> says how much the stock has moved when the market moved: above 1 means more than the market.
+            </More>
+          </section>
+
+          <div className="vt-chips" role="group" aria-label="Choose what to see">
+            <button className="vt-chip" aria-pressed={view === 'numbers'} onClick={() => setView('numbers')}>Numbers</button>
+            <button className="vt-chip" aria-pressed={view === 'news'} onClick={() => setView('news')}>News</button>
           </div>
 
-          {/* Category Scores */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '15px',
-            marginBottom: '20px'
-          }}>
-            <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#79c0ff' }}>💰 Valuation</h4>
-              <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.valuation}/100</div>
-              <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                P/E, P/B, Dividend Yield
-              </div>
-            </div>
+          {view === 'numbers' && (
+            <section className="vt-stack" style={{ gap: 16 }}>
+              <div className="vt-cards" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                <div className="vt-card vt-stack" style={{ gap: 8 }}>
+                  <h3 className="vt-sub">Valuation</h3>
+                  <Row label="Market cap">{formatLargeNumber(fundamentalData.marketCap)}</Row>
+                  {fundamentalData.peRatio && <Row label="P/E ratio">{fundamentalData.peRatio.toFixed(2)}</Row>}
+                  {fundamentalData.pbRatio && <Row label="P/B ratio">{fundamentalData.pbRatio.toFixed(2)}</Row>}
+                  {fundamentalData.dividendYield && <Row label="Dividend yield">{(fundamentalData.dividendYield * 100).toFixed(2)}%</Row>}
+                  {fundamentalData.eps && <Row label="EPS">₹{fundamentalData.eps.toFixed(2)}</Row>}
+                </div>
 
-            <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#3fb950' }}>📈 Profitability</h4>
-              <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.profitability}/100</div>
-              <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                ROE, Profit Margins
-              </div>
-            </div>
+                <div className="vt-card vt-stack" style={{ gap: 8 }}>
+                  <h3 className="vt-sub">Profitability</h3>
+                  {fundamentalData.roe && (
+                    <Row label="ROE" tone={fundamentalData.roe > 0.15 ? 'vt-up' : undefined}>{(fundamentalData.roe * 100).toFixed(2)}%</Row>
+                  )}
+                  {fundamentalData.profitMargin && <Row label="Profit margin">{(fundamentalData.profitMargin * 100).toFixed(2)}%</Row>}
+                  {fundamentalData.operatingMargin && <Row label="Operating margin">{(fundamentalData.operatingMargin * 100).toFixed(2)}%</Row>}
+                </div>
 
-            <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#d29922' }}>🏦 Financial Health</h4>
-              <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.financial_health}/100</div>
-              <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                Debt, Liquidity Ratios
-              </div>
-            </div>
+                <div className="vt-card vt-stack" style={{ gap: 8 }}>
+                  <h3 className="vt-sub">Financial health</h3>
+                  {fundamentalData.debtToEquity !== undefined && (
+                    <Row label="Debt/Equity" tone={fundamentalData.debtToEquity < 0.5 ? 'vt-up' : fundamentalData.debtToEquity > 2 ? 'vt-down' : undefined}>
+                      {fundamentalData.debtToEquity.toFixed(2)}
+                    </Row>
+                  )}
+                  {fundamentalData.currentRatio && <Row label="Current ratio">{fundamentalData.currentRatio.toFixed(2)}</Row>}
+                  {fundamentalData.quickRatio && <Row label="Quick ratio">{fundamentalData.quickRatio.toFixed(2)}</Row>}
+                </div>
 
-            <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#2f81f7' }}>🚀 Growth</h4>
-              <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.growth}/100</div>
-              <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                Revenue, Earnings Growth
+                <div className="vt-card vt-stack" style={{ gap: 8 }}>
+                  <h3 className="vt-sub">Growth</h3>
+                  {fundamentalData.revenueGrowth && (
+                    <Row label="Revenue growth" tone={fundamentalData.revenueGrowth > 0.15 ? 'vt-up' : fundamentalData.revenueGrowth < 0 ? 'vt-down' : undefined}>
+                      {(fundamentalData.revenueGrowth * 100).toFixed(2)}%
+                    </Row>
+                  )}
+                  {fundamentalData.earningsGrowth && (
+                    <Row label="Earnings growth" tone={fundamentalData.earningsGrowth > 0.15 ? 'vt-up' : fundamentalData.earningsGrowth < 0 ? 'vt-down' : undefined}>
+                      {(fundamentalData.earningsGrowth * 100).toFixed(2)}%
+                    </Row>
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Key Insights */}
-          {fundamentalScore.reasons.length > 0 && (
-            <div className="screener-results" style={{ marginBottom: '20px' }}>
-              <h4 style={{ marginBottom: '15px' }}>💡 Key Insights</h4>
-              <ul style={{ marginLeft: '20px', lineHeight: '1.8' }}>
-                {fundamentalScore.reasons.map((reason: string, idx: number) => (
-                  <li key={idx} style={{ marginBottom: '8px' }}>
-                    {reason}
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <div className="vt-card vt-stack" style={{ gap: 12 }}>
+                <h3 className="vt-sub">Market data</h3>
+                <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+                  {fundamentalData.fiftyTwoWeekHigh && <Stat label="52-week high" value={`₹${fundamentalData.fiftyTwoWeekHigh.toFixed(2)}`} />}
+                  {fundamentalData.fiftyTwoWeekLow && <Stat label="52-week low" value={`₹${fundamentalData.fiftyTwoWeekLow.toFixed(2)}`} />}
+                  {fundamentalData.beta && <Stat label="Beta" value={fundamentalData.beta.toFixed(2)} />}
+                  {fundamentalData.averageVolume && <Stat label="Average volume" value={`${(fundamentalData.averageVolume / 1000000).toFixed(2)}M`} note="shares a day" />}
+                </div>
+              </div>
+            </section>
           )}
 
-          {/* Detailed Metrics */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
-            gap: '20px',
-            marginBottom: '20px'
-          }}>
-            {/* Valuation Metrics */}
-            <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#79c0ff' }}>💰 Valuation Metrics</h4>
-              <div style={{ display: 'grid', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                  <span style={{ opacity: 0.7 }}>Market Cap:</span>
-                  <strong>{formatLargeNumber(fundamentalData.marketCap)}</strong>
+          {view === 'news' && (
+            <section className="vt-card vt-stack" style={{ gap: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div className="vt-chips" role="group" aria-label="Choose the news to see">
+                  <button
+                    className="vt-chip"
+                    aria-pressed={newsTab === 'multi'}
+                    onClick={() => {
+                      setNewsTab('multi')
+                      if (!multiLayerNews) fetchMultiLayerNews()
+                    }}
+                  >
+                    Stock, sector and economy
+                  </button>
+                  <button
+                    className="vt-chip"
+                    aria-pressed={newsTab === 'stock'}
+                    onClick={() => {
+                      setNewsTab('stock')
+                      if (stockNews.length === 0) fetchStockNews()
+                    }}
+                  >
+                    {fundamentalData.symbol} news
+                  </button>
+                  <button
+                    className="vt-chip"
+                    aria-pressed={newsTab === 'market'}
+                    onClick={() => {
+                      setNewsTab('market')
+                      if (marketNews.length === 0) fetchMarketNews()
+                    }}
+                  >
+                    Market news
+                  </button>
                 </div>
-                {fundamentalData.peRatio && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>P/E Ratio:</span>
-                    <strong>{fundamentalData.peRatio.toFixed(2)}</strong>
-                  </div>
-                )}
-                {fundamentalData.pbRatio && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>P/B Ratio:</span>
-                    <strong>{fundamentalData.pbRatio.toFixed(2)}</strong>
-                  </div>
-                )}
-                {fundamentalData.dividendYield && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Dividend Yield:</span>
-                    <strong>{(fundamentalData.dividendYield * 100).toFixed(2)}%</strong>
-                  </div>
-                )}
-                {fundamentalData.eps && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>EPS:</span>
-                    <strong>₹{fundamentalData.eps.toFixed(2)}</strong>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Profitability Metrics */}
-            <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#3fb950' }}>📈 Profitability</h4>
-              <div style={{ display: 'grid', gap: '10px' }}>
-                {fundamentalData.roe && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>ROE:</span>
-                    <strong style={{ color: fundamentalData.roe > 0.15 ? '#3fb950' : '#fff' }}>
-                      {(fundamentalData.roe * 100).toFixed(2)}%
-                    </strong>
-                  </div>
-                )}
-                {fundamentalData.profitMargin && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Profit Margin:</span>
-                    <strong>{(fundamentalData.profitMargin * 100).toFixed(2)}%</strong>
-                  </div>
-                )}
-                {fundamentalData.operatingMargin && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Operating Margin:</span>
-                    <strong>{(fundamentalData.operatingMargin * 100).toFixed(2)}%</strong>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Financial Health */}
-            <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#d29922' }}>🏦 Financial Health</h4>
-              <div style={{ display: 'grid', gap: '10px' }}>
-                {fundamentalData.debtToEquity !== undefined && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Debt/Equity:</span>
-                    <strong style={{ color: fundamentalData.debtToEquity < 0.5 ? '#3fb950' : fundamentalData.debtToEquity > 2 ? '#f85149' : '#fff' }}>
-                      {fundamentalData.debtToEquity.toFixed(2)}
-                    </strong>
-                  </div>
-                )}
-                {fundamentalData.currentRatio && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Current Ratio:</span>
-                    <strong>{fundamentalData.currentRatio.toFixed(2)}</strong>
-                  </div>
-                )}
-                {fundamentalData.quickRatio && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Quick Ratio:</span>
-                    <strong>{fundamentalData.quickRatio.toFixed(2)}</strong>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Growth Metrics */}
-            <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#2f81f7' }}>🚀 Growth</h4>
-              <div style={{ display: 'grid', gap: '10px' }}>
-                {fundamentalData.revenueGrowth && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Revenue Growth:</span>
-                    <strong style={{ color: fundamentalData.revenueGrowth > 0.15 ? '#3fb950' : fundamentalData.revenueGrowth < 0 ? '#f85149' : '#fff' }}>
-                      {(fundamentalData.revenueGrowth * 100).toFixed(2)}%
-                    </strong>
-                  </div>
-                )}
-                {fundamentalData.earningsGrowth && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
-                    <span style={{ opacity: 0.7 }}>Earnings Growth:</span>
-                    <strong style={{ color: fundamentalData.earningsGrowth > 0.15 ? '#3fb950' : fundamentalData.earningsGrowth < 0 ? '#f85149' : '#fff' }}>
-                      {(fundamentalData.earningsGrowth * 100).toFixed(2)}%
-                    </strong>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Market Data */}
-          <div className="screener-results">
-            <h4 style={{ marginBottom: '15px' }}>📊 Market Data</h4>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: '15px'
-            }}>
-              {fundamentalData.fiftyTwoWeekHigh && (
-                <div>
-                  <div style={{ fontSize: '0.85em', opacity: 0.7, marginBottom: '5px' }}>52-Week High</div>
-                  <div style={{ fontSize: '1.3em', fontWeight: 'bold' }}>₹{fundamentalData.fiftyTwoWeekHigh.toFixed(2)}</div>
-                </div>
-              )}
-              {fundamentalData.fiftyTwoWeekLow && (
-                <div>
-                  <div style={{ fontSize: '0.85em', opacity: 0.7, marginBottom: '5px' }}>52-Week Low</div>
-                  <div style={{ fontSize: '1.3em', fontWeight: 'bold' }}>₹{fundamentalData.fiftyTwoWeekLow.toFixed(2)}</div>
-                </div>
-              )}
-              {fundamentalData.beta && (
-                <div>
-                  <div style={{ fontSize: '0.85em', opacity: 0.7, marginBottom: '5px' }}>Beta</div>
-                  <div style={{ fontSize: '1.3em', fontWeight: 'bold' }}>{fundamentalData.beta.toFixed(2)}</div>
-                </div>
-              )}
-              {fundamentalData.averageVolume && (
-                <div>
-                  <div style={{ fontSize: '0.85em', opacity: 0.7, marginBottom: '5px' }}>Avg Volume</div>
-                  <div style={{ fontSize: '1.3em', fontWeight: 'bold' }}>
-                    {(fundamentalData.averageVolume / 1000000).toFixed(2)}M
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* News Section */}
-          <div className="screener-results" style={{ marginTop: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '10px' }}>
-              <h4 style={{ margin: 0 }}>📰 Latest News</h4>
-
-              {/* News Type Tabs */}
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button
-                  onClick={() => {
-                    setNewsTab('multi')
-                    if (!multiLayerNews) fetchMultiLayerNews()
-                  }}
-                  style={{
-                    padding: '8px 16px',
-                    background: newsTab === 'multi' ? 'linear-gradient(45deg, #2f81f7, #f85149)' : 'rgba(255, 255, 255, 0.1)',
-                    border: newsTab === 'multi' ? '2px solid #f85149' : '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontWeight: newsTab === 'multi' ? 'bold' : 'normal'
-                  }}
-                >
-                  🎯 Multi-Layer Analysis
-                </button>
-                <button
-                  onClick={() => {
-                    setNewsTab('stock')
-                    if (stockNews.length === 0) fetchStockNews()
-                  }}
-                  style={{
-                    padding: '8px 16px',
-                    background: newsTab === 'stock' ? 'linear-gradient(45deg, #2f81f7, #2f81f7)' : 'rgba(255, 255, 255, 0.1)',
-                    border: newsTab === 'stock' ? '2px solid #2f81f7' : '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontWeight: newsTab === 'stock' ? 'bold' : 'normal'
-                  }}
-                >
-                  📰 {fundamentalData.symbol} News
-                </button>
-                <button
-                  onClick={() => {
-                    setNewsTab('market')
-                    if (marketNews.length === 0) fetchMarketNews()
-                  }}
-                  style={{
-                    padding: '8px 16px',
-                    background: newsTab === 'market' ? 'linear-gradient(45deg, #2f81f7, #2f81f7)' : 'rgba(255, 255, 255, 0.1)',
-                    border: newsTab === 'market' ? '2px solid #2f81f7' : '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontWeight: newsTab === 'market' ? 'bold' : 'normal'
-                  }}
-                >
-                  🌍 Market News
-                </button>
-                <button
+                  className="vt-btn"
                   onClick={() => {
                     if (newsTab === 'multi') fetchMultiLayerNews()
                     else if (newsTab === 'stock') fetchStockNews()
                     else fetchMarketNews()
                   }}
                   disabled={isFetchingNews}
-                  style={{
-                    padding: '8px 16px',
-                    background: 'rgba(255, 255, 255, 0.1)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '8px',
-                    cursor: isFetchingNews ? 'not-allowed' : 'pointer',
-                    opacity: isFetchingNews ? 0.5 : 1
-                  }}
                 >
-                  {isFetchingNews ? '🔄' : '🔄 Refresh'}
+                  {isFetchingNews ? 'Loading…' : 'Refresh'}
                 </button>
               </div>
-            </div>
-
-            {/* News Loading State */}
-            {isFetchingNews && (
-              <div style={{ padding: '40px 20px', textAlign: 'center', opacity: 0.7 }}>
-                <div style={{ fontSize: '2em', marginBottom: '10px' }}>📰</div>
-                <div>Fetching latest news...</div>
+              <div className="vt-muted vt-small">
+                The mood of each headline is worked out by software from its words. It has not been tested as a signal.
               </div>
-            )}
 
-            {/* Multi-Layer Sentiment Analysis */}
-            {!isFetchingNews && newsTab === 'multi' && multiLayerNews && (() => {
-              const combined = multiLayerNews.combinedSentiment;
-              const color = combined.overall === 'POSITIVE' ? '#3fb950' : combined.overall === 'NEGATIVE' ? '#f85149' : '#9da7b3';
-              const emoji = combined.overall === 'POSITIVE' ? '🚀' : combined.overall === 'NEGATIVE' ? '💥' : '😐';
+              {isFetchingNews && <div className="loading">Loading the news…</div>}
 
-              return (
-                <div style={{ marginBottom: '20px' }}>
-                  {/* Combined Sentiment Header */}
-                  <div style={{
-                    padding: '25px',
-                    background: `linear-gradient(135deg, ${color}20, ${color}10)`,
-                    border: `3px solid ${color}`,
-                    borderRadius: '15px',
-                    marginBottom: '15px'
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px' }}>
-                          <span style={{ fontSize: '3em' }}>{emoji}</span>
-                          <div>
-                            <h3 style={{ margin: 0, fontSize: '1.8em', color }}>
-                              {combined.overall} COMBINED SENTIMENT
-                            </h3>
-                            <p style={{ margin: '5px 0 0 0', fontSize: '1em', opacity: 0.9 }}>
-                              {combined.reasoning}
-                            </p>
-                          </div>
-                        </div>
+              {/* Stock, sector and economy news together */}
+              {!isFetchingNews && newsTab === 'multi' && !multiLayerNews && (
+                <div className="vt-muted">No news loaded yet. Press Refresh to load it.</div>
+              )}
+              {!isFetchingNews && newsTab === 'multi' && multiLayerNews && (() => {
+                const combined = multiLayerNews.combinedSentiment
 
-                        {/* Layer Breakdown */}
-                        <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', marginTop: '15px' }}>
-                          <div style={{ flex: 1, minWidth: '150px', padding: '10px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
-                            <div style={{ fontSize: '0.85em', opacity: 0.7 }}>📰 STOCK NEWS</div>
-                            <div style={{ fontSize: '1.3em', fontWeight: 'bold', marginTop: '5px' }}>
-                              {multiLayerNews.stockNews.sentiment.aggregate.overall}
-                            </div>
-                            <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                              Score: {combined.layers.stock.toFixed(2)}
-                            </div>
-                          </div>
-
-                          {multiLayerNews.sectorNews && (
-                            <div style={{ flex: 1, minWidth: '150px', padding: '10px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
-                              <div style={{ fontSize: '0.85em', opacity: 0.7 }}>🏢 SECTOR NEWS</div>
-                              <div style={{ fontSize: '1.3em', fontWeight: 'bold', marginTop: '5px' }}>
-                                {multiLayerNews.sectorNews.sentiment.aggregate.overall}
-                              </div>
-                              <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                                {multiLayerNews.sectorNews.sector} / {multiLayerNews.sectorNews.industry}
-                              </div>
-                              <div style={{ fontSize: '0.75em', opacity: 0.6, marginTop: '2px' }}>
-                                Score: {combined.layers.sector.toFixed(2)}
-                              </div>
-                            </div>
-                          )}
-
-                          {multiLayerNews.macroNews && (
-                            <div style={{ flex: 1, minWidth: '150px', padding: '10px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
-                              <div style={{ fontSize: '0.85em', opacity: 0.7 }}>🌍 MACRO NEWS</div>
-                              <div style={{ fontSize: '1.3em', fontWeight: 'bold', marginTop: '5px' }}>
-                                {multiLayerNews.macroNews.sentiment.aggregate.overall}
-                              </div>
-                              <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
-                                {multiLayerNews.macroNews.affectedFactors[0]}
-                              </div>
-                              <div style={{ fontSize: '0.75em', opacity: 0.6, marginTop: '2px' }}>
-                                Score: {combined.layers.macro.toFixed(2)}
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                return (
+                  <div className="vt-stack" style={{ gap: 16 }}>
+                    <div className="vt-stack" style={{ gap: 6 }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                        <h3 className="vt-sub">News mood, all three together</h3>
+                        <MoodTag mood={combined.overall} />
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Detailed News by Layer */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '15px' }}>
-                    {/* Stock News */}
-                    <div style={{ padding: '15px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                      <h5 style={{ margin: '0 0 10px 0', fontSize: '1.1em' }}>📰 Stock-Specific News ({multiLayerNews.stockNews.news.length})</h5>
-                      {multiLayerNews.stockNews.news.slice(0, 3).map((item: any, idx: number) => (
-                        <div key={idx} style={{ fontSize: '0.85em', padding: '8px 0', borderBottom: idx < 2 ? '1px solid rgba(255, 255, 255, 0.05)' : 'none' }}>
-                          <div style={{ fontWeight: 'bold', marginBottom: '3px' }}>{item.sentiment.emoji} {item.title.substring(0, 60)}...</div>
-                          <div style={{ opacity: 0.6, fontSize: '0.9em' }}>{item.source}</div>
-                        </div>
-                      ))}
+                      <div className="vt-soft" style={{ fontSize: 14 }}>{combined.reasoning}</div>
                     </div>
 
-                    {/* Sector News */}
-                    {multiLayerNews.sectorNews && (
-                      <div style={{ padding: '15px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                        <h5 style={{ margin: '0 0 10px 0', fontSize: '1.1em' }}>🏢 Sector News ({multiLayerNews.sectorNews.news.length})</h5>
-                        {multiLayerNews.sectorNews.news.slice(0, 3).map((item: any, idx: number) => (
-                          <div key={idx} style={{ fontSize: '0.85em', padding: '8px 0', borderBottom: idx < 2 ? '1px solid rgba(255, 255, 255, 0.05)' : 'none' }}>
-                            <div style={{ fontWeight: 'bold', marginBottom: '3px' }}>{item.sentiment.emoji} {item.title.substring(0, 60)}...</div>
-                            <div style={{ opacity: 0.6, fontSize: '0.9em' }}>{item.source}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+                      <Stat
+                        label="Stock news"
+                        value={moodWord(multiLayerNews.stockNews.sentiment.aggregate.overall)}
+                        tone={moodTone(multiLayerNews.stockNews.sentiment.aggregate.overall)}
+                        note={`Mood score ${combined.layers.stock.toFixed(2)}`}
+                      />
+                      {multiLayerNews.sectorNews && (
+                        <Stat
+                          label={`Sector news: ${multiLayerNews.sectorNews.sector} / ${multiLayerNews.sectorNews.industry}`}
+                          value={moodWord(multiLayerNews.sectorNews.sentiment.aggregate.overall)}
+                          tone={moodTone(multiLayerNews.sectorNews.sentiment.aggregate.overall)}
+                          note={`Mood score ${combined.layers.sector.toFixed(2)}`}
+                        />
+                      )}
+                      {multiLayerNews.macroNews && (
+                        <Stat
+                          label={`Economy news${multiLayerNews.macroNews.affectedFactors[0] ? `: ${multiLayerNews.macroNews.affectedFactors[0]}` : ''}`}
+                          value={moodWord(multiLayerNews.macroNews.sentiment.aggregate.overall)}
+                          tone={moodTone(multiLayerNews.macroNews.sentiment.aggregate.overall)}
+                          note={`Mood score ${combined.layers.macro.toFixed(2)}`}
+                        />
+                      )}
+                    </div>
 
-                    {/* Macro News */}
-                    {multiLayerNews.macroNews && (
-                      <div style={{ padding: '15px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                        <h5 style={{ margin: '0 0 10px 0', fontSize: '1.1em' }}>🌍 Macro News ({multiLayerNews.macroNews.news.length})</h5>
-                        {multiLayerNews.macroNews.news.slice(0, 3).map((item: any, idx: number) => (
-                          <div key={idx} style={{ fontSize: '0.85em', padding: '8px 0', borderBottom: idx < 2 ? '1px solid rgba(255, 255, 255, 0.05)' : 'none' }}>
-                            <div style={{ fontWeight: 'bold', marginBottom: '3px' }}>{item.sentiment.emoji} {item.title.substring(0, 60)}...</div>
-                            <div style={{ opacity: 0.6, fontSize: '0.9em' }}>{item.source}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <div className="vt-cards" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                      <Headlines title="Stock news" items={multiLayerNews.stockNews.news} />
+                      {multiLayerNews.sectorNews && <Headlines title="Sector news" items={multiLayerNews.sectorNews.news} />}
+                      {multiLayerNews.macroNews && <Headlines title="Economy news" items={multiLayerNews.macroNews.news} />}
+                    </div>
                   </div>
+                )
+              })()}
+
+              {/* Mood summary for the stock and market lists */}
+              {!isFetchingNews && newsTab !== 'multi' && (newsTab === 'stock' ? stockSentiment : marketSentiment) && newsList.length > 0 && (() => {
+                const sentiment = newsTab === 'stock' ? stockSentiment : marketSentiment
+                const aggregate = sentiment.aggregate
+
+                return (
+                  <div className="vt-stack" style={{ gap: 10 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                      <h3 className="vt-sub">News mood</h3>
+                      <MoodTag mood={aggregate.overall} />
+                    </div>
+                    <div className="vt-grid-3" style={{ gap: 10 }}>
+                      <Stat label="Positive headlines" value={aggregate.positive} tone="vt-up" />
+                      <Stat label="Negative headlines" value={aggregate.negative} tone="vt-down" />
+                      <Stat label="Neutral headlines" value={aggregate.neutral} />
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {/* The stock or market headlines */}
+              {!isFetchingNews && newsTab !== 'multi' && (
+                <div className="vt-stack" style={{ gap: 0 }}>
+                  {newsList.length === 0 ? (
+                    <div className="vt-muted">
+                      No news loaded yet. Press {newsTab === 'stock' ? `"${fundamentalData.symbol} news"` : '"Market news"'} or Refresh to load it.
+                    </div>
+                  ) : (
+                    newsList.slice(0, 10).map((item: any, index: number) => (
+                      <div
+                        key={index}
+                        role="link"
+                        tabIndex={0}
+                        className="vt-stack"
+                        style={{ gap: 4, padding: '12px 0', borderTop: index ? '1px solid var(--vt-line-soft)' : undefined, cursor: 'pointer' }}
+                        onClick={() => window.open(item.link, '_blank')}
+                        onKeyDown={(e) => { if (e.key === 'Enter') window.open(item.link, '_blank') }}
+                      >
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10 }}>
+                          <span style={{ flex: '1 1 240px', color: 'var(--vt-link)', fontWeight: 600 }}>{item.title}</span>
+                          {item.sentiment && <MoodTag mood={item.sentiment.label} />}
+                        </div>
+                        {item.snippet && <div className="vt-muted" style={{ fontSize: 14 }}>{item.snippet}</div>}
+                        <div className="vt-muted vt-small" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>
+                          <span>{item.source}</span>
+                          <span className="vt-mono">{new Date(item.pubDate).toLocaleDateString()} {new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          {item.sentiment && item.sentiment.confidence > 0 && (
+                            <span>Mood confidence <span className="vt-mono">{item.sentiment.confidence}%</span></span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
-              );
-            })()}
-
-            {/* Sentiment Summary Card (for stock/market tabs) */}
-            {!isFetchingNews && newsTab !== 'multi' && (newsTab === 'stock' ? stockSentiment : marketSentiment) && (newsTab === 'stock' ? stockNews : marketNews).length > 0 && (() => {
-              const sentiment = newsTab === 'stock' ? stockSentiment : marketSentiment;
-              const aggregate = sentiment.aggregate;
-
-              return (
-                <div style={{
-                  padding: '20px',
-                  background: `linear-gradient(135deg, ${aggregate.color}20, ${aggregate.color}10)`,
-                  border: `2px solid ${aggregate.color}`,
-                  borderRadius: '15px',
-                  marginBottom: '20px'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                        <span style={{ fontSize: '2.5em' }}>{aggregate.emoji}</span>
-                        <div>
-                          <h4 style={{ margin: 0, fontSize: '1.5em', color: aggregate.color }}>
-                            {aggregate.overall} SENTIMENT
-                          </h4>
-                          <p style={{ margin: 0, fontSize: '0.9em', opacity: 0.8 }}>
-                            {aggregate.description}
-                          </p>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '20px', fontSize: '0.9em', marginTop: '10px' }}>
-                        <span style={{ color: '#3fb950' }}>📈 {aggregate.positive} Positive</span>
-                        <span style={{ color: '#f85149' }}>📉 {aggregate.negative} Negative</span>
-                        <span style={{ color: '#9da7b3' }}>😐 {aggregate.neutral} Neutral</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* News List (only for stock/market tabs, not multi-layer) */}
-            {!isFetchingNews && newsTab !== 'multi' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {(newsTab === 'stock' ? stockNews : marketNews).length === 0 ? (
-                  <div style={{ padding: '40px 20px', textAlign: 'center', opacity: 0.6 }}>
-                    <div style={{ fontSize: '2em', marginBottom: '10px' }}>📰</div>
-                    <div>No news articles loaded yet</div>
-                    <div style={{ fontSize: '0.9em', marginTop: '10px' }}>
-                      Click the {newsTab === 'stock' ? `"${fundamentalData.symbol} News"` : '"Market News"'} tab to load articles
-                    </div>
-                  </div>
-                ) : (
-                  (newsTab === 'stock' ? stockNews : marketNews).slice(0, 10).map((item: any, index: number) => (
-                    <div key={index} style={{
-                      padding: '15px',
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      borderRadius: '10px',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      transition: 'all 0.2s ease',
-                      cursor: 'pointer'
-                    }}
-                    onClick={() => window.open(item.link, '_blank')}
-                    onMouseOver={(e) => {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'
-                      e.currentTarget.style.transform = 'translateY(-2px)'
-                      e.currentTarget.style.borderColor = 'rgba(47, 129, 247, 0.5)'
-                    }}
-                    onMouseOut={(e) => {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)'
-                      e.currentTarget.style.transform = 'translateY(0)'
-                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
-                    }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '15px' }}>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                            <h5 style={{
-                              margin: 0,
-                              fontSize: '1.05em',
-                              color: '#79c0ff',
-                              fontWeight: 'bold',
-                              flex: 1
-                            }}>
-                              {item.title}
-                            </h5>
-                            {item.sentiment && (
-                              <span style={{
-                                padding: '4px 12px',
-                                background: `${item.sentiment.color}20`,
-                                border: `1px solid ${item.sentiment.color}`,
-                                borderRadius: '12px',
-                                fontSize: '0.75em',
-                                fontWeight: 'bold',
-                                color: item.sentiment.color,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                whiteSpace: 'nowrap'
-                              }}>
-                                <span>{item.sentiment.emoji}</span>
-                                <span>{item.sentiment.label}</span>
-                              </span>
-                            )}
-                          </div>
-                          {item.snippet && (
-                            <p style={{
-                              margin: 0,
-                              marginBottom: '8px',
-                              fontSize: '0.9em',
-                              opacity: 0.7,
-                              lineHeight: '1.4'
-                            }}>
-                              {item.snippet}
-                            </p>
-                          )}
-                          <div style={{
-                            display: 'flex',
-                            gap: '15px',
-                            fontSize: '0.85em',
-                            opacity: 0.6
-                          }}>
-                            <span>🏢 {item.source}</span>
-                            <span>⏰ {new Date(item.pubDate).toLocaleDateString()} {new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                            {item.sentiment && item.sentiment.confidence > 0 && (
-                              <span>💡 {item.sentiment.confidence}% confidence</span>
-                            )}
-                          </div>
-                        </div>
-                        <div style={{ fontSize: '1.5em', opacity: 0.5 }}>
-                          🔗
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+              )}
+            </section>
+          )}
+        </>
       )}
 
-      {/* Empty State */}
       {!fundamentalData && !isFetchingFundamentals && (
-        <div style={{
-          marginTop: '30px',
-          padding: '60px 20px',
-          textAlign: 'center',
-          background: 'rgba(47, 129, 247, 0.05)',
-          border: '2px dashed rgba(47, 129, 247, 0.3)',
-          borderRadius: '15px'
-        }}>
-          <div style={{ fontSize: '4em', marginBottom: '15px' }}>📊</div>
-          <h3 style={{ marginBottom: '10px' }}>Ready to Analyze Fundamentals</h3>
-          <p style={{ fontSize: '1.1em', opacity: 0.8, marginBottom: '20px' }}>
-            Enter a stock symbol above to get comprehensive fundamental analysis!
-          </p>
-          <div style={{
-            padding: '20px',
-            background: 'rgba(0, 0, 0, 0.3)',
-            borderRadius: '10px',
-            display: 'inline-block',
-            textAlign: 'left'
-          }}>
-            <h4 style={{ marginBottom: '10px' }}>💡 What You'll Get:</h4>
-            <ul style={{ marginLeft: '20px', lineHeight: '1.8' }}>
-              <li><strong>Valuation Metrics:</strong> Market Cap, P/E, P/B, Dividend Yield</li>
-              <li><strong>Profitability:</strong> ROE, Profit Margins, Operating Margins</li>
-              <li><strong>Financial Health:</strong> Debt/Equity, Current Ratio, Quick Ratio</li>
-              <li><strong>Growth:</strong> Revenue Growth, Earnings Growth</li>
-              <li><strong>Overall Score:</strong> 0-100 rating (EXCELLENT → VERY POOR)</li>
+        <div className="vt-card-dashed vt-stack" style={{ gap: 8 }}>
+          <div style={{ fontWeight: 600 }}>No stock chosen yet</div>
+          <div className="vt-muted">Type a stock symbol above and press Show the numbers.</div>
+          <More summary="What you will see">
+            <ul style={{ lineHeight: 1.8 }}>
+              <li><b>Valuation:</b> market cap, P/E, P/B, dividend yield</li>
+              <li><b>Profitability:</b> ROE, profit margin, operating margin</li>
+              <li><b>Financial health:</b> debt/equity, current ratio, quick ratio</li>
+              <li><b>Growth:</b> revenue growth, earnings growth</li>
+              <li><b>Score:</b> 0 to 100, a summary of the numbers. Not tested as a way to pick stocks</li>
+              <li><b>News:</b> recent headlines for the stock, its sector and the market</li>
             </ul>
-          </div>
+          </More>
         </div>
       )}
     </div>

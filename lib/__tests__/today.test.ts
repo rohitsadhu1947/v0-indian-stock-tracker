@@ -120,3 +120,40 @@ describe('tested rules', () => {
     expect(c.live).toBeGreaterThan(0)
   })
 })
+
+import { moneySummary, plainStep, plainWords, stepHeadline } from '../today/plain'
+
+describe('plain steps', () => {
+  it('writes a buy as a short step', () => {
+    const s = plainStep(action({ side: 'BUY', symbol: 'XYZ', shares: 97, price: 1284.5, when: 'Next session, after 3 pm', exit: 'Sell on session 60, about Fri, 26 Feb', why: 'Up 11.2% around results on 4.1 times its usual turnover' }), 'Today')
+    expect(s).toMatchObject({ verb: 'Buy', howMany: '97 shares, about ₹1,24,597', when: 'Today, after 3 pm', then: 'Sell around Fri, 26 Feb', why: 'It jumped 11.2% after its results, with 4.1 times the usual trading', realMoney: true })
+  })
+  it('writes a sell and a practice trade', () => {
+    const s = plainStep(action({ side: 'SELL', shares: null, paper: true, when: 'Next session, spread through the day', why: 'Its 60 sessions are up' }), 'Tue, 1 Dec')
+    expect(s).toMatchObject({ verb: 'Sell', howMany: 'All your shares', when: 'Tue, 1 Dec, any time', then: '', why: 'You have held it for the planned time', realMoney: false })
+  })
+  it('keeps a dated sell and words a day trade', () => {
+    expect(plainStep(action({ side: 'BUY', exit: 'Sell Thu, 3 Dec, after 3 pm, before the dividend date', why: 'Dividend of Rs 12 a share, 3% of the price' }), 'Today')).toMatchObject({ then: 'Sell on Thu, 3 Dec, after 3 pm', why: 'Dividend of ₹12 a share, 3% of the price' })
+    expect(plainStep(action({ side: 'SHORT', when: 'Today, 09:20', exit: 'Buy back at 15:15 the same day' }), 'Today')).toMatchObject({ verb: 'Sell short', when: 'Today, 9:20 am', then: 'Buy back at 3:15 pm the same day' })
+  })
+  it('swaps the app\'s terms for everyday words', () => {
+    expect(plainWords('Held 20 sessions on high turnover in testing')).toBe('Held 20 trading days on high trading in the past')
+  })
+})
+
+describe('stepHeadline and moneySummary', () => {
+  it('counts what is left', () => {
+    expect(stepHeadline(0, 0, 'today')).toBe('Nothing to do today')
+    expect(stepHeadline(3, 0, 'today')).toBe('3 things to do today')
+    expect(stepHeadline(3, 2, 'today')).toBe('1 thing left today')
+    expect(stepHeadline(2, 2, 'on Tue, 1 Dec')).toBe('All done for Tue, 1 Dec')
+  })
+  it('adds up a holdings list', () => {
+    const m = moneySummary([{ value: 110, cost: 100, pnl: 10, dayChangePct: 10 }, { value: 90, cost: 100, pnl: -10, dayChangePct: null }])
+    expect(m.value).toBe(200)
+    expect(m.today).toBeCloseTo(10)
+    expect(m.overall).toBe(0)
+    expect(m.overallPct).toBeCloseTo(0)
+    expect(moneySummary([]).overallPct).toBeNull()
+  })
+})
