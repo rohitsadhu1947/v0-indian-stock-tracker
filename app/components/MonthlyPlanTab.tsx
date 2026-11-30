@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import type { MonthlyPlan, BrokerHoldingRow } from '@/lib/portfolio/service'
 import { holdingValue, isPlanFund } from '@/lib/portfolio/plan-core'
 import CautionNote from './CautionNote'
+import { More, SideTag, Stat } from './vt'
 import { planGuide } from '@/lib/signals/price-guide'
 import type { TrackRecord } from '@/lib/portfolio/signals'
 import { FUND_SHARES, MODES, DEFAULT_MODE, PLAN_FUNDS, PORTFOLIO_RULES, type RiskMode } from '@/lib/portfolio/config'
@@ -35,16 +36,11 @@ type View = (typeof VIEWS)[number]['id']
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 const pct = (n: number, d = 1) => `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`
 
-const card: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 12,
-  padding: 20,
-  marginBottom: 16,
-}
-const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
-const th: React.CSSProperties = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.15)', fontWeight: 600, fontSize: '0.85em', opacity: 0.8 }
-const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em' }
+const card: React.CSSProperties = { background: 'var(--vt-surface)', border: '1px solid var(--vt-line)', borderRadius: 12, padding: 20, marginBottom: 16 }
+const muted: React.CSSProperties = { color: 'var(--vt-muted)', fontSize: 14 }
+const th: React.CSSProperties = { textAlign: 'left', padding: '6px 12px 6px 0', borderBottom: '1px solid var(--vt-line-soft)', fontWeight: 500, fontSize: 12, color: 'var(--vt-muted)', whiteSpace: 'nowrap' }
+const td: React.CSSProperties = { padding: '9px 12px 9px 0', borderBottom: '1px solid var(--vt-line-soft)', fontSize: 14 }
+const num: React.CSSProperties = { ...td, fontFamily: 'var(--vt-mono)', whiteSpace: 'nowrap' }
 
 interface Performance {
   book: { mode: Mode; startingCapital: number; points: Array<{ date: string; value: number; type: string }> } | null
@@ -93,11 +89,8 @@ const LIVE_POLL_MS = 15000
 const KITE_LOGIN = '/api/auth/kite/login'
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false })
 const price = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const gain = (n: number): React.CSSProperties => ({ color: n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined })
-const smallButton: React.CSSProperties = {
-  padding: '4px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.25)', background: 'transparent',
-  color: '#fff', cursor: 'pointer', fontSize: '0.85em', marginRight: 6, whiteSpace: 'nowrap',
-}
+const gain = (n: number): React.CSSProperties => ({ color: n > 0 ? 'var(--vt-up)' : n < 0 ? 'var(--vt-down)' : undefined })
+const smallButton: React.CSSProperties = { padding: '4px 10px', fontSize: 13, marginRight: 6, whiteSpace: 'nowrap', background: 'none' }
 
 export default function MonthlyPlanTab() {
   const [mode, setMode] = useState<Mode>(DEFAULT_MODE)
@@ -156,6 +149,16 @@ export default function MonthlyPlanTab() {
   }, [])
 
   useEffect(() => { load(mode, trendFilter, fundShare) }, [mode, trendFilter, fundShare, load])
+
+  // With no mode chosen before, look at the mode the book follows rather than the default
+  const followedBook = useRef(false)
+  useEffect(() => {
+    if (followedBook.current || !plan) return
+    followedBook.current = true
+    let saved: string | null = null
+    try { saved = localStorage.getItem(MODE_KEY) } catch { /* storage unavailable */ }
+    if (!saved && plan.book.mode && plan.book.mode !== mode) setMode(plan.book.mode)
+  }, [plan, mode])
 
   const loadLive = useCallback(async () => {
     try {
@@ -245,101 +248,78 @@ export default function MonthlyPlanTab() {
 
   const modePicker = (
     <div style={card}>
+      <div className="vt-eyebrow" style={{ marginBottom: 10 }}>Choose what to look at</div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         {MODE_IDS.map(m => (
-          <button
-            key={m}
-            onClick={() => chooseMode(m)}
-            aria-pressed={mode === m}
-            style={{
-              flex: '1 1 200px', padding: 12, borderRadius: 10, cursor: 'pointer', textAlign: 'left', color: '#fff',
-              border: mode === m ? '2px solid #79c0ff' : '1px solid rgba(255,255,255,0.15)',
-              background: mode === m ? 'rgba(96,165,250,0.15)' : 'rgba(0,0,0,0.2)',
-            }}
-          >
-            <div style={{ fontWeight: 700 }}>
-              {MODES[m].label}{m === DEFAULT_MODE ? ' (default)' : ''}
-              {plan?.book.mode === m && <span style={{ marginLeft: 8, fontSize: '0.75em', padding: '2px 8px', borderRadius: 10, background: '#2f81f7' }}>your book</span>}
+          <button key={m} className="vt-pick" onClick={() => chooseMode(m)} aria-pressed={mode === m}>
+            <div style={{ fontWeight: 600 }}>
+              {MODES[m].label}
+              {plan?.book.mode === m && <span className="vt-tag vt-tag-live" style={{ marginLeft: 8 }}>YOUR BOOK</span>}
             </div>
-            <div style={{ fontSize: '0.8em', marginTop: 4, opacity: 0.85 }}>{MODES[m].description}</div>
+            <div className="vt-muted vt-small" style={{ marginTop: 4 }}>{MODES[m].description}</div>
           </button>
         ))}
       </div>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14, cursor: 'pointer' }}>
-        <input type="checkbox" checked={trendFilter} onChange={e => toggleTrend(e.target.checked)} />
-        <span>
-          Trend filter: hold cash while NIFTY 200 is below its 200-day average.
-          {plain && filtered && (
-            <span style={muted}>
-              {' '}In the backtest it took this mode from {plain.afterTax.full.cagrPct.toFixed(1)}% to {filtered.afterTax.full.cagrPct.toFixed(1)}% a
-              year, and its worst fall from {plain.afterTax.full.maxDrawdownPct.toFixed(0)}% to {filtered.afterTax.full.maxDrawdownPct.toFixed(0)}%.
-            </span>
-          )}
-        </span>
-      </label>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginTop: 12, flexWrap: 'wrap' }}>
-        <span>Share kept in funds:</span>
-        <select
-          value={Math.round(shownFundShare * 100)} onChange={e => setFundShare(Number(e.target.value) / 100)} aria-label="Share of the book kept in funds"
-          style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.25)', color: '#fff' }}
-        >
-          {FUND_SHARES.map(s => <option key={s} value={Math.round(s * 100)}>{s === 0 ? 'None' : `${Math.round(s * 100)}%`}</option>)}
-        </select>
-        <span style={{ ...muted, flex: '1 1 320px' }}>
-          Split equally between {PLAN_FUNDS.map(f => `${f.label.toLowerCase()} (${f.symbol})`).join(', ')}. They moved differently from shares in
-          testing, so they soften the falls.
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', marginTop: 16, alignItems: 'flex-start' }}>
+        <label className="vt-field">Share kept in funds
+          <select value={Math.round(shownFundShare * 100)} onChange={e => setFundShare(Number(e.target.value) / 100)}>
+            {FUND_SHARES.map(s => <option key={s} value={Math.round(s * 100)}>{s === 0 ? 'None' : `${Math.round(s * 100)}%`}</option>)}
+          </select>
+        </label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer', fontSize: 14, paddingTop: 22 }}>
+          <input type="checkbox" checked={trendFilter} onChange={e => toggleTrend(e.target.checked)} />
+          Trend filter: hold cash while the market is in a downtrend
+        </label>
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <More summary="What these two settings do">
+          <b>Funds:</b> split equally between {PLAN_FUNDS.map(f => `${f.label.toLowerCase()} (${f.symbol})`).join(', ')}. They moved differently from
+          shares in testing, so they soften the falls.
           {noFunds && withFunds && shownFundShare > 0 && (
             <> In the backtest {Math.round(shownFundShare * 100)}% in funds took this mode from {noFunds.cagrPct.toFixed(1)}% to {withFunds.cagrPct.toFixed(1)}% a
               year, and its worst fall from {noFunds.maxDrawdownPct.toFixed(0)}% to {withFunds.maxDrawdownPct.toFixed(0)}%.</>
           )}
-          {' '}Gold and the US fund had unusually good years in the test period.
+          {' '}Gold and the US fund had unusually good years in the test period.{' '}
+          <b>Trend filter:</b> holds cash while NIFTY 200 is below its 200-day average.
+          {plain && filtered && (
+            <> In the backtest it took this mode from {plain.afterTax.full.cagrPct.toFixed(1)}% to {filtered.afterTax.full.cagrPct.toFixed(1)}% a
+              year, and its worst fall from {plain.afterTax.full.maxDrawdownPct.toFixed(0)}% to {filtered.afterTax.full.maxDrawdownPct.toFixed(0)}%.</>
+          )}
           {trendFilter && shownFundShare > 0 && ' Funds and the trend filter have not been tested together.'}
-          {plan && plan.book.exists && shownFundShare !== plan.book.fundShare && ` Your book keeps ${Math.round(plan.book.fundShare * 100)}% in funds now. The orders below would change that.`}
-        </span>
-      </label>
+        </More>
+      </div>
+      {plan && plan.book.exists && shownFundShare !== plan.book.fundShare && (
+        <div className="vt-note" style={{ marginTop: 12 }}>Your book keeps {Math.round(plan.book.fundShare * 100)}% in funds now. The orders below would change that.</div>
+      )}
     </div>
   )
 
   const ready = plan && !loading
   return (
     <div>
-      <div style={card}>
-        <h2 style={{ margin: '0 0 6px' }}>🧭 Monthly Plan</h2>
-        <p style={{ ...muted, margin: 0 }}>
-          Once a month, hold the {PORTFOLIO_RULES.topN} best-ranked of the {PORTFOLIO_RULES.universeSize} most traded NSE stocks in equal amounts.
-          The book is paper: no real orders are placed.
-        </p>
-        <details style={{ marginTop: 8 }}>
-          <summary style={{ cursor: 'pointer', ...muted }}>How it works</summary>
-          <p style={{ ...muted, marginBottom: 0 }}>
-            At most {PORTFOLIO_RULES.maxPerSector} stocks come from any one sector. A stock you hold stays until it falls below
-            rank {PORTFOLIO_RULES.exitRank}, which roughly halves the trading. The three modes rank stocks differently, so each has its
-            own list. Choosing a mode only shows you that mode. Your book changes only when you confirm an action.
-          </p>
-        </details>
-
-        <div role="tablist" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+      <section className="vt-stack" style={{ gap: 12, marginBottom: 20 }}>
+        <div className="vt-stack" style={{ gap: 4 }}>
+          <h1 className="vt-h1">Monthly Plan</h1>
+          <div className="vt-muted">
+            Once a month, hold the {PORTFOLIO_RULES.topN} best-ranked of the {PORTFOLIO_RULES.universeSize} most traded NSE stocks in equal amounts.
+            The book here is on paper: no real orders are placed.
+          </div>
+        </div>
+        <More summary="How it works">
+          At most {PORTFOLIO_RULES.maxPerSector} stocks come from any one sector. A stock you hold stays until it falls below
+          rank {PORTFOLIO_RULES.exitRank}, which roughly halves the trading. The three modes rank stocks differently, so each has its
+          own list. Choosing a mode only shows you that mode. Your book changes only when you confirm an action.
+        </More>
+        <div role="tablist" className="vt-chips">
           {VIEWS.map(v => (
-            <button
-              key={v.id}
-              role="tab"
-              aria-selected={view === v.id}
-              onClick={() => chooseView(v.id)}
-              style={{
-                padding: '8px 16px', borderRadius: 20, cursor: 'pointer', color: '#fff', fontWeight: 600,
-                border: view === v.id ? '1px solid #79c0ff' : '1px solid rgba(255,255,255,0.15)',
-                background: view === v.id ? '#2f81f7' : 'transparent',
-              }}
-            >
-              {v.label}
-            </button>
+            <button key={v.id} role="tab" className="vt-chip" aria-selected={view === v.id} aria-pressed={view === v.id} onClick={() => chooseView(v.id)}>{v.label}</button>
           ))}
         </div>
-      </div>
+      </section>
 
-      {loading && <div style={card}>Building this month&apos;s plan…</div>}
-      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
-      {message && <div style={{ ...card, borderColor: '#79c0ff' }}>{message}</div>}
+      {loading && <div className="loading">Building this month&apos;s plan…</div>}
+      {error && <div className="error">{error}</div>}
+      {message && <div className="vt-card" style={{ marginBottom: 16, borderColor: 'var(--vt-link)' }}>{message}</div>}
 
       {ready && view === 'book' && (
         <>
@@ -352,35 +332,25 @@ export default function MonthlyPlanTab() {
       {view === 'plan' && modePicker}
       {ready && view === 'plan' && (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-            <div style={card}>
-              <div style={muted}>Market trend (NIFTY 200 vs 200-day average)</div>
+          <div className="vt-grid-3" style={{ marginBottom: 16 }}>
+            <div className="vt-card" style={{ padding: 16 }}>
+              <div className="vt-stat-label">Market trend (NIFTY 200 against its 200-day average)</div>
               {plan.regime ? (
                 <>
-                  <div style={{ fontSize: '1.4em', fontWeight: 700, marginTop: 6, color: plan.regime.invested ? '#3fb950' : '#f85149' }}>
-                    {plan.regime.invested ? 'Uptrend' : 'Downtrend'} ({pct(plan.regime.distancePct)})
-                  </div>
-                  <div style={muted}>
-                    {Math.round(plan.regime.close).toLocaleString('en-IN')} vs {Math.round(plan.regime.sma200).toLocaleString('en-IN')} on {plan.regime.asOf}
-                  </div>
+                  <div className={plan.regime.invested ? 'vt-up' : 'vt-down'} style={{ fontSize: 19, fontWeight: 600 }}>{plan.regime.invested ? 'Uptrend' : 'Downtrend'} ({pct(plan.regime.distancePct)})</div>
+                  <div className="vt-muted vt-small">{Math.round(plan.regime.close).toLocaleString('en-IN')} against {Math.round(plan.regime.sma200).toLocaleString('en-IN')} on {plan.regime.asOf}</div>
                 </>
               ) : <div>Not enough index history.</div>}
             </div>
-
-            <div style={card}>
-              <div style={muted}>This month in {MODES[plan.mode].label}</div>
-              <div style={{ fontSize: '1.1em', fontWeight: 700, marginTop: 6 }}>
-                {plan.exposure.invested ? 'Invested' : 'In cash'}
-              </div>
-              <div style={muted}>{plan.exposure.reason} Decided on prices at {plan.asOf}, the last session of last month.</div>
+            <div className="vt-card" style={{ padding: 16 }}>
+              <div className="vt-stat-label">This month in {MODES[plan.mode].label}</div>
+              <div style={{ fontSize: 19, fontWeight: 600 }}>{plan.exposure.invested ? 'Invested' : 'In cash'}</div>
+              <div className="vt-muted vt-small">{plan.exposure.reason} Decided on prices at {plan.asOf}, the last session of last month.</div>
             </div>
-
-            <div style={{ ...card, borderColor: plan.freshness.ok ? 'rgba(255,255,255,0.1)' : '#d29922' }}>
-              <div style={muted}>Nightly NSE data (used for the ranking)</div>
-              <div style={{ fontWeight: 700, marginTop: 6, color: plan.freshness.ok ? '#3fb950' : '#f2cc60' }}>
-                {plan.freshness.ok ? 'Current' : 'Stale'}
-              </div>
-              <div style={muted}>{plan.freshness.message}</div>
+            <div className="vt-card" style={{ padding: 16, borderColor: plan.freshness.ok ? undefined : 'var(--vt-paper-line)' }}>
+              <div className="vt-stat-label">Nightly NSE data (used for the ranking)</div>
+              <div className={plan.freshness.ok ? 'vt-up' : ''} style={{ fontSize: 19, fontWeight: 600, color: plan.freshness.ok ? undefined : 'var(--vt-paper-text)' }}>{plan.freshness.ok ? 'Current' : 'Stale'}</div>
+              <div className="vt-muted vt-small">{plan.freshness.message}</div>
             </div>
           </div>
 
@@ -393,7 +363,7 @@ export default function MonthlyPlanTab() {
         <>
           {modePicker}
           <div style={card}>
-            <h3 style={{ margin: 0 }}>How {MODES[mode].label} did in the backtest</h3>
+            <h3 className="vt-h3">How {MODES[mode].label} did in the backtest</h3>
             <BacktestTable mode={mode} trendFilter={trendFilter} />
           </div>
           {ready && <LiveRecordCard record={record} mode={mode} />}
@@ -424,7 +394,7 @@ function NextStep({ plan, onOpenPlan }: { plan: MonthlyPlan; onOpenPlan: () => v
   return (
     <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <div><strong>Monthly rebalance</strong><div style={muted}>{text}</div></div>
-      <button onClick={onOpenPlan} style={{ ...smallButton, padding: '8px 16px', marginRight: 0 }}>Open this month&apos;s plan</button>
+      <button className="vt-btn-primary" onClick={onOpenPlan}>Open this month&apos;s plan</button>
     </div>
   )
 }
@@ -450,7 +420,7 @@ function BacktestTable({ mode, trendFilter }: { mode: Mode; trendFilter: boolean
     ...(nifty500 ? [['NIFTY 500 index, price only', nifty500.priceReturn as Record<PeriodKey, PeriodStats>] as [string, Record<PeriodKey, PeriodStats>]] : []),
   ]
   const cell = (p: PeriodStats) => (
-    <>{p.cagrPct.toFixed(1)}%/yr <span style={{ opacity: 0.6 }}>(worst {p.maxDrawdownPct.toFixed(0)}%)</span></>
+    <>{p.cagrPct.toFixed(1)}%/yr <span style={{ color: 'var(--vt-muted)' }}>(worst {p.maxDrawdownPct.toFixed(0)}%)</span></>
   )
   const edge = strategy.versusBenchmark.afterTax
   // With many strategies tested, some look good by chance: 2 is weak evidence, 3 is the bar
@@ -474,7 +444,7 @@ function BacktestTable({ mode, trendFilter }: { mode: Mode; trendFilter: boolean
           </thead>
           <tbody>
             {rows.map(([name, r], i) => (
-              <tr key={name} style={{ fontWeight: i === 0 ? 700 : 400 }}>
+              <tr key={name} style={{ fontWeight: i === 0 ? 600 : 400 }}>
                 <td style={td}>{name}</td>
                 {columns.map(([key]) => <td key={key} style={td}>{cell(r[key])}</td>)}
               </tr>
@@ -508,9 +478,9 @@ function PriceStatus({ plan, live }: { plan: MonthlyPlan; live: LiveView | null 
   const onClose = (live?.lastCloseFor ?? plan.prices.lastCloseFor).filter(s => plan.book.holdings.some(h => h.symbol === s))
   const warn = plan.marketOpen && !isLive
   return (
-    <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderColor: warn ? '#d29922' : 'rgba(255,255,255,0.1)' }}>
+    <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderColor: warn ? 'var(--vt-paper-line)' : undefined, padding: '12px 16px' }}>
       <div>
-        <strong style={{ color: isLive ? '#3fb950' : warn ? '#f2cc60' : undefined }}>
+        <strong style={{ color: isLive ? 'var(--vt-up)' : warn ? 'var(--vt-paper-text)' : undefined }}>
           {isLive ? `Live prices from Zerodha, updated ${timeOf(at)}` : 'Prices are the last close'}
         </strong>
         <div style={muted}>
@@ -523,7 +493,7 @@ function PriceStatus({ plan, live }: { plan: MonthlyPlan; live: LiveView | null 
         </div>
       </div>
       {!plan.brokerConnected && (
-        <a href={KITE_LOGIN} style={{ padding: '8px 16px', borderRadius: 8, background: '#d29922', color: '#000', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+        <a href={KITE_LOGIN} className="vt-btn" style={{ whiteSpace: 'nowrap' }}>
           Connect Zerodha
         </a>
       )}
@@ -540,7 +510,7 @@ function HoldingsCard({ plan, live, busy, onTrade }: {
   if (!book.exists) {
     return (
       <div style={card}>
-        <h3 style={{ margin: 0 }}>Your paper book</h3>
+        <h3 className="vt-h3">Your paper book</h3>
         <p style={{ ...muted, marginBottom: 0 }}>
           Not started yet. Pick a mode above, look at its picks, then use the start button further down. It begins with {inr(book.startingCapital)} of paper money.
         </p>
@@ -564,18 +534,15 @@ function HoldingsCard({ plan, live, busy, onTrade }: {
 
   return (
     <div style={card}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div>
-          <h3 style={{ margin: 0 }}>Your paper book</h3>
-          <p style={{ ...muted, margin: '4px 0 0' }}>
-            Follows {bookLabel} mode. {rows.length} holdings{book.lastRebalance ? `, last rebalanced on ${book.lastRebalance}` : ''}. Started with {inr(book.startingCapital)}.
-          </p>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '1.4em', fontWeight: 700 }}>{inr(value)}</div>
-          <div style={{ ...gain(total), fontWeight: 600 }}>{total >= 0 ? '+' : '-'}{inr(Math.abs(total))} ({pct(total / book.startingCapital * 100)}) since start</div>
-          {before > 0 && <div style={{ ...muted, ...gain(today) }}>Today {today >= 0 ? '+' : '-'}{inr(Math.abs(today))} ({pct(today / before * 100, 2)})</div>}
-        </div>
+      <h3 className="vt-h3">Your paper book</h3>
+      <p style={{ ...muted, margin: '4px 0 14px' }}>
+        Follows {bookLabel} mode. {rows.length} holdings{book.lastRebalance ? `, last rebalanced on ${book.lastRebalance}` : ''}. Started with {inr(book.startingCapital)}.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+        <Stat label="Book value" value={inr(value)} />
+        <Stat label="Since the start" value={`${total >= 0 ? '+' : '−'}${inr(Math.abs(total))}`} tone={total > 0 ? 'vt-up' : total < 0 ? 'vt-down' : undefined} note={pct(total / book.startingCapital * 100)} />
+        <Stat label="Today" value={before > 0 ? `${today >= 0 ? '+' : '−'}${inr(Math.abs(today))}` : 'n/a'} tone={today > 0 ? 'vt-up' : today < 0 ? 'vt-down' : undefined} note={before > 0 ? pct(today / before * 100, 2) : undefined} />
+        <Stat label="Cash" value={inr(cash)} />
       </div>
 
       {rows.length === 0 ? (
@@ -601,7 +568,7 @@ function HoldingsCard({ plan, live, busy, onTrade }: {
                   <td style={td}>{inr(h.value)}</td>
                   <td style={{ ...td, ...gain(h.pnl), whiteSpace: 'nowrap' }}>{h.pnl >= 0 ? '+' : '-'}{inr(Math.abs(h.pnl))} ({pct(h.pnlPct)})</td>
                   <td style={td}>{isPlanFund(h.symbol) ? 'Fund' : h.rank ?? 'Not ranked'}</td>
-                  <td style={td}>{h.keep ? 'Keep' : <span style={{ color: '#f2cc60' }}>Sell. {h.note}</span>}</td>
+                  <td style={td}>{h.keep ? 'Keep' : <span style={{ color: 'var(--vt-paper-text)' }}>Sell. {h.note}</span>}</td>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>
                     <button style={smallButton} disabled={busy} onClick={() => onTrade(h.symbol, 'SELL', h.qty)}>Exit</button>
                     <button style={smallButton} disabled={busy} onClick={() => onTrade(h.symbol, 'BUY', h.qty)}>Buy more</button>
@@ -641,7 +608,7 @@ function PicksCard({ plan }: { plan: MonthlyPlan }) {
 
   return (
     <div style={card}>
-      <h3 style={{ marginTop: 0 }}>What {label} would hold this month</h3>
+      <h3 className="vt-h3" style={{ marginBottom: 6 }}>What {label} would hold this month</h3>
       <p style={muted}>
         Ranked on prices at {plan.asOf}. {plan.universe.ranked} of the {plan.universe.size} most traded stocks have a year of history and
         trade at least ₹10 Cr a day. {label} ranks them on {MODES[plan.mode].factors.length > 1 ? 'the average of ' : ''}
@@ -658,7 +625,7 @@ function PicksCard({ plan }: { plan: MonthlyPlan }) {
         rank {PORTFOLIO_RULES.exitRank} at a month end.
       </p>
       <details style={{ marginTop: 12 }}>
-        <summary style={{ cursor: 'pointer' }}>Full ranking, top {plan.ranking.length}</summary>
+        <summary style={{ cursor: 'pointer', color: 'var(--vt-link)', fontSize: 14 }}>Full ranking, top {plan.ranking.length}</summary>
         <RankingTable rows={plan.ranking} dim />
       </details>
     </div>
@@ -684,7 +651,7 @@ function RankingTable({ rows, dim, mode }: { rows: MonthlyPlan['ranking']; dim?:
         </thead>
         <tbody>
           {rows.map(r => (
-            <tr key={r.symbol} style={{ opacity: !dim || r.selected || r.held ? 1 : 0.55 }}>
+            <tr key={r.symbol} style={{ color: !dim || r.selected || r.held ? undefined : 'var(--vt-muted)' }}>
               <td style={td}>{r.rank}</td>
               <td style={{ ...td, fontWeight: 600 }}>{r.symbol}</td>
               <td style={td}>{r.industry}</td>
@@ -721,10 +688,10 @@ function ActionCard({ plan, busy, onRun }: { plan: MonthlyPlan; busy: boolean; o
   const sells = action.orders.filter(o => o.side === 'SELL').length
 
   return (
-    <div style={{ ...card, borderColor: action.kind === 'switch' ? '#d29922' : 'rgba(255,255,255,0.1)' }}>
-      <h3 style={{ marginTop: 0 }}>{title}</h3>
+    <div style={{ ...card, borderColor: action.kind === 'switch' ? 'var(--vt-paper-line)' : undefined }}>
+      <h3 className="vt-h3" style={{ marginBottom: 6 }}>{title}</h3>
       <p style={muted}>{intro}</p>
-      {action.notes.map(n => <p key={n} style={{ ...muted, color: '#f2cc60' }}>{n}</p>)}
+      {action.notes.map(n => <div key={n} className="vt-note" style={{ margin: '8px 0' }}>{n}</div>)}
       {action.blocked && (
         <p style={{ fontWeight: 600 }}>
           Not available now: {action.blocked}
@@ -746,7 +713,7 @@ function ActionCard({ plan, busy, onRun }: { plan: MonthlyPlan; busy: boolean; o
               <tbody>
                 {action.orders.map(o => (
                   <tr key={o.side + o.symbol}>
-                    <td style={{ ...td, color: o.side === 'BUY' ? '#3fb950' : '#f85149', fontWeight: 700 }}>{o.side === 'BUY' ? 'Buy' : 'Sell'}</td>
+                    <td style={td}><SideTag side={o.side} /></td>
                     <td style={{ ...td, fontWeight: 600 }}>{o.symbol}<CautionNote caution={cautions[o.symbol]} /></td>
                     <td style={td}>{o.qty}</td>
                     <td style={td}>{price(o.price)}</td>
@@ -761,14 +728,7 @@ function ActionCard({ plan, busy, onRun }: { plan: MonthlyPlan; busy: boolean; o
       )}
 
       {action.canExecute && (
-        <button
-          onClick={onRun}
-          disabled={busy}
-          style={{
-            marginTop: 14, padding: '10px 18px', borderRadius: 8, border: 'none', fontWeight: 700,
-            cursor: busy ? 'not-allowed' : 'pointer', background: '#2f81f7', color: '#fff',
-          }}
-        >
+        <button className="vt-btn-primary" style={{ marginTop: 14 }} onClick={onRun} disabled={busy}>
           {busy ? 'Recording…' : button}
         </button>
       )}
@@ -785,11 +745,11 @@ function BrokerHoldingsCard({ plan, live }: { plan: MonthlyPlan; live: LiveView 
 
   return (
     <div style={card}>
-      <h3 style={{ marginTop: 0 }}>Your Zerodha holdings against the plan</h3>
+      <h3 className="vt-h3" style={{ marginBottom: 6 }}>Your Zerodha holdings against the plan</h3>
       {!plan.brokerConnected ? (
         <p style={{ ...muted, marginBottom: 0 }}>
           Connect Zerodha to see the shares you really own here, with current price, profit and where each one ranks in the three
-          modes. This only reads your holdings. <a href={KITE_LOGIN} style={{ color: '#79c0ff' }}>Connect Zerodha</a>
+          modes. This only reads your holdings. <a href={KITE_LOGIN}>Connect Zerodha</a>
         </p>
       ) : !live ? (
         <p style={{ ...muted, marginBottom: 0 }}>Loading your holdings…</p>
@@ -827,7 +787,7 @@ function BrokerHoldingsCard({ plan, live }: { plan: MonthlyPlan; live: LiveView 
                       const rank = plan.modeRanks[h.symbol]?.[m]
                       const pick = plan.modePicks[m].includes(h.symbol)
                       return (
-                        <td key={m} style={{ ...td, color: pick ? '#3fb950' : undefined, fontWeight: pick ? 700 : undefined, opacity: rank ? 1 : 0.6 }}>
+                        <td key={m} style={{ ...td, color: pick ? 'var(--vt-up)' : rank ? undefined : 'var(--vt-muted)', fontWeight: pick ? 600 : undefined }}>
                           {rank ? `${rank}${pick ? ' · Pick' : ''}` : 'Not ranked'}
                         </td>
                       )
@@ -865,7 +825,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
   if (!record || !live) {
     return (
       <div style={card}>
-        <h3 style={{ marginTop: 0 }}>Live record of {MODES[mode].label} picks</h3>
+        <h3 className="vt-h3" style={{ marginBottom: 6 }}>Live record of {MODES[mode].label} picks</h3>
         <p style={{ ...muted, marginBottom: 0 }}>
           Nothing recorded yet. After each month-end the app saves this mode&apos;s 20 picks and then measures them against
           the NIFTY 500, whether or not you rebalance the paper book. A backtest can be flattered by hindsight; this cannot.
@@ -885,7 +845,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
 
   return (
     <div style={card}>
-      <h3 style={{ marginTop: 0 }}>Live record of {MODES[mode].label} picks</h3>
+      <h3 className="vt-h3" style={{ marginBottom: 6 }}>Live record of {MODES[mode].label} picks</h3>
       <p style={muted}>
         From {dayOf(live.started)} to {dayOf(live.asOf)}: {live.signals} month{live.signals === 1 ? '' : 's'} of picks, saved at each
         month-end and never changed afterwards. Too short to judge yet; it needs a year or more.
@@ -895,9 +855,9 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
           <thead><tr><th style={th}>Since {dayOf(live.started)}</th><th style={th}>Return</th><th style={th}>Worst fall</th></tr></thead>
           <tbody>
             {rows.map(([name, ret, fall], i) => (
-              <tr key={name} style={{ fontWeight: i === 0 ? 700 : 400 }}>
+              <tr key={name} style={{ fontWeight: i === 0 ? 600 : 400 }}>
                 <td style={td}>{name}</td>
-                <td style={{ ...td, color: ret == null ? undefined : ret >= 0 ? '#3fb950' : '#f85149' }}>{ret == null ? 'no data' : pct(ret, 2)}</td>
+                <td style={{ ...td, color: ret == null ? undefined : ret >= 0 ? 'var(--vt-up)' : 'var(--vt-down)' }}>{ret == null ? 'no data' : pct(ret, 2)}</td>
                 <td style={td}>{fall == null ? '' : `${(Math.abs(fall) < 0.05 ? 0 : fall).toFixed(1)}%`}</td>
               </tr>
             ))}
@@ -912,7 +872,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
       </p>
 
       <details>
-        <summary style={{ cursor: 'pointer' }}>
+        <summary style={{ cursor: 'pointer', color: 'var(--vt-link)', fontSize: 14 }}>
           Every pick ({live.picks.length}){scored.length > 0 && `: ${ahead} of ${scored.length} ahead of the NIFTY 500 so far`}
         </summary>
         <div style={{ overflowX: 'auto' }}>
@@ -931,7 +891,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
                   <td style={td}>{p.rank}</td>
                   <td style={td}>{p.entryPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
                   <td style={td}>{p.lastPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-                  <td style={{ ...td, color: p.returnPct >= 0 ? '#3fb950' : '#f85149' }}>{pct(p.returnPct)}</td>
+                  <td style={{ ...td, color: p.returnPct >= 0 ? 'var(--vt-up)' : 'var(--vt-down)' }}>{pct(p.returnPct)}</td>
                   <td style={td}>{p.benchmarkPct == null ? '' : pct(p.benchmarkPct)}</td>
                   <td style={td}>{p.exitDate ? `sold ${dayOf(p.exitDate)}` : 'held'}</td>
                 </tr>
@@ -951,7 +911,7 @@ function PerformanceCard({ perf }: { perf: Performance | null }) {
   if (!perf || !book || !first || !last) {
     return (
       <div style={card}>
-        <h3 style={{ marginTop: 0 }}>Your paper book against NIFTY 500</h3>
+        <h3 className="vt-h3" style={{ marginBottom: 6 }}>Your paper book against NIFTY 500</h3>
         <p style={muted}>Starts with the first paper rebalance. Values are recorded every trading day at 15:25 IST.</p>
       </div>
     )
@@ -964,7 +924,7 @@ function PerformanceCard({ perf }: { perf: Performance | null }) {
     ? ((benchEnd.value - benchStart.value) / benchStart.value) * 100 : null
   return (
     <div style={card}>
-      <h3 style={{ marginTop: 0 }}>Your paper book against NIFTY 500</h3>
+      <h3 className="vt-h3" style={{ marginBottom: 6 }}>Your paper book against NIFTY 500</h3>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr><th style={th}>Mode</th><th style={th}>Started</th><th style={th}>Value</th><th style={th}>Return</th><th style={th}>NIFTY 500 same period</th></tr></thead>
         <tbody>

@@ -13,9 +13,10 @@ import type { DividendView } from '@/lib/positional/dividend-service'
 import type { ListingView } from '@/lib/positional/listing-service'
 import type { MonthlyPlan } from '@/lib/portfolio/service'
 import type { Brief } from '@/lib/brief/core'
-import { DEFAULT_CAPITAL, RESULTS_SLOTS, nextActions, type Action } from '@/lib/signals/actions'
+import { DEFAULT_CAPITAL, RESULTS_SLOTS, nextActions } from '@/lib/signals/actions'
 import { actionDay, bookSnapshot, headline, ideaGroups, todayActions, topNews } from '@/lib/today/core'
 import { isPlanFund } from '@/lib/portfolio/plan-core'
+import { ActionCard, rupees as money } from './vt'
 import { useUIStore, type ActiveTab } from '@/lib/stores/ui-store'
 
 export interface TodayData {
@@ -35,49 +36,11 @@ export interface TodayData {
   perDayTrade: number
 }
 
-const rupees = (n: number | null | undefined, digits = 0) => (n == null ? 'n/a' : `₹${n.toLocaleString('en-IN', { maximumFractionDigits: digits })}`)
+const rupees = (n: number | null | undefined, digits = 0) => money(n, digits)
 const signed = (n: number, digits = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(digits)}%`
 const longDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const shortDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-const SIDE: Record<Action['side'], { verb: string; tag: string; label: string }> = {
-  BUY: { verb: 'Buy', tag: 'vt-tag vt-tag-buy', label: 'BUY' },
-  SELL: { verb: 'Sell', tag: 'vt-tag vt-tag-sell', label: 'SELL' },
-  SHORT: { verb: 'Sell short', tag: 'vt-tag vt-tag-sell', label: 'SELL SHORT' },
-}
 const SHOWN = 6
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return <span className="vt-muted">{label}: <span className="vt-mono" style={{ color: 'var(--vt-text)' }}>{children}</span></span>
-}
-
-function ActionCard({ a }: { a: Action }) {
-  const side = SIDE[a.side]
-  return (
-    <article className="vt-card vt-stack" style={{ gap: 12 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-        <span className={side.tag}>{side.label}</span>
-        <span className={a.paper ? 'vt-tag vt-tag-paper' : 'vt-tag vt-tag-live'}>{a.paper ? 'PAPER' : 'LIVE RULE'}</span>
-        <span className="vt-muted vt-small">{a.rule}</span>
-        <span className="vt-soft vt-small" style={{ marginLeft: 'auto' }}>{a.when}</span>
-      </div>
-      <div>
-        <h3 className="vt-h3">{side.verb} {a.symbol}</h3>
-        <div className="vt-soft">{a.why}.</div>
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', fontSize: 14 }}>
-        {a.shares != null && <Fact label="Shares">{a.shares.toLocaleString('en-IN')}</Fact>}
-        {a.price != null && <Fact label="Price to plan with">{rupees(a.price, 2)}</Fact>}
-        {a.side !== 'SELL' && <Fact label="Stop">{a.stop != null ? rupees(a.stop, 2) : 'none'}</Fact>}
-        {a.guide && <Fact label={`Middle past trade ended at (${a.guide.when})`}>{rupees(a.guide.typical, 2)}</Fact>}
-      </div>
-      {(a.exit || (a.stop != null && a.stopNote)) && (
-        <div className="vt-muted vt-small">
-          {a.exit}{a.exit && a.stop != null && a.stopNote ? '. ' : ''}{a.stop != null && a.stopNote ? `Stop: ${a.stopNote}` : ''}
-        </div>
-      )}
-    </article>
-  )
-}
 
 export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) => void }) {
   const [showAll, setShowAll] = useState(false)
@@ -136,7 +99,7 @@ export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) 
             </article>
           )}
           {todo.planBlocked && (
-            <div className="vt-card-dashed vt-small vt-muted">The Monthly Plan has orders but they cannot be placed now: {todo.planBlocked}</div>
+            <div className="vt-card-dashed vt-small vt-muted">Monthly Plan: no orders to place now. {todo.planBlocked}</div>
           )}
 
           {shown.map(a => <ActionCard key={a.key} a={a} />)}
@@ -197,7 +160,7 @@ export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) 
                 <div>
                   <div className="vt-muted vt-small">Paper book value</div>
                   <div className="vt-mono" style={{ fontSize: 28 }}>{rupees(book.value)}</div>
-                  <div className={`vt-small ${book.pnl >= 0 ? 'vt-up' : 'vt-down'}`}>{rupees(Math.abs(book.pnl))} {book.pnl >= 0 ? 'gain' : 'loss'} on holdings ({signed(book.pnlPct)})</div>
+                  <div className={`vt-small ${book.pnl >= 0 ? 'vt-up' : 'vt-down'}`}>{rupees(Math.abs(book.pnl))} {book.pnl >= 0 ? 'gain' : 'loss'} since the start ({signed(book.pnlPct)})</div>
                 </div>
                 {snapshot && (
                   <div className="vt-grid-2" style={{ gap: 12 }}>
