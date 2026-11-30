@@ -6,6 +6,7 @@
  * the spread of past outcomes so the reader knows what is normal.
  */
 import guide from '@/research/results/price-guide.json'
+import listingBounce from '@/research/results/listing-bounce-guide.json'
 
 export interface Spread { trades: number; badPct: number; typicalPct: number; goodPct: number; wonPct: number; avgPct: number; typicalLowPct?: number }
 export interface PriceGuide {
@@ -42,6 +43,9 @@ export function resultsGuide(price: number | null | undefined, strengthRank: num
 
 export const splitGuide = (price: number | null | undefined): PriceGuide | null => guidePrices(price, guide.splitBuy.all, 'the day before the split')
 export const dividendGuide = (price: number | null | undefined): PriceGuide | null => guidePrices(price, guide.dividendBuy.all, 'the day before the dividend date')
+
+/** A new listing bought after its 30-day date. */
+export const listingGuide = (price: number | null | undefined): PriceGuide | null => guidePrices(price, listingBounce, 'after 20 sessions')
 
 export type PlanHorizon = 'oneMonth' | 'threeMonths' | 'sixMonths' | 'twelveMonths'
 const HORIZON_WORDS: Record<PlanHorizon, string> = { oneMonth: 'in 1 month', threeMonths: 'in 3 months', sixMonths: 'in 6 months', twelveMonths: 'in 12 months' }

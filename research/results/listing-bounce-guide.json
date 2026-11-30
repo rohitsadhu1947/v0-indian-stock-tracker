@@ -1,0 +1,9 @@
+{
+  "note": "A new listing bought at the close 3 sessions after its 30-day date and sold at the close 20 sessions later. Gain before costs.",
+  "trades": 543,
+  "badPct": -5.9,
+  "typicalPct": 1.2,
+  "goodPct": 11.1,
+  "wonPct": 53.2,
+  "avgPct": 3.4
+}

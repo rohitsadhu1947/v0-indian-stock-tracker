@@ -11,6 +11,7 @@ import logger from '@/lib/logger'
 import { runPositionalWatch } from '@/lib/positional/service'
 import { runSplitWatch } from '@/lib/positional/split-service'
 import { runDividendWatch } from '@/lib/positional/dividend-service'
+import { runListingWatch } from '@/lib/positional/listing-service'
 import { recordMonthlySignals } from '@/lib/portfolio/signals'
 import { sendTelegramMessage } from '@/lib/telegram-alerts'
 import { updateFromNseArchive, type UpdateSummary } from './daily-update'
@@ -37,6 +38,7 @@ export async function runMarketDataUpdate(): Promise<UpdateSummary> {
   await runPositionalWatch()
   await runSplitWatch()
   await runDividendWatch()
+  await runListingWatch()
   return summary
 }
 

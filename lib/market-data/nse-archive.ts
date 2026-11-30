@@ -67,6 +67,8 @@ export function extractSingleCsv(zip: Uint8Array): string | null {
 }
 
 export const SYMBOL_CHANGES_URL = `${BASE}/content/equities/symbolchange.csv`
+/** Every listed share with its date of listing. */
+export const LISTED_SHARES_URL = `${BASE}/content/equities/EQUITY_L.csv`
 export const ETF_LIST_URL = `${BASE}/content/equities/eq_etfseclist.csv`
 
 /** Fetch an archive file. Returns null when NSE has no file for that day (holiday). */

@@ -11,12 +11,14 @@ import { isWeak, strengthLabel } from '@/lib/positional/core'
 import type { PositionalRow, PositionalView } from '@/lib/positional/service'
 import type { SplitRow, SplitView } from '@/lib/positional/split-service'
 import type { DividendRow, DividendView } from '@/lib/positional/dividend-service'
+import type { ListingRow, ListingView } from '@/lib/positional/listing-service'
+import { listingWarningText } from '@/lib/positional/listings'
 import type { Caution } from '@/lib/positional/caution'
 import CautionNote from './CautionNote'
 import type { DayTradeView, MonthlyView } from '@/lib/signals/service'
 import { sharesFor, type DayTradeSignal, type DayTradeState } from '@/lib/signals/core'
 import { DEFAULT_CAPITAL, LOSS_LIMIT_PCT, nextActions, RESULTS_SLOTS, type Action } from '@/lib/signals/actions'
-import { dividendGuide, resultsGuide, splitGuide, typicalLow, type PriceGuide } from '@/lib/signals/price-guide'
+import { dividendGuide, listingGuide, resultsGuide, splitGuide, typicalLow, type PriceGuide } from '@/lib/signals/price-guide'
 import { useUIStore } from '@/lib/stores/ui-store'
 
 const AMOUNT_KEY = 'signals.dayTradeAmount'
@@ -169,6 +171,27 @@ function DividendBuyCard({ r, amount }: { r: DividendRow; amount: number }) {
   )
 }
 
+function ListingBuyCard({ r, amount, hold }: { r: ListingRow; amount: number; hold: number }) {
+  const price = r.lastPrice ?? r.signalClose
+  const shares = sharesFor(amount, price)
+  return (
+    <div style={{ ...card, marginBottom: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+        <span style={badge(BUY)}>PAPER BUY</span>
+        <span style={{ fontWeight: 700, fontSize: '1.2em' }}>{r.symbol}</span>
+      </div>
+      <div style={{ ...muted, marginBottom: 8 }}>
+        {r.name ? `${r.name}. ` : ''}Listed on {day(r.listedOn)}. Early investors could sell from {day(r.lockDate)}.
+      </div>
+      <Line label="Entry">Next session, in the <b>last half hour</b> (after 3 pm). Last price <b>{rupees(price)}</b></Line>
+      <Line label="Stop">None in the tested rule</Line>
+      <Line label="Guide"><GuidePrices g={listingGuide(price)} /></Line>
+      <Line label="Exit">Sell in the last half hour <b>{hold}</b> sessions after the buy, about <b>{day(r.sellAbout)}</b></Line>
+      <Line label="Shares">{shares > 0 ? <><b>{shares}</b> for {rupees(amount, 0)}</> : 'Set an amount above'}</Line>
+    </div>
+  )
+}
+
 export default function SignalsTab() {
   const setActiveTab = useUIStore(s => s.setActiveTab)
   const [dayView, setDayView] = useState<DayTradeView | null>(null)
@@ -178,6 +201,7 @@ export default function SignalsTab() {
   const [positional, setPositional] = useState<PositionalView | null | undefined>(undefined)
   const [splits, setSplits] = useState<SplitView | null | undefined>(undefined)
   const [dividends, setDividends] = useState<DividendView | null | undefined>(undefined)
+  const [listings, setListings] = useState<ListingView | null | undefined>(undefined)
   const [cautions, setCautions] = useState<Record<string, Caution>>({})
   const [positionAmount, setPositionAmount] = useState(DEFAULT_CAPITAL / RESULTS_SLOTS)
   const [capital, setCapital] = useState(DEFAULT_CAPITAL)
@@ -210,7 +234,7 @@ export default function SignalsTab() {
       const json = await res.json()
       if (!json.success) throw new Error(json.error || 'Could not load the signals')
       setDayView(json.day)
-      if (!part) { setMonthly(json.monthly); setPositional(json.positional); setSplits(json.splits); setDividends(json.dividends); setCautions(json.cautions ?? {}) }
+      if (!part) { setMonthly(json.monthly); setPositional(json.positional); setSplits(json.splits); setDividends(json.dividends); setListings(json.listings); setCautions(json.cautions ?? {}) }
       setError(null)
     } catch (e: any) { setError(e.message) }
   }, [])
@@ -226,7 +250,7 @@ export default function SignalsTab() {
   }, [active, load])
 
   const buys = monthly?.orders.filter(o => o.side === 'BUY') ?? [], sells = monthly?.orders.filter(o => o.side === 'SELL') ?? []
-  const actions = dayView ? nextActions({ today, dayTrades: dayView.signals, positional, splits, dividends, monthly, perStock: positionAmount, perDayTrade: amount }) : []
+  const actions = dayView ? nextActions({ today, dayTrades: dayView.signals, positional, splits, dividends, listings, monthly, perStock: positionAmount, perDayTrade: amount }) : []
   const loadingRest = positional === undefined || monthly === undefined
   return (
     <div>
@@ -565,6 +589,110 @@ export default function SignalsTab() {
             <b>Entry:</b> the session after the dividend is listed, in the last half hour. <b>Stop:</b> none. <b>Exit:</b> the last half hour
             of the last session before the dividend date, so you do not collect the dividend. The paper book uses closing prices and takes off 0.45% for costs.
             {dividends.tally.trades > 0 && ` Closed so far: ${dividends.tally.trades}, ${dividends.tally.wins} made money, average ${dividends.tally.avgNetPct >= 0 ? '+' : ''}${dividends.tally.avgNetPct.toFixed(1)}% after costs.`}
+          </p>
+        </div>
+      )}
+
+      {listings && (
+        <div style={card}>
+          <h3 style={{ margin: 0 }}>New listings: when not to buy, and a paper trade after</h3>
+          <p style={{ ...muted, margin: '6px 0 12px' }}>
+            Early investors in a new listing may first sell about 30 and 90 days after it lists. In testing on 543 listings since 2011,
+            the stock lagged the average stock by about 1.6% in the 5 sessions before each of those dates, in every period tested. So a
+            new listing is best left alone in the week before them. A company listed through a demerger has no such dates, and the app
+            cannot tell these apart yet. Dates are as of {listings.asOf}.
+          </p>
+
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>Do not buy now</div>
+          {listings.avoid.length === 0
+            ? <p style={{ marginTop: 0 }}>No new listing is near a lock-in date.</p>
+            : (
+              <div style={{ overflowX: 'auto', marginBottom: 12 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr>{['Stock', 'Listed', 'Early investors can sell from', 'What to do'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {listings.avoid.map(a => (
+                      <tr key={a.symbol + a.days}>
+                        <td style={{ ...td, fontWeight: 600 }}>{a.symbol}{a.name && <span style={{ ...muted, fontWeight: 400 }}> {a.name}</span>}</td>
+                        <td style={td}>{day(a.listedOn)}</td>
+                        <td style={td}>{day(a.lockDate)} ({a.days} days)</td>
+                        <td style={td}>{a.phase === 'now' ? <span style={badge(SELL)}>Do not buy before {day(a.lockDate)}</span> : <span title={listingWarningText(a)}>The weak week starts soon</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          <div style={{ fontWeight: 600, margin: '10px 0 6px' }}>Paper trade after the 30-day date</div>
+          <p style={{ ...muted, margin: '0 0 12px' }}>
+            Evidence: weak. Bought 3 sessions after the 30-day date and sold {listings.holdSessions} sessions later, a new listing beat
+            the average stock by about 2.3% after costs. But only 52% of trades made money and the middle trade made 0.8%. The average
+            comes from a few big winners, and there was almost no gain in 2020 to 2022. This is tracked on paper to see if it is worth acting on.
+          </p>
+          {listings.fresh.length === 0
+            ? <p style={{ marginTop: 0 }}>No new listing gave a signal at the last close.</p>
+            : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16, marginBottom: 12 }}>
+                {listings.fresh.map(r => <ListingBuyCard key={r.symbol + r.signalDate} r={r} amount={positionAmount} hold={listings.holdSessions} />)}
+              </div>
+            )}
+
+          <div style={{ fontWeight: 600, margin: '10px 0 6px' }}>Open paper positions</div>
+          {listings.open.length === 0
+            ? <p style={{ marginTop: 0 }}>None open.</p>
+            : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr>{['Stock', 'Listed', 'Bought', 'At', 'Now', 'Move', 'Sessions held', 'Sell about'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {listings.open.map(r => (
+                      <tr key={r.symbol + r.signalDate}>
+                        <td style={{ ...td, fontWeight: 600 }}>{r.symbol}</td>
+                        <td style={td}>{day(r.listedOn)}</td>
+                        <td style={td}>{r.entryDate && day(r.entryDate)}</td>
+                        <td style={td}>{rupees(r.entryPrice)}</td>
+                        <td style={td}>{rupees(r.lastPrice)}</td>
+                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#34d399' : r.movePct < 0 ? '#f87171' : undefined }}>
+                          {r.movePct == null ? '' : `${r.movePct >= 0 ? '+' : ''}${r.movePct.toFixed(1)}%`}
+                        </td>
+                        <td style={td}>{r.sessionsHeld ?? ''} of {listings.holdSessions}</td>
+                        <td style={td}>{r.sessionsHeld != null && r.sessionsHeld >= listings.holdSessions - 1 ? <span style={badge(SELL)}>SELL next session, last half hour</span> : day(r.sellAbout)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          {listings.closed.length > 0 && (
+            <>
+              <div style={{ fontWeight: 600, margin: '10px 0 6px' }}>Closed paper trades</div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr>{['Stock', 'Bought', 'At', 'Sold', 'At', 'After costs'].map((h, i) => <th key={h + i} style={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {listings.closed.map(r => (
+                      <tr key={r.symbol + r.signalDate}>
+                        <td style={{ ...td, fontWeight: 600 }}>{r.symbol}</td>
+                        <td style={td}>{r.entryDate && day(r.entryDate)}</td>
+                        <td style={td}>{rupees(r.entryPrice)}</td>
+                        <td style={td}>{r.exitDate && day(r.exitDate)}</td>
+                        <td style={td}>{rupees(r.exitPrice)}</td>
+                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#34d399' : '#f87171' }}>
+                          {r.netPct == null ? '' : `${r.netPct >= 0 ? '+' : ''}${r.netPct.toFixed(1)}%`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          <p style={{ ...muted, marginBottom: 0 }}>
+            <b>Entry:</b> the fourth session from the 30-day date, in the last half hour. <b>Stop:</b> none. <b>Exit:</b> the last half hour,
+            {' '}{listings.holdSessions} sessions later. Only listings with ₹20 crore or more traded on the first day count. The paper book uses closing prices and takes off 0.45% for costs.
+            {listings.tally.trades > 0 && ` Closed so far: ${listings.tally.trades}, ${listings.tally.wins} made money, average ${listings.tally.avgNetPct >= 0 ? '+' : ''}${listings.tally.avgNetPct.toFixed(1)}% after costs.`}
           </p>
         </div>
       )}
