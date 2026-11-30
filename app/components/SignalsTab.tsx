@@ -35,14 +35,14 @@ const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en
 const badge = (color: string): React.CSSProperties => ({
   display: 'inline-block', padding: '3px 10px', borderRadius: 6, fontWeight: 700, fontSize: '0.8em', letterSpacing: 0.3, color: '#fff', background: color,
 })
-const BUY = '#059669', SELL = '#dc2626'
+const BUY = '#238636', SELL = '#da3633'
 
 const STATE: Record<DayTradeState, { text: string; color: string }> = {
-  waiting: { text: 'Sell at 09:20', color: '#d97706' },
-  open: { text: 'Open', color: '#2563eb' },
-  stopped: { text: 'Stop hit: trade over', color: '#dc2626' },
-  closed: { text: 'Closed at 15:15', color: '#4b5563' },
-  missed: { text: 'No prices for the day', color: '#4b5563' },
+  waiting: { text: 'Sell at 09:20', color: '#9e6a03' },
+  open: { text: 'Open', color: '#2f81f7' },
+  stopped: { text: 'Stop hit: trade over', color: '#da3633' },
+  closed: { text: 'Closed at 15:15', color: '#3d4756' },
+  missed: { text: 'No prices for the day', color: '#3d4756' },
 }
 
 function Line({ label, children }: { label: string; children: React.ReactNode }) {
@@ -59,7 +59,7 @@ function DayTradeCard({ s, amount, today }: { s: DayTradeSignal; amount: number;
   const shares = sharesFor(amount, planPrice)
   const state = STATE[s.state]
   const pnl = s.movePct != null && s.entryPrice ? (s.movePct / 100) * s.entryPrice * shares : null
-  const moveColor = s.movePct == null ? undefined : s.movePct > 0 ? '#34d399' : s.movePct < 0 ? '#f87171' : undefined
+  const moveColor = s.movePct == null ? undefined : s.movePct > 0 ? '#3fb950' : s.movePct < 0 ? '#f85149' : undefined
   return (
     <div style={{ ...card, marginBottom: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -99,7 +99,7 @@ function GuidePrices({ g }: { g: PriceGuide | null }) {
   if (!g) return <span style={muted}>n/a</span>
   return (
     <span>
-      Typical <b>{rupees(g.typical)}</b>, good case <b style={{ color: '#34d399' }}>{rupees(g.good)}</b>, bad case <b style={{ color: '#f87171' }}>{rupees(g.bad)}</b>
+      Typical <b>{rupees(g.typical)}</b>, good case <b style={{ color: '#3fb950' }}>{rupees(g.good)}</b>, bad case <b style={{ color: '#f85149' }}>{rupees(g.bad)}</b>
       <span style={muted}> {g.when}</span>
     </span>
   )
@@ -262,7 +262,7 @@ export default function SignalsTab() {
         </p>
       </div>
 
-      {error && <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>}
+      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
       {!dayView && !error && <div style={card}>Loading the signals…</div>}
 
       {dayView && (
@@ -302,7 +302,7 @@ export default function SignalsTab() {
                         <td style={{ ...td, whiteSpace: 'normal', minWidth: 130 }}>{a.stop != null ? <b>{rupees(a.stop)}</b> : a.side === 'SELL' ? '' : 'None'}{a.stopNote && <div style={{ ...muted, fontSize: '0.8em' }}>{a.stopNote}</div>}</td>
                         <td style={{ ...td, whiteSpace: 'normal', minWidth: 190 }}>
                           {a.guide
-                            ? <>Typical <b>{rupees(a.guide.typical)}</b><br />Good <b style={{ color: '#34d399' }}>{rupees(a.guide.good)}</b>, bad <b style={{ color: '#f87171' }}>{rupees(a.guide.bad)}</b><div style={{ ...muted, fontSize: '0.8em' }}>{a.guide.when}. {a.guide.wonPct}% of {a.guide.trades.toLocaleString('en-IN')} past trades made money</div></>
+                            ? <>Typical <b>{rupees(a.guide.typical)}</b><br />Good <b style={{ color: '#3fb950' }}>{rupees(a.guide.good)}</b>, bad <b style={{ color: '#f85149' }}>{rupees(a.guide.bad)}</b><div style={{ ...muted, fontSize: '0.8em' }}>{a.guide.when}. {a.guide.wonPct}% of {a.guide.trades.toLocaleString('en-IN')} past trades made money</div></>
                             : a.side === 'SELL' ? '' : a.target}
                         </td>
                         <td style={{ ...td, whiteSpace: 'normal', minWidth: 150 }}>{a.exit}</td>
@@ -398,17 +398,17 @@ export default function SignalsTab() {
                       <tr key={r.symbol + r.signalDate}>
                         <td style={{ ...td, fontWeight: 600 }}>{r.symbol}<CautionNote caution={cautions[r.symbol]} /></td>
                         <td style={td}>
-                          {isWeak(r.strengthRank) ? <span style={badge('#d97706')}>Bottom fifth: weak</span> : r.strengthRank == null ? '' : strengthLabel(r.strengthRank)}
+                          {isWeak(r.strengthRank) ? <span style={badge('#9e6a03')}>Bottom fifth: weak</span> : r.strengthRank == null ? '' : strengthLabel(r.strengthRank)}
                         </td>
                         <td style={td}>{r.entryDate && day(r.entryDate)}</td>
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{rupees(r.lastPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#34d399' : r.movePct < 0 ? '#f87171' : undefined }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#3fb950' : r.movePct < 0 ? '#f85149' : undefined }}>
                           {r.movePct == null ? '' : `${r.movePct >= 0 ? '+' : ''}${r.movePct.toFixed(1)}%`}
                         </td>
                         <td style={td}>
                           {r.entryPrice ? rupees(r.entryPrice * (1 - LOSS_LIMIT_PCT / 100)) : ''}
-                          {r.movePct != null && r.movePct <= -LOSS_LIMIT_PCT && <> <span style={badge('#d97706')}>Below</span></>}
+                          {r.movePct != null && r.movePct <= -LOSS_LIMIT_PCT && <> <span style={badge('#9e6a03')}>Below</span></>}
                         </td>
                         <td style={td}>{r.sessionsHeld} of {positional.holdSessions}</td>
                         <td style={td}>
@@ -467,7 +467,7 @@ export default function SignalsTab() {
                         <td style={td}>{r.entryDate && day(r.entryDate)}</td>
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{rupees(r.lastPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#34d399' : r.movePct < 0 ? '#f87171' : undefined }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#3fb950' : r.movePct < 0 ? '#f85149' : undefined }}>
                           {r.movePct == null ? '' : `${r.movePct >= 0 ? '+' : ''}${r.movePct.toFixed(1)}%`}
                         </td>
                         <td style={td}>{day(r.exDate)}</td>
@@ -493,7 +493,7 @@ export default function SignalsTab() {
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{r.exitDate && day(r.exitDate)}</td>
                         <td style={td}>{rupees(r.exitPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#34d399' : '#f87171' }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#3fb950' : '#f85149' }}>
                           {r.netPct == null ? '' : `${r.netPct >= 0 ? '+' : ''}${r.netPct.toFixed(1)}%`}
                         </td>
                       </tr>
@@ -548,7 +548,7 @@ export default function SignalsTab() {
                         <td style={td}>{r.entryDate && day(r.entryDate)}</td>
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{rupees(r.lastPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#34d399' : r.movePct < 0 ? '#f87171' : undefined }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#3fb950' : r.movePct < 0 ? '#f85149' : undefined }}>
                           {r.movePct == null ? '' : `${r.movePct >= 0 ? '+' : ''}${r.movePct.toFixed(1)}%`}
                         </td>
                         <td style={td}>{day(r.exDate)}</td>
@@ -575,7 +575,7 @@ export default function SignalsTab() {
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{r.exitDate && day(r.exitDate)}</td>
                         <td style={td}>{rupees(r.exitPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#34d399' : '#f87171' }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#3fb950' : '#f85149' }}>
                           {r.netPct == null ? '' : `${r.netPct >= 0 ? '+' : ''}${r.netPct.toFixed(1)}%`}
                         </td>
                       </tr>
@@ -653,7 +653,7 @@ export default function SignalsTab() {
                         <td style={td}>{r.entryDate && day(r.entryDate)}</td>
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{rupees(r.lastPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#34d399' : r.movePct < 0 ? '#f87171' : undefined }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.movePct == null ? undefined : r.movePct > 0 ? '#3fb950' : r.movePct < 0 ? '#f85149' : undefined }}>
                           {r.movePct == null ? '' : `${r.movePct >= 0 ? '+' : ''}${r.movePct.toFixed(1)}%`}
                         </td>
                         <td style={td}>{r.sessionsHeld ?? ''} of {listings.holdSessions}</td>
@@ -679,7 +679,7 @@ export default function SignalsTab() {
                         <td style={td}>{rupees(r.entryPrice)}</td>
                         <td style={td}>{r.exitDate && day(r.exitDate)}</td>
                         <td style={td}>{rupees(r.exitPrice)}</td>
-                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#34d399' : '#f87171' }}>
+                        <td style={{ ...td, fontWeight: 600, color: r.netPct == null ? undefined : r.netPct > 0 ? '#3fb950' : '#f85149' }}>
                           {r.netPct == null ? '' : `${r.netPct >= 0 ? '+' : ''}${r.netPct.toFixed(1)}%`}
                         </td>
                       </tr>
@@ -698,7 +698,7 @@ export default function SignalsTab() {
       )}
 
       {dayView && monthly === undefined && !error && <div style={card}>Loading the Monthly Plan orders…</div>}
-      {monthly === null && <div style={{ ...card, borderColor: '#f59e0b' }}>The Monthly Plan orders could not be loaded. Open the Monthly Plan tab to see them.</div>}
+      {monthly === null && <div style={{ ...card, borderColor: '#d29922' }}>The Monthly Plan orders could not be loaded. Open the Monthly Plan tab to see them.</div>}
       {monthly && (
         <div style={card}>
           <h3 style={{ margin: 0 }}>Monthly Plan orders</h3>
@@ -706,7 +706,7 @@ export default function SignalsTab() {
             Evidence: the strongest we have. The {monthly.modeLabel} ranking was backtested over 15 years, for holding a month or longer.
             Ranked on prices to {monthly.asOf}. {monthly.prices === 'live' ? 'Prices below are live.' : 'Prices below are the last close.'}
           </p>
-          {monthly.blocked && <p style={{ color: '#fbbf24', marginTop: 0 }}>{monthly.blocked}</p>}
+          {monthly.blocked && <p style={{ color: '#f2cc60', marginTop: 0 }}>{monthly.blocked}</p>}
           {monthly.orders.length === 0
             ? <p style={{ margin: 0 }}>No orders now. The book already matches this month&apos;s plan. The next review is after the month&apos;s last trading day.</p>
             : (

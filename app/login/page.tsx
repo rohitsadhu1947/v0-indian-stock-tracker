@@ -83,42 +83,22 @@ export default function LoginPage() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+      <div className="min-h-screen flex items-center justify-center bg-[#0e1116]">
         <div className="text-white text-lg">Loading...</div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#0e1116] p-4">
       <div className="w-full max-w-md">
-        {/* Header with Money Smell Branding */}
         <div className="text-center mb-8">
-          <div className="mb-6 flex justify-center">
-            <div className="relative w-80 h-64 bg-gradient-to-br from-orange-600 via-orange-500 to-orange-700 rounded-lg shadow-2xl border-4 border-yellow-600 hover:scale-105 transition-transform duration-300 flex flex-col items-center justify-center p-6">
-              <div className="text-8xl mb-4">🧔</div>
-              <div className="text-white font-black text-4xl leading-tight tracking-wider mb-3" style={{ textShadow: '3px 3px 6px rgba(0,0,0,0.5)' }}>
-                DO I SMELL<br/>MONEY?
-              </div>
-              <div className="text-5xl">💵</div>
-            </div>
-          </div>
-
-          <h1 className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-600 mb-3 drop-shadow-lg">
-            DO I SMELL MONEY?
-          </h1>
-
-          <h2 className="text-2xl font-semibold text-white mb-2">
-            Vibe Trades
-          </h2>
-
-          <p className="text-gray-400 text-lg">
-            Catch the vibe, stack the cash
-          </p>
+          <h1 className="text-3xl font-bold text-white mb-2">Vibe Trades</h1>
+          <p className="text-gray-400">Tested trading rules for Indian stocks</p>
         </div>
 
         {/* Login Card */}
-        <div className="bg-gray-800 rounded-lg shadow-2xl p-8 border border-gray-700">
+        <div className="bg-[#161b22] rounded-xl p-8 border border-[#2a313c]">
           <h3 className="text-lg font-semibold text-white mb-6">Sign In</h3>
 
           {/* Error Message */}
@@ -137,7 +117,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 bg-[#0e1116] border border-[#2e3642] rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="your@email.com"
                 required
               />
@@ -151,7 +131,7 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 bg-[#0e1116] border border-[#2e3642] rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="********"
                 required
               />

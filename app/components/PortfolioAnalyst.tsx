@@ -402,9 +402,9 @@ export default function PortfolioAnalyst() {
           style={{
             padding: '8px 16px',
             borderRadius: '6px',
-            border: mode === 'db' ? '2px solid #667eea' : '1px solid #374151',
-            background: mode === 'db' ? '#1e1b4b' : 'transparent',
-            color: mode === 'db' ? '#a5b4fc' : '#9ca3af',
+            border: mode === 'db' ? '2px solid #2f81f7' : '1px solid #2e3642',
+            background: mode === 'db' ? '#161b22' : 'transparent',
+            color: mode === 'db' ? '#b6dcff' : '#9da7b3',
             cursor: 'pointer',
             fontSize: '13px',
             fontWeight: mode === 'db' ? 600 : 400,
@@ -418,9 +418,9 @@ export default function PortfolioAnalyst() {
           style={{
             padding: '8px 16px',
             borderRadius: '6px',
-            border: mode === 'paste' ? '2px solid #667eea' : '1px solid #374151',
-            background: mode === 'paste' ? '#1e1b4b' : 'transparent',
-            color: mode === 'paste' ? '#a5b4fc' : '#9ca3af',
+            border: mode === 'paste' ? '2px solid #2f81f7' : '1px solid #2e3642',
+            background: mode === 'paste' ? '#161b22' : 'transparent',
+            color: mode === 'paste' ? '#b6dcff' : '#9da7b3',
             cursor: 'pointer',
             fontSize: '13px',
             fontWeight: mode === 'paste' ? 600 : 400,
@@ -434,9 +434,9 @@ export default function PortfolioAnalyst() {
           style={{
             padding: '8px 16px',
             borderRadius: '6px',
-            border: mode === 'manual' ? '2px solid #667eea' : '1px solid #374151',
-            background: mode === 'manual' ? '#1e1b4b' : 'transparent',
-            color: mode === 'manual' ? '#a5b4fc' : '#9ca3af',
+            border: mode === 'manual' ? '2px solid #2f81f7' : '1px solid #2e3642',
+            background: mode === 'manual' ? '#161b22' : 'transparent',
+            color: mode === 'manual' ? '#b6dcff' : '#9da7b3',
             cursor: 'pointer',
             fontSize: '13px',
             fontWeight: mode === 'manual' ? 600 : 400,
@@ -449,14 +449,14 @@ export default function PortfolioAnalyst() {
       {/* Paste Portfolio */}
       {mode === 'paste' && (
         <div className="card" style={{ marginBottom: '16px', padding: '12px' }}>
-          <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '8px' }}>
+          <div style={{ fontSize: '13px', color: '#9da7b3', marginBottom: '8px' }}>
             Copy-paste your holdings from Kite, Groww, or any broker. Supports tab-separated, comma-separated, or space-separated formats.
           </div>
-          <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '10px', lineHeight: 1.6 }}>
+          <div style={{ fontSize: '11px', color: '#8b949e', marginBottom: '10px', lineHeight: 1.6 }}>
             Example formats:<br />
-            <code style={{ color: '#a5b4fc', background: '#1e1b4b', padding: '2px 4px', borderRadius: '3px' }}>ITC&nbsp;&nbsp;500&nbsp;&nbsp;349&nbsp;&nbsp;2025-01-15</code><br />
-            <code style={{ color: '#a5b4fc', background: '#1e1b4b', padding: '2px 4px', borderRadius: '3px' }}>RELIANCE, 10, 1250.50</code><br />
-            <code style={{ color: '#a5b4fc', background: '#1e1b4b', padding: '2px 4px', borderRadius: '3px' }}>HDFCBANK&#9;50&#9;1620&#9;1550&#9;1750</code> (with SL & target)
+            <code style={{ color: '#b6dcff', background: '#161b22', padding: '2px 4px', borderRadius: '3px' }}>ITC&nbsp;&nbsp;500&nbsp;&nbsp;349&nbsp;&nbsp;2025-01-15</code><br />
+            <code style={{ color: '#b6dcff', background: '#161b22', padding: '2px 4px', borderRadius: '3px' }}>RELIANCE, 10, 1250.50</code><br />
+            <code style={{ color: '#b6dcff', background: '#161b22', padding: '2px 4px', borderRadius: '3px' }}>HDFCBANK&#9;50&#9;1620&#9;1550&#9;1750</code> (with SL & target)
           </div>
           <textarea
             value={pasteText}
@@ -468,10 +468,10 @@ export default function PortfolioAnalyst() {
             style={{
               width: '100%',
               minHeight: '140px',
-              background: '#111827',
-              border: '1px solid #374151',
+              background: '#161b22',
+              border: '1px solid #2e3642',
               borderRadius: '6px',
-              color: '#e5e7eb',
+              color: '#c9d1d9',
               padding: '10px',
               fontSize: '12px',
               fontFamily: 'monospace',
@@ -479,31 +479,31 @@ export default function PortfolioAnalyst() {
             }}
           />
           {parseError && (
-            <div style={{ fontSize: '12px', color: '#fca5a5', marginTop: '6px' }}>{parseError}</div>
+            <div style={{ fontSize: '12px', color: '#ffa198', marginTop: '6px' }}>{parseError}</div>
           )}
           {parsedFromPaste.length > 0 && (
             <div style={{ marginTop: '10px' }}>
-              <div style={{ fontSize: '12px', color: '#10b981', marginBottom: '6px' }}>
+              <div style={{ fontSize: '12px', color: '#3fb950', marginBottom: '6px' }}>
                 Parsed {parsedFromPaste.length} position{parsedFromPaste.length > 1 ? 's' : ''}:
               </div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #374151' }}>
-                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9ca3af' }}>Symbol</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'right', color: '#9ca3af' }}>Qty</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'right', color: '#9ca3af' }}>Avg Price</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9ca3af' }}>Type</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9ca3af' }}>Date</th>
+                  <tr style={{ borderBottom: '1px solid #2e3642' }}>
+                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9da7b3' }}>Symbol</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'right', color: '#9da7b3' }}>Qty</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'right', color: '#9da7b3' }}>Avg Price</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9da7b3' }}>Type</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9da7b3' }}>Date</th>
                   </tr>
                 </thead>
                 <tbody>
                   {parsedFromPaste.map((p, i) => (
-                    <tr key={i} style={{ borderBottom: '1px solid #1f2937' }}>
-                      <td style={{ padding: '4px 6px', color: '#e5e7eb' }}>{p.symbol}</td>
-                      <td style={{ padding: '4px 6px', color: '#e5e7eb', textAlign: 'right' }}>{p.quantity}</td>
-                      <td style={{ padding: '4px 6px', color: '#e5e7eb', textAlign: 'right' }}>₹{parseFloat(p.entryPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-                      <td style={{ padding: '4px 6px', color: p.positionType === 'SELL' ? '#ef4444' : '#10b981' }}>{p.positionType === 'SELL' ? 'SHORT' : 'LONG'}</td>
-                      <td style={{ padding: '4px 6px', color: '#6b7280' }}>{p.entryTime}</td>
+                    <tr key={i} style={{ borderBottom: '1px solid #1f2630' }}>
+                      <td style={{ padding: '4px 6px', color: '#c9d1d9' }}>{p.symbol}</td>
+                      <td style={{ padding: '4px 6px', color: '#c9d1d9', textAlign: 'right' }}>{p.quantity}</td>
+                      <td style={{ padding: '4px 6px', color: '#c9d1d9', textAlign: 'right' }}>₹{parseFloat(p.entryPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                      <td style={{ padding: '4px 6px', color: p.positionType === 'SELL' ? '#f85149' : '#3fb950' }}>{p.positionType === 'SELL' ? 'SHORT' : 'LONG'}</td>
+                      <td style={{ padding: '4px 6px', color: '#8b949e' }}>{p.entryTime}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -516,26 +516,26 @@ export default function PortfolioAnalyst() {
       {/* Manual Input Form */}
       {mode === 'manual' && (
         <div className="card" style={{ marginBottom: '16px', padding: '12px' }}>
-          <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>
+          <div style={{ fontSize: '13px', color: '#9da7b3', marginBottom: '10px' }}>
             Enter your positions below. Use NSE symbols (e.g., RELIANCE, TCS, HDFCBANK).
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #374151' }}>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Symbol</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Entry Price</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Qty</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Type</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Stop Loss</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Target</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Entry Date</th>
+                <tr style={{ borderBottom: '1px solid #2e3642' }}>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Symbol</th>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Entry Price</th>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Qty</th>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Type</th>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Stop Loss</th>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Target</th>
+                  <th style={{ padding: '6px', textAlign: 'left', color: '#9da7b3' }}>Entry Date</th>
                   <th style={{ padding: '6px' }}></th>
                 </tr>
               </thead>
               <tbody>
                 {manualPositions.map((pos, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid #1f2937' }}>
+                  <tr key={idx} style={{ borderBottom: '1px solid #1f2630' }}>
                     <td style={{ padding: '4px' }}>
                       <input
                         type="text"
@@ -603,7 +603,7 @@ export default function PortfolioAnalyst() {
                       {manualPositions.length > 1 && (
                         <button
                           onClick={() => removePosition(idx)}
-                          style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '14px' }}
+                          style={{ background: 'none', border: 'none', color: '#f85149', cursor: 'pointer', fontSize: '14px' }}
                         >
                           ✕
                         </button>
@@ -620,8 +620,8 @@ export default function PortfolioAnalyst() {
               marginTop: '8px',
               padding: '6px 12px',
               background: 'transparent',
-              border: '1px dashed #374151',
-              color: '#9ca3af',
+              border: '1px dashed #2e3642',
+              color: '#9da7b3',
               borderRadius: '4px',
               cursor: 'pointer',
               fontSize: '12px',
@@ -638,7 +638,7 @@ export default function PortfolioAnalyst() {
         disabled={loading}
         style={{
           padding: '10px 24px',
-          background: loading ? '#374151' : 'linear-gradient(135deg, #667eea, #764ba2)',
+          background: loading ? '#2e3642' : 'linear-gradient(135deg, #2f81f7, #2f81f7)',
           color: '#fff',
           border: 'none',
           borderRadius: '8px',
@@ -652,7 +652,7 @@ export default function PortfolioAnalyst() {
       </button>
 
       {error && (
-        <div style={{ padding: '12px', background: '#7f1d1d33', border: '1px solid #7f1d1d', borderRadius: '8px', color: '#fca5a5', marginBottom: '16px', fontSize: '13px' }}>
+        <div style={{ padding: '12px', background: '#7f1d1d33', border: '1px solid #2d1416', borderRadius: '8px', color: '#ffa198', marginBottom: '16px', fontSize: '13px' }}>
           {error}
         </div>
       )}
@@ -664,24 +664,24 @@ export default function PortfolioAnalyst() {
           <div className="card" style={{ marginBottom: '16px', padding: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <div style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '1px' }}>Portfolio Summary</div>
-                <div style={{ fontSize: '22px', fontWeight: 700, color: report.totalPnl >= 0 ? '#10b981' : '#ef4444', marginTop: '4px' }}>
+                <div style={{ fontSize: '11px', color: '#9da7b3', textTransform: 'uppercase', letterSpacing: '1px' }}>Portfolio Summary</div>
+                <div style={{ fontSize: '22px', fontWeight: 700, color: report.totalPnl >= 0 ? '#3fb950' : '#f85149', marginTop: '4px' }}>
                   {report.totalPnl >= 0 ? '+' : ''}₹{report.totalPnl.toLocaleString('en-IN')}
                   <span style={{ fontSize: '14px', marginLeft: '8px' }}>({report.totalPnlPercent >= 0 ? '+' : ''}{report.totalPnlPercent.toFixed(2)}%)</span>
                 </div>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>
+                <div style={{ fontSize: '12px', color: '#9da7b3', marginTop: '2px' }}>
                   Invested: ₹{report.totalInvested.toLocaleString('en-IN')} | Current: ₹{report.totalCurrentValue.toLocaleString('en-IN')} | {report.totalPositions} positions
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <MetricBadge label="VIX" value={report.marketContext.vix.toFixed(1)} color={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? '#ef4444' : '#f59e0b'} />
-                <MetricBadge label="FII" value={report.marketContext.fiiStance} color={report.marketContext.fiiStance === 'BUYING' ? '#10b981' : report.marketContext.fiiStance === 'SELLING' ? '#ef4444' : '#9ca3af'} />
-                <MetricBadge label="Geo Risk" value={report.marketContext.geoRisk} color={report.marketContext.geoRisk === 'EXTREME' || report.marketContext.geoRisk === 'HIGH' ? '#ef4444' : '#10b981'} />
+                <MetricBadge label="VIX" value={report.marketContext.vix.toFixed(1)} color={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? '#f85149' : '#d29922'} />
+                <MetricBadge label="FII" value={report.marketContext.fiiStance} color={report.marketContext.fiiStance === 'BUYING' ? '#3fb950' : report.marketContext.fiiStance === 'SELLING' ? '#f85149' : '#9da7b3'} />
+                <MetricBadge label="Geo Risk" value={report.marketContext.geoRisk} color={report.marketContext.geoRisk === 'EXTREME' || report.marketContext.geoRisk === 'HIGH' ? '#f85149' : '#3fb950'} />
               </div>
             </div>
           </div>
 
-          <p style={{ fontSize: '12px', color: '#9ca3af', margin: '0 0 16px' }}>
+          <p style={{ fontSize: '12px', color: '#9da7b3', margin: '0 0 16px' }}>
             Facts about your holdings: prices, news, option positions, insider trades and delivery volumes. There is no
             hold or sell advice here; the verdicts this page used to give were never tested.
           </p>
@@ -689,20 +689,20 @@ export default function PortfolioAnalyst() {
           {/* Sector Exposure */}
           {Object.keys(report.sectorExposure).length > 0 && (
             <div className="card" style={{ marginBottom: '16px', padding: '12px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: '#9ca3af', marginBottom: '8px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: '#9da7b3', marginBottom: '8px' }}>
                 SECTOR EXPOSURE — {report.concentrationRisk}
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {Object.entries(report.sectorExposure).map(([sector, data]) => (
                   <div key={sector} style={{
                     padding: '6px 10px',
-                    background: '#1f2937',
+                    background: '#1f2630',
                     borderRadius: '6px',
                     fontSize: '11px',
                   }}>
-                    <span style={{ color: '#e5e7eb', fontWeight: 600 }}>{sector}</span>
-                    <span style={{ color: '#9ca3af', marginLeft: '6px' }}>{data.weight.toFixed(1)}%</span>
-                    <span style={{ color: '#6b7280', marginLeft: '4px' }}>({data.count})</span>
+                    <span style={{ color: '#c9d1d9', fontWeight: 600 }}>{sector}</span>
+                    <span style={{ color: '#9da7b3', marginLeft: '6px' }}>{data.weight.toFixed(1)}%</span>
+                    <span style={{ color: '#8b949e', marginLeft: '4px' }}>({data.count})</span>
                   </div>
                 ))}
               </div>
@@ -723,27 +723,27 @@ export default function PortfolioAnalyst() {
                   alignItems: 'center',
                   flexWrap: 'wrap',
                   gap: '8px',
-                  borderBottom: expandedStock === stock.symbol ? '1px solid #1f2937' : 'none',
+                  borderBottom: expandedStock === stock.symbol ? '1px solid #1f2630' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div>
-                    <span style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.symbol}</span>
-                    <span style={{ fontSize: '11px', color: '#6b7280', marginLeft: '8px' }}>{stock.sector} • {stock.holdingDays}d</span>
+                    <span style={{ fontSize: '15px', fontWeight: 700, color: '#c9d1d9' }}>{stock.symbol}</span>
+                    <span style={{ fontSize: '11px', color: '#8b949e', marginLeft: '8px' }}>{stock.sector} • {stock.holdingDays}d</span>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '13px', color: stock.hasLivePrice === false ? '#f59e0b' : '#e5e7eb' }}>
+                    <div style={{ fontSize: '13px', color: stock.hasLivePrice === false ? '#d29922' : '#c9d1d9' }}>
                       ₹{stock.currentPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                      {stock.hasLivePrice === false && <span style={{ fontSize: '10px', color: '#f59e0b' }}> (stale)</span>}
+                      {stock.hasLivePrice === false && <span style={{ fontSize: '10px', color: '#d29922' }}> (stale)</span>}
                     </div>
-                    <div style={{ fontSize: '11px', color: stock.unrealizedPnlPercent >= 0 ? '#10b981' : '#ef4444' }}>
+                    <div style={{ fontSize: '11px', color: stock.unrealizedPnlPercent >= 0 ? '#3fb950' : '#f85149' }}>
                       {stock.unrealizedPnlPercent >= 0 ? '+' : ''}{stock.unrealizedPnlPercent.toFixed(2)}%
                       ({stock.unrealizedPnl >= 0 ? '+' : ''}₹{stock.unrealizedPnl.toLocaleString('en-IN')})
                     </div>
                   </div>
-                  <div style={{ fontSize: '11px', color: '#6b7280' }}>{expandedStock === stock.symbol ? '▲' : '▼'}</div>
+                  <div style={{ fontSize: '11px', color: '#8b949e' }}>{expandedStock === stock.symbol ? '▲' : '▼'}</div>
                 </div>
               </div>
 
@@ -754,34 +754,34 @@ export default function PortfolioAnalyst() {
                   {stock.intelligence && stock.intelligence.newsHeadlines.length > 0 && (
                     <div style={{ marginBottom: '14px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>RECENT NEWS</span>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9da7b3' }}>RECENT NEWS</span>
                         {stock.intelligence.newsSentiment !== null && (
                           <span style={{
                             padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: 600,
-                            background: stock.intelligence.newsSentiment > 20 ? '#064e3b' : stock.intelligence.newsSentiment < -20 ? '#7f1d1d' : '#374151',
-                            color: stock.intelligence.newsSentiment > 20 ? '#10b981' : stock.intelligence.newsSentiment < -20 ? '#ef4444' : '#9ca3af',
+                            background: stock.intelligence.newsSentiment > 20 ? '#12261a' : stock.intelligence.newsSentiment < -20 ? '#2d1416' : '#2e3642',
+                            color: stock.intelligence.newsSentiment > 20 ? '#3fb950' : stock.intelligence.newsSentiment < -20 ? '#f85149' : '#9da7b3',
                           }}>
                             Sentiment: {stock.intelligence.newsSentiment > 20 ? 'Positive' : stock.intelligence.newsSentiment < -20 ? 'Negative' : 'Neutral'} ({stock.intelligence.newsSentiment > 0 ? '+' : ''}{stock.intelligence.newsSentiment})
                           </span>
                         )}
                       </div>
                       {stock.intelligence.newsHeadlines.slice(0, 5).map((h, i) => (
-                        <div key={i} style={{ fontSize: '11px', color: '#d1d5db', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #374151' }}>
+                        <div key={i} style={{ fontSize: '11px', color: '#c9d1d9', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #2e3642' }}>
                           {h}
                         </div>
                       ))}
                       {stock.intelligence.newsSentimentFactors.length > 0 && (
-                        <div style={{ marginTop: '6px', fontSize: '11px', color: '#a5b4fc' }}>
+                        <div style={{ marginTop: '6px', fontSize: '11px', color: '#b6dcff' }}>
                           Key factors: {stock.intelligence.newsSentimentFactors.join(' | ')}
                         </div>
                       )}
                       {stock.intelligence.newsRisks.length > 0 && (
-                        <div style={{ marginTop: '3px', fontSize: '11px', color: '#fca5a5' }}>
+                        <div style={{ marginTop: '3px', fontSize: '11px', color: '#ffa198' }}>
                           Risks: {stock.intelligence.newsRisks.join(' | ')}
                         </div>
                       )}
                       {stock.intelligence.newsOpportunities.length > 0 && (
-                        <div style={{ marginTop: '3px', fontSize: '11px', color: '#a7f3d0' }}>
+                        <div style={{ marginTop: '3px', fontSize: '11px', color: '#aff5b4' }}>
                           Opportunities: {stock.intelligence.newsOpportunities.join(' | ')}
                         </div>
                       )}
@@ -790,92 +790,92 @@ export default function PortfolioAnalyst() {
 
                   {/* Derivatives / F&O Analysis */}
                   {stock.derivativesAnalysis?.available && (
-                    <div style={{ marginBottom: '14px', padding: '12px', background: '#0f172a', borderRadius: '6px', border: '1px solid #1e293b' }}>
+                    <div style={{ marginBottom: '14px', padding: '12px', background: '#0e1116', borderRadius: '6px', border: '1px solid #1f2630' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>F&O / DERIVATIVES</span>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9da7b3' }}>F&O / DERIVATIVES</span>
                         <span style={{
                           padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: 600,
-                          background: stock.derivativesAnalysis.sentimentScore > 10 ? '#064e3b' : stock.derivativesAnalysis.sentimentScore < -10 ? '#7f1d1d' : '#374151',
-                          color: stock.derivativesAnalysis.sentimentScore > 10 ? '#10b981' : stock.derivativesAnalysis.sentimentScore < -10 ? '#ef4444' : '#9ca3af',
+                          background: stock.derivativesAnalysis.sentimentScore > 10 ? '#12261a' : stock.derivativesAnalysis.sentimentScore < -10 ? '#2d1416' : '#2e3642',
+                          color: stock.derivativesAnalysis.sentimentScore > 10 ? '#3fb950' : stock.derivativesAnalysis.sentimentScore < -10 ? '#f85149' : '#9da7b3',
                         }}>
                           {stock.derivativesAnalysis.sentiment.replace('_', ' ')} ({stock.derivativesAnalysis.sentimentScore > 0 ? '+' : ''}{stock.derivativesAnalysis.sentimentScore})
                         </span>
                       </div>
                       {/* Key metrics row */}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '8px', marginBottom: '10px' }}>
-                        <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                          <div style={{ fontSize: '9px', color: '#6b7280' }}>PCR (OI)</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.derivativesAnalysis.putCallRatio > 1.2 ? '#10b981' : stock.derivativesAnalysis.putCallRatio < 0.7 ? '#ef4444' : '#f59e0b' }}>
+                        <div style={{ padding: '6px', background: '#161b22', borderRadius: '4px', textAlign: 'center' }}>
+                          <div style={{ fontSize: '9px', color: '#8b949e' }}>PCR (OI)</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.derivativesAnalysis.putCallRatio > 1.2 ? '#3fb950' : stock.derivativesAnalysis.putCallRatio < 0.7 ? '#f85149' : '#d29922' }}>
                             {stock.derivativesAnalysis.putCallRatio.toFixed(2)}
                           </div>
                         </div>
-                        <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                          <div style={{ fontSize: '9px', color: '#6b7280' }}>PCR (Vol)</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.derivativesAnalysis.volumePCR.toFixed(2)}</div>
+                        <div style={{ padding: '6px', background: '#161b22', borderRadius: '4px', textAlign: 'center' }}>
+                          <div style={{ fontSize: '9px', color: '#8b949e' }}>PCR (Vol)</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#c9d1d9' }}>{stock.derivativesAnalysis.volumePCR.toFixed(2)}</div>
                         </div>
                         {stock.derivativesAnalysis.maxPainStrike && (
-                          <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '9px', color: '#6b7280' }}>Max Pain</div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#a5b4fc' }}>₹{stock.derivativesAnalysis.maxPainStrike.toLocaleString('en-IN')}</div>
+                          <div style={{ padding: '6px', background: '#161b22', borderRadius: '4px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '9px', color: '#8b949e' }}>Max Pain</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#b6dcff' }}>₹{stock.derivativesAnalysis.maxPainStrike.toLocaleString('en-IN')}</div>
                           </div>
                         )}
                         {stock.derivativesAnalysis.highestPutOIStrike && (
-                          <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '9px', color: '#6b7280' }}>Put Support</div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#10b981' }}>₹{stock.derivativesAnalysis.highestPutOIStrike.toLocaleString('en-IN')}</div>
+                          <div style={{ padding: '6px', background: '#161b22', borderRadius: '4px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '9px', color: '#8b949e' }}>Put Support</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#3fb950' }}>₹{stock.derivativesAnalysis.highestPutOIStrike.toLocaleString('en-IN')}</div>
                           </div>
                         )}
                         {stock.derivativesAnalysis.highestCallOIStrike && (
-                          <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '9px', color: '#6b7280' }}>Call Resistance</div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444' }}>₹{stock.derivativesAnalysis.highestCallOIStrike.toLocaleString('en-IN')}</div>
+                          <div style={{ padding: '6px', background: '#161b22', borderRadius: '4px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '9px', color: '#8b949e' }}>Call Resistance</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#f85149' }}>₹{stock.derivativesAnalysis.highestCallOIStrike.toLocaleString('en-IN')}</div>
                           </div>
                         )}
                       </div>
-                      <div style={{ fontSize: '10px', color: '#6b7280', marginTop: '6px' }}>Expiry: {stock.derivativesAnalysis.expiry} | Call OI: {stock.derivativesAnalysis.totalCallOI.toLocaleString('en-IN')} | Put OI: {stock.derivativesAnalysis.totalPutOI.toLocaleString('en-IN')}</div>
+                      <div style={{ fontSize: '10px', color: '#8b949e', marginTop: '6px' }}>Expiry: {stock.derivativesAnalysis.expiry} | Call OI: {stock.derivativesAnalysis.totalCallOI.toLocaleString('en-IN')} | Put OI: {stock.derivativesAnalysis.totalPutOI.toLocaleString('en-IN')}</div>
                     </div>
                   )}
 
                   {/* Insider / Promoter Tracking */}
                   {stock.insiderAnalysis?.available && (
-                    <div style={{ marginBottom: '14px', padding: '10px', background: '#1a1a2e', borderRadius: '8px', border: '1px solid #2d2d44' }}>
+                    <div style={{ marginBottom: '14px', padding: '10px', background: '#161b22', borderRadius: '8px', border: '1px solid #1f2630' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>INSIDER / PROMOTER ACTIVITY</span>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9da7b3' }}>INSIDER / PROMOTER ACTIVITY</span>
                         <span style={{
                           fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px',
-                          background: stock.insiderAnalysis.score > 10 ? '#064e3b' : stock.insiderAnalysis.score < -10 ? '#7f1d1d' : '#374151',
-                          color: stock.insiderAnalysis.score > 10 ? '#10b981' : stock.insiderAnalysis.score < -10 ? '#ef4444' : '#9ca3af',
+                          background: stock.insiderAnalysis.score > 10 ? '#12261a' : stock.insiderAnalysis.score < -10 ? '#2d1416' : '#2e3642',
+                          color: stock.insiderAnalysis.score > 10 ? '#3fb950' : stock.insiderAnalysis.score < -10 ? '#f85149' : '#9da7b3',
                         }}>
                           {stock.insiderAnalysis.sentiment} ({stock.insiderAnalysis.score > 0 ? '+' : ''}{stock.insiderAnalysis.score})
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: '16px', marginBottom: '8px', flexWrap: 'wrap' }}>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Net Buy (Cr)</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.insiderAnalysis.netBuyValue > 0 ? '#10b981' : stock.insiderAnalysis.netBuyValue < 0 ? '#ef4444' : '#e5e7eb' }}>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>Net Buy (Cr)</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.insiderAnalysis.netBuyValue > 0 ? '#3fb950' : stock.insiderAnalysis.netBuyValue < 0 ? '#f85149' : '#c9d1d9' }}>
                             ₹{stock.insiderAnalysis.netBuyValue.toFixed(1)}
                           </div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Buyers</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#10b981' }}>{stock.insiderAnalysis.uniqueBuyers}</div>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>Buyers</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#3fb950' }}>{stock.insiderAnalysis.uniqueBuyers}</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Sellers</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444' }}>{stock.insiderAnalysis.uniqueSellers}</div>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>Sellers</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#f85149' }}>{stock.insiderAnalysis.uniqueSellers}</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Promoter</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.insiderAnalysis.promoterActivity === 'BUYING' ? '#10b981' : stock.insiderAnalysis.promoterActivity === 'SELLING' ? '#ef4444' : '#6b7280' }}>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>Promoter</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.insiderAnalysis.promoterActivity === 'BUYING' ? '#3fb950' : stock.insiderAnalysis.promoterActivity === 'SELLING' ? '#f85149' : '#8b949e' }}>
                             {stock.insiderAnalysis.promoterActivity}
                           </div>
                         </div>
                       </div>
                       {stock.insiderAnalysis.signals.map((s, i) => (
-                        <div key={i} style={{ fontSize: '12px', color: '#d1d5db', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #4b5563' }}>{s}</div>
+                        <div key={i} style={{ fontSize: '12px', color: '#c9d1d9', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #3d4756' }}>{s}</div>
                       ))}
                       {stock.insiderAnalysis.recentTrades.length > 0 && (
-                        <div style={{ marginTop: '8px', fontSize: '10px', color: '#6b7280' }}>
+                        <div style={{ marginTop: '8px', fontSize: '10px', color: '#8b949e' }}>
                           Recent: {stock.insiderAnalysis.recentTrades.slice(0, 3).map(t =>
                             `${t.category} ${t.tradeType} ₹${(t.value / 1e7).toFixed(1)}Cr (${t.date.split('T')[0]})`
                           ).join(' | ')}
@@ -886,43 +886,43 @@ export default function PortfolioAnalyst() {
 
                   {/* Delivery Volume Analysis */}
                   {stock.deliveryAnalysis?.available && (
-                    <div style={{ marginBottom: '14px', padding: '10px', background: '#1a1a2e', borderRadius: '8px', border: '1px solid #2d2d44' }}>
+                    <div style={{ marginBottom: '14px', padding: '10px', background: '#161b22', borderRadius: '8px', border: '1px solid #1f2630' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>DELIVERY VOLUME</span>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9da7b3' }}>DELIVERY VOLUME</span>
                         <span style={{
                           fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px',
-                          background: stock.deliveryAnalysis.pattern === 'ACCUMULATION' || stock.deliveryAnalysis.pattern === 'GENUINE' ? '#064e3b' :
-                                     stock.deliveryAnalysis.pattern === 'DISTRIBUTION' || stock.deliveryAnalysis.pattern === 'SPECULATIVE' ? '#7f1d1d' : '#374151',
-                          color: stock.deliveryAnalysis.pattern === 'ACCUMULATION' || stock.deliveryAnalysis.pattern === 'GENUINE' ? '#10b981' :
-                                stock.deliveryAnalysis.pattern === 'DISTRIBUTION' || stock.deliveryAnalysis.pattern === 'SPECULATIVE' ? '#ef4444' : '#9ca3af',
+                          background: stock.deliveryAnalysis.pattern === 'ACCUMULATION' || stock.deliveryAnalysis.pattern === 'GENUINE' ? '#12261a' :
+                                     stock.deliveryAnalysis.pattern === 'DISTRIBUTION' || stock.deliveryAnalysis.pattern === 'SPECULATIVE' ? '#2d1416' : '#2e3642',
+                          color: stock.deliveryAnalysis.pattern === 'ACCUMULATION' || stock.deliveryAnalysis.pattern === 'GENUINE' ? '#3fb950' :
+                                stock.deliveryAnalysis.pattern === 'DISTRIBUTION' || stock.deliveryAnalysis.pattern === 'SPECULATIVE' ? '#f85149' : '#9da7b3',
                         }}>
                           {stock.deliveryAnalysis.pattern} ({stock.deliveryAnalysis.score > 0 ? '+' : ''}{stock.deliveryAnalysis.score})
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: '16px', marginBottom: '8px', flexWrap: 'wrap' }}>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Today</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.deliveryAnalysis.currentDeliveryPct > 65 ? '#10b981' : stock.deliveryAnalysis.currentDeliveryPct < 35 ? '#ef4444' : '#f59e0b' }}>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>Today</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.deliveryAnalysis.currentDeliveryPct > 65 ? '#3fb950' : stock.deliveryAnalysis.currentDeliveryPct < 35 ? '#f85149' : '#d29922' }}>
                             {stock.deliveryAnalysis.currentDeliveryPct}%
                           </div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>5D Avg</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.deliveryAnalysis.avgDeliveryPct5d}%</div>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>5D Avg</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#c9d1d9' }}>{stock.deliveryAnalysis.avgDeliveryPct5d}%</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>20D Avg</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.deliveryAnalysis.avgDeliveryPct20d}%</div>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>20D Avg</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#c9d1d9' }}>{stock.deliveryAnalysis.avgDeliveryPct20d}%</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Trend</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.deliveryAnalysis.deliveryTrend === 'RISING' ? '#10b981' : stock.deliveryAnalysis.deliveryTrend === 'FALLING' ? '#ef4444' : '#f59e0b' }}>
+                          <div style={{ fontSize: '10px', color: '#8b949e' }}>Trend</div>
+                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.deliveryAnalysis.deliveryTrend === 'RISING' ? '#3fb950' : stock.deliveryAnalysis.deliveryTrend === 'FALLING' ? '#f85149' : '#d29922' }}>
                             {stock.deliveryAnalysis.deliveryTrend}
                           </div>
                         </div>
                       </div>
                       {stock.deliveryAnalysis.signals.map((s, i) => (
-                        <div key={i} style={{ fontSize: '12px', color: '#d1d5db', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #4b5563' }}>{s}</div>
+                        <div key={i} style={{ fontSize: '12px', color: '#c9d1d9', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #3d4756' }}>{s}</div>
                       ))}
                     </div>
                   )}
@@ -930,9 +930,9 @@ export default function PortfolioAnalyst() {
                   {/* Catalysts */}
                   {stock.catalysts.length > 0 && (
                     <div style={{ marginBottom: '14px' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#9ca3af', marginBottom: '4px' }}>UPCOMING CATALYSTS</div>
+                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#9da7b3', marginBottom: '4px' }}>UPCOMING CATALYSTS</div>
                       {stock.catalysts.map((c, i) => (
-                        <span key={i} style={{ display: 'inline-block', padding: '3px 8px', background: '#1e1b4b', borderRadius: '4px', fontSize: '10px', color: '#a5b4fc', marginRight: '6px', marginBottom: '4px' }}>
+                        <span key={i} style={{ display: 'inline-block', padding: '3px 8px', background: '#161b22', borderRadius: '4px', fontSize: '10px', color: '#b6dcff', marginRight: '6px', marginBottom: '4px' }}>
                           {c}
                         </span>
                       ))}
@@ -945,7 +945,7 @@ export default function PortfolioAnalyst() {
           ))}
 
           {/* Timestamp */}
-          <div style={{ fontSize: '10px', color: '#4b5563', textAlign: 'center', marginTop: '16px' }}>
+          <div style={{ fontSize: '10px', color: '#3d4756', textAlign: 'center', marginTop: '16px' }}>
             Analysis generated: {new Date(report.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
           </div>
         </div>
@@ -958,8 +958,8 @@ export default function PortfolioAnalyst() {
 
 function MetricBadge({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div style={{ padding: '6px 10px', background: '#111827', borderRadius: '6px', textAlign: 'center', minWidth: '60px' }}>
-      <div style={{ fontSize: '9px', color: '#6b7280', textTransform: 'uppercase' }}>{label}</div>
+    <div style={{ padding: '6px 10px', background: '#161b22', borderRadius: '6px', textAlign: 'center', minWidth: '60px' }}>
+      <div style={{ fontSize: '9px', color: '#8b949e', textTransform: 'uppercase' }}>{label}</div>
       <div style={{ fontSize: '13px', fontWeight: 700, color }}>{value}</div>
     </div>
   )
@@ -967,10 +967,10 @@ function MetricBadge({ label, value, color }: { label: string; value: string; co
 
 const inputStyle: React.CSSProperties = {
   padding: '5px 8px',
-  background: '#111827',
-  border: '1px solid #374151',
+  background: '#161b22',
+  border: '1px solid #2e3642',
   borderRadius: '4px',
-  color: '#e5e7eb',
+  color: '#c9d1d9',
   fontSize: '12px',
   width: '100px',
 }

@@ -36,10 +36,10 @@ export default function SettingsTab() {
             style={{
               padding: '10px 20px',
               background: activeSubTab === tab.key
-                ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                ? 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)'
                 : 'rgba(255, 255, 255, 0.05)',
               border: activeSubTab === tab.key
-                ? '1px solid rgba(102, 126, 234, 0.5)'
+                ? '1px solid rgba(47, 129, 247, 0.5)'
                 : '1px solid rgba(255, 255, 255, 0.1)',
               color: '#fff',
               borderRadius: '8px',

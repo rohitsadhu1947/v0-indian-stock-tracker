@@ -20,7 +20,7 @@ export default function DataTab() {
   return (
     <div style={{
       minHeight: '600px',
-      background: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)',
+      background: 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
       padding: '30px',
       borderRadius: '20px'
     }}>
@@ -109,9 +109,9 @@ export default function DataTab() {
             <div style={{
               marginTop: '12px',
               padding: '12px',
-              background: 'rgba(251, 191, 36, 0.15)',
+              background: 'rgba(210, 153, 34, 0.15)',
               borderRadius: '8px',
-              border: '1px solid rgba(251, 191, 36, 0.3)',
+              border: '1px solid rgba(210, 153, 34, 0.3)',
               fontSize: '0.9em'
             }}>
               💡 <strong>Priority:</strong> Upload data for stocks with earnings this week first!
@@ -202,9 +202,9 @@ function SectionButton({
         <span style={{
           fontSize: '0.7em',
           padding: '2px 6px',
-          background: 'rgba(251, 191, 36, 0.3)',
+          background: 'rgba(210, 153, 34, 0.3)',
           borderRadius: '4px',
-          color: '#FCD34D'
+          color: '#f2cc60'
         }}>
           {badge}
         </span>

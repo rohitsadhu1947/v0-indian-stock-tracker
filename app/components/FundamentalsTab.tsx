@@ -233,7 +233,7 @@ export default memo(function FundamentalsTab() {
               fontWeight: 'bold',
               background: isFetchingFundamentals
                 ? 'rgba(255, 255, 255, 0.2)'
-                : 'linear-gradient(45deg, #667eea, #764ba2)',
+                : 'linear-gradient(45deg, #2f81f7, #2f81f7)',
               cursor: isFetchingFundamentals || !fundamentalSymbol ? 'not-allowed' : 'pointer'
             }}
           >
@@ -247,9 +247,9 @@ export default memo(function FundamentalsTab() {
         <div style={{
           padding: '60px 20px',
           textAlign: 'center',
-          background: 'rgba(102, 126, 234, 0.1)',
+          background: 'rgba(47, 129, 247, 0.1)',
           borderRadius: '15px',
-          border: '2px solid rgba(102, 126, 234, 0.3)'
+          border: '2px solid rgba(47, 129, 247, 0.3)'
         }}>
           <div style={{ fontSize: '4em', marginBottom: '20px' }}>📊</div>
           <h3>Fetching Fundamental Data...</h3>
@@ -266,7 +266,7 @@ export default memo(function FundamentalsTab() {
           <div className="screener-results" style={{ marginBottom: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
               <div>
-                <h2 style={{ fontSize: '2em', margin: 0, marginBottom: '5px', color: '#4facfe' }}>
+                <h2 style={{ fontSize: '2em', margin: 0, marginBottom: '5px', color: '#79c0ff' }}>
                   {fundamentalData.symbol}
                 </h2>
                 <p style={{ fontSize: '1.1em', margin: 0, opacity: 0.8 }}>
@@ -283,13 +283,13 @@ export default memo(function FundamentalsTab() {
               <div style={{
                 padding: '20px 30px',
                 background: fundamentalScore.overall >= 70
-                  ? 'linear-gradient(135deg, rgba(0, 255, 100, 0.2), rgba(0, 255, 100, 0.1))'
+                  ? 'linear-gradient(135deg, rgba(63, 185, 80, 0.2), rgba(63, 185, 80, 0.1))'
                   : fundamentalScore.overall >= 50
-                  ? 'linear-gradient(135deg, rgba(255, 193, 7, 0.2), rgba(255, 193, 7, 0.1))'
-                  : 'linear-gradient(135deg, rgba(255, 0, 100, 0.2), rgba(255, 0, 100, 0.1))',
+                  ? 'linear-gradient(135deg, rgba(210, 153, 34, 0.2), rgba(210, 153, 34, 0.1))'
+                  : 'linear-gradient(135deg, rgba(248, 81, 73, 0.2), rgba(248, 81, 73, 0.1))',
                 border: `2px solid ${
-                  fundamentalScore.overall >= 70 ? '#00ff64' :
-                  fundamentalScore.overall >= 50 ? '#ffc107' : '#ff0064'
+                  fundamentalScore.overall >= 70 ? '#3fb950' :
+                  fundamentalScore.overall >= 50 ? '#d29922' : '#f85149'
                 }`,
                 borderRadius: '12px',
                 textAlign: 'center'
@@ -304,8 +304,8 @@ export default memo(function FundamentalsTab() {
                   fontSize: '1.2em',
                   fontWeight: 'bold',
                   marginTop: '10px',
-                  color: fundamentalScore.overall >= 70 ? '#00ff64' :
-                         fundamentalScore.overall >= 50 ? '#ffc107' : '#ff0064'
+                  color: fundamentalScore.overall >= 70 ? '#3fb950' :
+                         fundamentalScore.overall >= 50 ? '#d29922' : '#f85149'
                 }}>
                   {fundamentalScore.rating}
                 </div>
@@ -321,7 +321,7 @@ export default memo(function FundamentalsTab() {
             marginBottom: '20px'
           }}>
             <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#4facfe' }}>💰 Valuation</h4>
+              <h4 style={{ marginBottom: '10px', color: '#79c0ff' }}>💰 Valuation</h4>
               <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.valuation}/100</div>
               <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
                 P/E, P/B, Dividend Yield
@@ -329,7 +329,7 @@ export default memo(function FundamentalsTab() {
             </div>
 
             <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#00ff64' }}>📈 Profitability</h4>
+              <h4 style={{ marginBottom: '10px', color: '#3fb950' }}>📈 Profitability</h4>
               <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.profitability}/100</div>
               <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
                 ROE, Profit Margins
@@ -337,7 +337,7 @@ export default memo(function FundamentalsTab() {
             </div>
 
             <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#ffc107' }}>🏦 Financial Health</h4>
+              <h4 style={{ marginBottom: '10px', color: '#d29922' }}>🏦 Financial Health</h4>
               <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.financial_health}/100</div>
               <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
                 Debt, Liquidity Ratios
@@ -345,7 +345,7 @@ export default memo(function FundamentalsTab() {
             </div>
 
             <div className="card">
-              <h4 style={{ marginBottom: '10px', color: '#8a2be2' }}>🚀 Growth</h4>
+              <h4 style={{ marginBottom: '10px', color: '#2f81f7' }}>🚀 Growth</h4>
               <div style={{ fontSize: '2em', fontWeight: 'bold' }}>{fundamentalScore.growth}/100</div>
               <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: '5px' }}>
                 Revenue, Earnings Growth
@@ -376,7 +376,7 @@ export default memo(function FundamentalsTab() {
           }}>
             {/* Valuation Metrics */}
             <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#4facfe' }}>💰 Valuation Metrics</h4>
+              <h4 style={{ marginBottom: '15px', color: '#79c0ff' }}>💰 Valuation Metrics</h4>
               <div style={{ display: 'grid', gap: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
                   <span style={{ opacity: 0.7 }}>Market Cap:</span>
@@ -411,12 +411,12 @@ export default memo(function FundamentalsTab() {
 
             {/* Profitability Metrics */}
             <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#00ff64' }}>📈 Profitability</h4>
+              <h4 style={{ marginBottom: '15px', color: '#3fb950' }}>📈 Profitability</h4>
               <div style={{ display: 'grid', gap: '10px' }}>
                 {fundamentalData.roe && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
                     <span style={{ opacity: 0.7 }}>ROE:</span>
-                    <strong style={{ color: fundamentalData.roe > 0.15 ? '#00ff64' : '#fff' }}>
+                    <strong style={{ color: fundamentalData.roe > 0.15 ? '#3fb950' : '#fff' }}>
                       {(fundamentalData.roe * 100).toFixed(2)}%
                     </strong>
                   </div>
@@ -438,12 +438,12 @@ export default memo(function FundamentalsTab() {
 
             {/* Financial Health */}
             <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#ffc107' }}>🏦 Financial Health</h4>
+              <h4 style={{ marginBottom: '15px', color: '#d29922' }}>🏦 Financial Health</h4>
               <div style={{ display: 'grid', gap: '10px' }}>
                 {fundamentalData.debtToEquity !== undefined && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
                     <span style={{ opacity: 0.7 }}>Debt/Equity:</span>
-                    <strong style={{ color: fundamentalData.debtToEquity < 0.5 ? '#00ff64' : fundamentalData.debtToEquity > 2 ? '#ff0064' : '#fff' }}>
+                    <strong style={{ color: fundamentalData.debtToEquity < 0.5 ? '#3fb950' : fundamentalData.debtToEquity > 2 ? '#f85149' : '#fff' }}>
                       {fundamentalData.debtToEquity.toFixed(2)}
                     </strong>
                   </div>
@@ -465,12 +465,12 @@ export default memo(function FundamentalsTab() {
 
             {/* Growth Metrics */}
             <div className="card">
-              <h4 style={{ marginBottom: '15px', color: '#8a2be2' }}>🚀 Growth</h4>
+              <h4 style={{ marginBottom: '15px', color: '#2f81f7' }}>🚀 Growth</h4>
               <div style={{ display: 'grid', gap: '10px' }}>
                 {fundamentalData.revenueGrowth && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
                     <span style={{ opacity: 0.7 }}>Revenue Growth:</span>
-                    <strong style={{ color: fundamentalData.revenueGrowth > 0.15 ? '#00ff64' : fundamentalData.revenueGrowth < 0 ? '#ff0064' : '#fff' }}>
+                    <strong style={{ color: fundamentalData.revenueGrowth > 0.15 ? '#3fb950' : fundamentalData.revenueGrowth < 0 ? '#f85149' : '#fff' }}>
                       {(fundamentalData.revenueGrowth * 100).toFixed(2)}%
                     </strong>
                   </div>
@@ -478,7 +478,7 @@ export default memo(function FundamentalsTab() {
                 {fundamentalData.earningsGrowth && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
                     <span style={{ opacity: 0.7 }}>Earnings Growth:</span>
-                    <strong style={{ color: fundamentalData.earningsGrowth > 0.15 ? '#00ff64' : fundamentalData.earningsGrowth < 0 ? '#ff0064' : '#fff' }}>
+                    <strong style={{ color: fundamentalData.earningsGrowth > 0.15 ? '#3fb950' : fundamentalData.earningsGrowth < 0 ? '#f85149' : '#fff' }}>
                       {(fundamentalData.earningsGrowth * 100).toFixed(2)}%
                     </strong>
                   </div>
@@ -538,8 +538,8 @@ export default memo(function FundamentalsTab() {
                   }}
                   style={{
                     padding: '8px 16px',
-                    background: newsTab === 'multi' ? 'linear-gradient(45deg, #f093fb, #f5576c)' : 'rgba(255, 255, 255, 0.1)',
-                    border: newsTab === 'multi' ? '2px solid #f5576c' : '1px solid rgba(255, 255, 255, 0.2)',
+                    background: newsTab === 'multi' ? 'linear-gradient(45deg, #2f81f7, #f85149)' : 'rgba(255, 255, 255, 0.1)',
+                    border: newsTab === 'multi' ? '2px solid #f85149' : '1px solid rgba(255, 255, 255, 0.2)',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     fontWeight: newsTab === 'multi' ? 'bold' : 'normal'
@@ -554,8 +554,8 @@ export default memo(function FundamentalsTab() {
                   }}
                   style={{
                     padding: '8px 16px',
-                    background: newsTab === 'stock' ? 'linear-gradient(45deg, #667eea, #764ba2)' : 'rgba(255, 255, 255, 0.1)',
-                    border: newsTab === 'stock' ? '2px solid #667eea' : '1px solid rgba(255, 255, 255, 0.2)',
+                    background: newsTab === 'stock' ? 'linear-gradient(45deg, #2f81f7, #2f81f7)' : 'rgba(255, 255, 255, 0.1)',
+                    border: newsTab === 'stock' ? '2px solid #2f81f7' : '1px solid rgba(255, 255, 255, 0.2)',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     fontWeight: newsTab === 'stock' ? 'bold' : 'normal'
@@ -570,8 +570,8 @@ export default memo(function FundamentalsTab() {
                   }}
                   style={{
                     padding: '8px 16px',
-                    background: newsTab === 'market' ? 'linear-gradient(45deg, #667eea, #764ba2)' : 'rgba(255, 255, 255, 0.1)',
-                    border: newsTab === 'market' ? '2px solid #667eea' : '1px solid rgba(255, 255, 255, 0.2)',
+                    background: newsTab === 'market' ? 'linear-gradient(45deg, #2f81f7, #2f81f7)' : 'rgba(255, 255, 255, 0.1)',
+                    border: newsTab === 'market' ? '2px solid #2f81f7' : '1px solid rgba(255, 255, 255, 0.2)',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     fontWeight: newsTab === 'market' ? 'bold' : 'normal'
@@ -611,7 +611,7 @@ export default memo(function FundamentalsTab() {
             {/* Multi-Layer Sentiment Analysis */}
             {!isFetchingNews && newsTab === 'multi' && multiLayerNews && (() => {
               const combined = multiLayerNews.combinedSentiment;
-              const color = combined.overall === 'POSITIVE' ? '#00ff64' : combined.overall === 'NEGATIVE' ? '#ff0064' : '#888888';
+              const color = combined.overall === 'POSITIVE' ? '#3fb950' : combined.overall === 'NEGATIVE' ? '#f85149' : '#9da7b3';
               const emoji = combined.overall === 'POSITIVE' ? '🚀' : combined.overall === 'NEGATIVE' ? '💥' : '😐';
 
               return (
@@ -754,9 +754,9 @@ export default memo(function FundamentalsTab() {
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '20px', fontSize: '0.9em', marginTop: '10px' }}>
-                        <span style={{ color: '#00ff64' }}>📈 {aggregate.positive} Positive</span>
-                        <span style={{ color: '#ff0064' }}>📉 {aggregate.negative} Negative</span>
-                        <span style={{ color: '#888888' }}>😐 {aggregate.neutral} Neutral</span>
+                        <span style={{ color: '#3fb950' }}>📈 {aggregate.positive} Positive</span>
+                        <span style={{ color: '#f85149' }}>📉 {aggregate.negative} Negative</span>
+                        <span style={{ color: '#9da7b3' }}>😐 {aggregate.neutral} Neutral</span>
                       </div>
                     </div>
                   </div>
@@ -789,7 +789,7 @@ export default memo(function FundamentalsTab() {
                     onMouseOver={(e) => {
                       e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'
                       e.currentTarget.style.transform = 'translateY(-2px)'
-                      e.currentTarget.style.borderColor = 'rgba(102, 126, 234, 0.5)'
+                      e.currentTarget.style.borderColor = 'rgba(47, 129, 247, 0.5)'
                     }}
                     onMouseOut={(e) => {
                       e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)'
@@ -803,7 +803,7 @@ export default memo(function FundamentalsTab() {
                             <h5 style={{
                               margin: 0,
                               fontSize: '1.05em',
-                              color: '#4facfe',
+                              color: '#79c0ff',
                               fontWeight: 'bold',
                               flex: 1
                             }}>
@@ -871,8 +871,8 @@ export default memo(function FundamentalsTab() {
           marginTop: '30px',
           padding: '60px 20px',
           textAlign: 'center',
-          background: 'rgba(102, 126, 234, 0.05)',
-          border: '2px dashed rgba(102, 126, 234, 0.3)',
+          background: 'rgba(47, 129, 247, 0.05)',
+          border: '2px dashed rgba(47, 129, 247, 0.3)',
           borderRadius: '15px'
         }}>
           <div style={{ fontSize: '4em', marginBottom: '15px' }}>📊</div>

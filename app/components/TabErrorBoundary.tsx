@@ -15,13 +15,13 @@ export function TabErrorBoundary({ tabName, children }: Props) {
         <div style={{
           padding: '40px 24px',
           textAlign: 'center',
-          background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
+          background: 'rgba(248, 81, 73, 0.1)',
+          border: '1px solid rgba(248, 81, 73, 0.3)',
           borderRadius: '12px',
           margin: '20px 0',
         }}>
           <div style={{ fontSize: '2em', marginBottom: '12px' }}>⚠️</div>
-          <strong style={{ color: '#ef4444', fontSize: '1.1em' }}>
+          <strong style={{ color: '#f85149', fontSize: '1.1em' }}>
             {tabName} failed to load
           </strong>
           <p style={{ marginTop: '8px', opacity: 0.7, fontSize: '0.9em' }}>
@@ -32,8 +32,8 @@ export function TabErrorBoundary({ tabName, children }: Props) {
             style={{
               marginTop: '16px',
               padding: '8px 20px',
-              background: 'rgba(239, 68, 68, 0.2)',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
+              background: 'rgba(248, 81, 73, 0.2)',
+              border: '1px solid rgba(248, 81, 73, 0.4)',
               borderRadius: '6px',
               color: '#fff',
               cursor: 'pointer',

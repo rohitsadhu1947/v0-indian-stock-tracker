@@ -199,9 +199,9 @@ export default function TelegramSettingsTab() {
 
       {error && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.2)',
-          border: '1px solid #EF4444',
-          color: '#EF4444',
+          background: 'rgba(248, 81, 73, 0.2)',
+          border: '1px solid #f85149',
+          color: '#f85149',
           padding: '15px',
           borderRadius: '8px',
           marginBottom: '20px'
@@ -212,9 +212,9 @@ export default function TelegramSettingsTab() {
 
       {success && (
         <div style={{
-          background: 'rgba(16, 185, 129, 0.2)',
-          border: '1px solid #10B981',
-          color: '#10B981',
+          background: 'rgba(63, 185, 80, 0.2)',
+          border: '1px solid #3fb950',
+          color: '#3fb950',
           padding: '15px',
           borderRadius: '8px',
           marginBottom: '20px'
@@ -229,7 +229,7 @@ export default function TelegramSettingsTab() {
         borderRadius: '12px',
         padding: '20px',
         marginBottom: '30px',
-        border: connected ? '2px solid #10B981' : '2px solid #6B7280'
+        border: connected ? '2px solid #3fb950' : '2px solid #8b949e'
       }}>
         <h2 style={{ fontSize: '1.5em', marginBottom: '15px' }}>
           {connected ? '🟢 Connected' : '🔴 Not Connected'}
@@ -249,8 +249,8 @@ export default function TelegramSettingsTab() {
                 disabled={isSaving}
                 style={{
                   padding: '12px 20px',
-                  background: enabled ? 'rgba(239, 68, 68, 0.2)' : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                  border: enabled ? '1px solid #EF4444' : 'none',
+                  background: enabled ? 'rgba(248, 81, 73, 0.2)' : 'linear-gradient(135deg, #3fb950 0%, #238636 100%)',
+                  border: enabled ? '1px solid #f85149' : 'none',
                   color: '#fff',
                   borderRadius: '8px',
                   cursor: isSaving ? 'not-allowed' : 'pointer',
@@ -265,8 +265,8 @@ export default function TelegramSettingsTab() {
                 disabled={isSaving}
                 style={{
                   padding: '12px 20px',
-                  background: 'rgba(239, 68, 68, 0.2)',
-                  border: '1px solid #EF4444',
+                  background: 'rgba(248, 81, 73, 0.2)',
+                  border: '1px solid #f85149',
                   color: '#fff',
                   borderRadius: '8px',
                   cursor: isSaving ? 'not-allowed' : 'pointer',
@@ -285,14 +285,14 @@ export default function TelegramSettingsTab() {
             
             {/* Setup Instructions */}
             <div style={{
-              background: 'rgba(59, 130, 246, 0.1)',
-              border: '1px solid #3B82F6',
+              background: 'rgba(47, 129, 247, 0.1)',
+              border: '1px solid #2f81f7',
               borderRadius: '8px',
               padding: '15px',
               marginBottom: '20px',
               fontSize: '0.9em'
             }}>
-              <h3 style={{ marginTop: 0, marginBottom: '10px', color: '#3B82F6' }}>📱 Setup Instructions:</h3>
+              <h3 style={{ marginTop: 0, marginBottom: '10px', color: '#2f81f7' }}>📱 Setup Instructions:</h3>
               <ol style={{ marginLeft: '20px', lineHeight: '1.6' }}>
                 <li>Open Telegram and search for <code style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px' }}>@BotFather</code></li>
                 <li>Send <code style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px' }}>/newbot</code> to create a new bot</li>
@@ -328,7 +328,7 @@ export default function TelegramSettingsTab() {
               disabled={isSaving || !botToken.trim()}
               style={{
                 padding: '12px 24px',
-                background: botToken.trim() ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)' : 'rgba(107, 114, 128, 0.3)',
+                background: botToken.trim() ? 'linear-gradient(135deg, #3fb950 0%, #238636 100%)' : 'rgba(107, 114, 128, 0.3)',
                 border: 'none',
                 color: '#fff',
                 borderRadius: '8px',
@@ -371,9 +371,9 @@ export default function TelegramSettingsTab() {
                   gap: '12px',
                   cursor: 'pointer',
                   padding: '12px',
-                  background: alertPreferences[key as keyof typeof alertPreferences] ? 'rgba(16, 185, 129, 0.1)' : 'rgba(0, 0, 0, 0.2)',
+                  background: alertPreferences[key as keyof typeof alertPreferences] ? 'rgba(63, 185, 80, 0.1)' : 'rgba(0, 0, 0, 0.2)',
                   borderRadius: '8px',
-                  border: '1px solid ' + (alertPreferences[key as keyof typeof alertPreferences] ? '#10B981' : 'rgba(255, 255, 255, 0.1)')
+                  border: '1px solid ' + (alertPreferences[key as keyof typeof alertPreferences] ? '#3fb950' : 'rgba(255, 255, 255, 0.1)')
                 }}
               >
                 <input
@@ -400,7 +400,7 @@ export default function TelegramSettingsTab() {
             disabled={isSaving}
             style={{
               padding: '12px 24px',
-              background: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
+              background: 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
               border: 'none',
               color: '#fff',
               borderRadius: '8px',
@@ -434,7 +434,7 @@ export default function TelegramSettingsTab() {
             style={{
               padding: '10px 20px',
               background: 'rgba(168, 85, 247, 0.2)',
-              border: '1px solid #A855F7',
+              border: '1px solid #2f81f7',
               color: '#fff',
               borderRadius: '8px',
               cursor: 'pointer',

@@ -148,8 +148,8 @@ export default function FinancialsUpload() {
       {/* Status */}
       {status && (
         <div style={{
-          background: 'rgba(16, 185, 129, 0.1)',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
+          background: 'rgba(63, 185, 80, 0.1)',
+          border: '1px solid rgba(63, 185, 80, 0.3)',
           borderRadius: '8px',
           padding: '12px',
           marginBottom: '20px',
@@ -173,8 +173,8 @@ export default function FinancialsUpload() {
           onClick={() => setUploadMode('paste')}
           style={{
             padding: '10px 20px',
-            background: uploadMode === 'paste' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(0, 0, 0, 0.2)',
-            border: uploadMode === 'paste' ? '2px solid rgba(16, 185, 129, 0.5)' : '2px solid rgba(255, 255, 255, 0.1)',
+            background: uploadMode === 'paste' ? 'rgba(63, 185, 80, 0.3)' : 'rgba(0, 0, 0, 0.2)',
+            border: uploadMode === 'paste' ? '2px solid rgba(63, 185, 80, 0.5)' : '2px solid rgba(255, 255, 255, 0.1)',
             borderRadius: '8px',
             cursor: 'pointer',
             fontSize: '0.95em',
@@ -187,8 +187,8 @@ export default function FinancialsUpload() {
           onClick={() => setUploadMode('csv')}
           style={{
             padding: '10px 20px',
-            background: uploadMode === 'csv' ? 'rgba(59, 130, 246, 0.3)' : 'rgba(0, 0, 0, 0.2)',
-            border: uploadMode === 'csv' ? '2px solid rgba(59, 130, 246, 0.5)' : '2px solid rgba(255, 255, 255, 0.1)',
+            background: uploadMode === 'csv' ? 'rgba(47, 129, 247, 0.3)' : 'rgba(0, 0, 0, 0.2)',
+            border: uploadMode === 'csv' ? '2px solid rgba(47, 129, 247, 0.5)' : '2px solid rgba(255, 255, 255, 0.1)',
             borderRadius: '8px',
             cursor: 'pointer',
             fontSize: '0.95em',
@@ -203,8 +203,8 @@ export default function FinancialsUpload() {
       {uploadMode === 'paste' && (
         <div>
           <div style={{
-            background: 'rgba(16, 185, 129, 0.1)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
+            background: 'rgba(63, 185, 80, 0.1)',
+            border: '1px solid rgba(63, 185, 80, 0.3)',
             borderRadius: '8px',
             padding: '12px',
             marginBottom: '16px',
@@ -268,7 +268,7 @@ Net Profit   5,179      4,912     19,561     ...
             disabled={isUploading || !pasteSymbol || !pasteData}
             style={{
               padding: '12px 24px',
-              background: isUploading ? 'rgba(107, 114, 128, 0.3)' : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+              background: isUploading ? 'rgba(107, 114, 128, 0.3)' : 'linear-gradient(135deg, #3fb950 0%, #238636 100%)',
               border: 'none',
               borderRadius: '8px',
               cursor: isUploading ? 'wait' : 'pointer',
@@ -317,8 +317,8 @@ Net Profit   5,179      4,912     19,561     ...
               onClick={() => downloadTemplate(dataType)}
               style={{
                 padding: '8px 16px',
-                background: 'rgba(59, 130, 246, 0.2)',
-                border: '1px solid rgba(59, 130, 246, 0.5)',
+                background: 'rgba(47, 129, 247, 0.2)',
+                border: '1px solid rgba(47, 129, 247, 0.5)',
                 borderRadius: '8px',
                 cursor: 'pointer',
                 fontSize: '0.9em'
@@ -372,11 +372,11 @@ Net Profit   5,179      4,912     19,561     ...
       {result && (
         <div style={{
           background: result.errors.length === 0 
-            ? 'rgba(16, 185, 129, 0.1)' 
-            : 'rgba(251, 191, 36, 0.1)',
+            ? 'rgba(63, 185, 80, 0.1)' 
+            : 'rgba(210, 153, 34, 0.1)',
           border: `1px solid ${result.errors.length === 0 
-            ? 'rgba(16, 185, 129, 0.3)' 
-            : 'rgba(251, 191, 36, 0.3)'}`,
+            ? 'rgba(63, 185, 80, 0.3)' 
+            : 'rgba(210, 153, 34, 0.3)'}`,
           borderRadius: '8px',
           padding: '12px',
           marginBottom: '16px'
@@ -387,7 +387,7 @@ Net Profit   5,179      4,912     19,561     ...
           <div>Total Rows: {result.total}</div>
           <div>Inserted/Updated: {result.inserted}</div>
           {result.errors.length > 0 && (
-            <div style={{ marginTop: '8px', color: '#F59E0B' }}>
+            <div style={{ marginTop: '8px', color: '#d29922' }}>
               <div>⚠️ Errors ({result.errors.length}):</div>
               <ul style={{ margin: '4px 0', paddingLeft: '20px', fontSize: '0.85em' }}>
                 {result.errors.slice(0, 5).map((err, i) => (
@@ -405,11 +405,11 @@ Net Profit   5,179      4,912     19,561     ...
       {/* Error */}
       {error && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
+          background: 'rgba(248, 81, 73, 0.1)',
+          border: '1px solid rgba(248, 81, 73, 0.3)',
           borderRadius: '8px',
           padding: '12px',
-          color: '#EF4444'
+          color: '#f85149'
         }}>
           ❌ {error}
         </div>

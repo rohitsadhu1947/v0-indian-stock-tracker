@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { FundamentalData, FundamentalScore } from '@/lib/fundamentals-utils'
 
 export type ActiveTab =
+  | 'today' | 'evidence'
   | 'plan' | 'signals'
   | 'screen' | 'fowatch'
   | 'brief'
@@ -57,7 +58,7 @@ interface UIStore {
 }
 
 export const useUIStore = create<UIStore>()((set) => ({
-  activeTab: 'plan',
+  activeTab: 'today',
   isLoading: false,
   error: null,
 

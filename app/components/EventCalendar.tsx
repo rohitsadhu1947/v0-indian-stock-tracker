@@ -81,17 +81,17 @@ export default function EventCalendar() {
 
   const getEventColor = (type: string): string => {
     const colors: Record<string, string> = {
-      'EARNINGS': '#3B82F6',
-      'DIVIDEND': '#10B981',
-      'SPLIT': '#8B5CF6',
-      'BONUS': '#F59E0B',
-      'AGM': '#6366F1',
-      'EGM': '#6366F1',
-      'RIGHTS': '#EC4899',
-      'BUYBACK': '#14B8A6',
-      'BOARD_MEETING': '#64748B'
+      'EARNINGS': '#2f81f7',
+      'DIVIDEND': '#3fb950',
+      'SPLIT': '#2f81f7',
+      'BONUS': '#d29922',
+      'AGM': '#2f81f7',
+      'EGM': '#2f81f7',
+      'RIGHTS': '#2f81f7',
+      'BUYBACK': '#3fb950',
+      'BOARD_MEETING': '#8b949e'
     }
-    return colors[type] || '#94A3B8'
+    return colors[type] || '#9da7b3'
   }
 
   const formatDate = (dateStr: string): string => {
@@ -128,12 +128,12 @@ export default function EventCalendar() {
   if (error) {
     return (
       <div style={{
-        background: 'rgba(239, 68, 68, 0.15)',
+        background: 'rgba(248, 81, 73, 0.15)',
         borderRadius: '16px',
         padding: '20px',
         marginBottom: '20px'
       }}>
-        <span style={{ color: '#EF4444' }}>⚠️ {error}</span>
+        <span style={{ color: '#f85149' }}>⚠️ {error}</span>
       </div>
     )
   }
@@ -183,8 +183,8 @@ export default function EventCalendar() {
                 </span>
                 {event.impact === 'HIGH' && (
                   <span style={{
-                    background: 'rgba(239, 68, 68, 0.2)',
-                    color: '#EF4444',
+                    background: 'rgba(248, 81, 73, 0.2)',
+                    color: '#f85149',
                     padding: '2px 6px',
                     borderRadius: '8px',
                     fontSize: '0.7em'
@@ -208,7 +208,7 @@ export default function EventCalendar() {
             }}>
               <div style={{ 
                 fontWeight: 'bold',
-                color: formatDate(event.eventDate) === 'Today' ? '#F59E0B' : 'inherit'
+                color: formatDate(event.eventDate) === 'Today' ? '#d29922' : 'inherit'
               }}>
                 {formatDate(event.eventDate)}
               </div>
@@ -253,11 +253,11 @@ export default function EventCalendar() {
           onClick={fetchEvents}
           disabled={loading}
           style={{
-            background: 'rgba(59, 130, 246, 0.2)',
-            border: '1px solid rgba(59, 130, 246, 0.5)',
+            background: 'rgba(47, 129, 247, 0.2)',
+            border: '1px solid rgba(47, 129, 247, 0.5)',
             borderRadius: '8px',
             padding: '8px 16px',
-            color: '#3B82F6',
+            color: '#2f81f7',
             cursor: loading ? 'wait' : 'pointer',
             opacity: loading ? 0.5 : 1
           }}
@@ -269,13 +269,13 @@ export default function EventCalendar() {
       {/* Today Alerts */}
       {data.todayAlerts.length > 0 && (
         <div style={{
-          background: 'rgba(245, 158, 11, 0.15)',
-          border: '1px solid rgba(245, 158, 11, 0.3)',
+          background: 'rgba(210, 153, 34, 0.15)',
+          border: '1px solid rgba(210, 153, 34, 0.3)',
           borderRadius: '12px',
           padding: '15px',
           marginBottom: '20px'
         }}>
-          <div style={{ fontWeight: 'bold', marginBottom: '10px', color: '#F59E0B' }}>
+          <div style={{ fontWeight: 'bold', marginBottom: '10px', color: '#d29922' }}>
             ⚡ TODAY'S EVENTS
           </div>
           {data.todayAlerts.map(event => (
@@ -305,11 +305,11 @@ export default function EventCalendar() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             style={{
-              background: activeTab === tab.id ? 'rgba(59, 130, 246, 0.3)' : 'rgba(0,0,0,0.2)',
-              border: activeTab === tab.id ? '1px solid rgba(59, 130, 246, 0.5)' : '1px solid transparent',
+              background: activeTab === tab.id ? 'rgba(47, 129, 247, 0.3)' : 'rgba(0,0,0,0.2)',
+              border: activeTab === tab.id ? '1px solid rgba(47, 129, 247, 0.5)' : '1px solid transparent',
               borderRadius: '8px',
               padding: '10px 15px',
-              color: activeTab === tab.id ? '#60A5FA' : 'rgba(255,255,255,0.7)',
+              color: activeTab === tab.id ? '#79c0ff' : 'rgba(255,255,255,0.7)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               fontSize: '0.9em'

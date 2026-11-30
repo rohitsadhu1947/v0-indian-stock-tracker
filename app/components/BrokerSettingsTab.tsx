@@ -194,9 +194,9 @@ export default function BrokerSettingsTab() {
   }
 
   const getConnectionStatus = (conn: BrokerConnection) => {
-    if (!conn.isActive) return { label: 'Disconnected', color: '#6B7280', icon: '⚫' }
-    if (isTokenExpired(conn.tokenExpiry)) return { label: 'Token Expired', color: '#F59E0B', icon: '🟡' }
-    return { label: 'Connected', color: '#10B981', icon: '🟢' }
+    if (!conn.isActive) return { label: 'Disconnected', color: '#8b949e', icon: '⚫' }
+    if (isTokenExpired(conn.tokenExpiry)) return { label: 'Token Expired', color: '#d29922', icon: '🟡' }
+    return { label: 'Connected', color: '#3fb950', icon: '🟢' }
   }
 
   if (isLoading) {
@@ -219,9 +219,9 @@ export default function BrokerSettingsTab() {
 
       {error && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.2)',
-          border: '1px solid #EF4444',
-          color: '#EF4444',
+          background: 'rgba(248, 81, 73, 0.2)',
+          border: '1px solid #f85149',
+          color: '#f85149',
           padding: '15px',
           borderRadius: '8px',
           marginBottom: '20px'
@@ -232,9 +232,9 @@ export default function BrokerSettingsTab() {
 
       {success && (
         <div style={{
-          background: 'rgba(16, 185, 129, 0.2)',
-          border: '1px solid #10B981',
-          color: '#10B981',
+          background: 'rgba(63, 185, 80, 0.2)',
+          border: '1px solid #3fb950',
+          color: '#3fb950',
           padding: '15px',
           borderRadius: '8px',
           marginBottom: '20px'
@@ -250,7 +250,7 @@ export default function BrokerSettingsTab() {
           borderRadius: '12px',
           padding: '20px',
           marginBottom: '24px',
-          border: '2px solid rgba(16, 185, 129, 0.3)'
+          border: '2px solid rgba(63, 185, 80, 0.3)'
         }}>
           <h2 style={{ fontSize: '1.3em', marginBottom: '15px', marginTop: 0 }}>
             Your Connected Brokers
@@ -279,7 +279,7 @@ export default function BrokerSettingsTab() {
                       {conn.lastConnected && ` \u00b7 Last: ${new Date(conn.lastConnected).toLocaleDateString()}`}
                     </div>
                     {isTokenExpired(conn.tokenExpiry) && (
-                      <div style={{ fontSize: '0.8em', color: '#F59E0B', marginTop: '4px' }}>
+                      <div style={{ fontSize: '0.8em', color: '#d29922', marginTop: '4px' }}>
                         Token expired. Click "Reconnect" to refresh.
                       </div>
                     )}
@@ -291,7 +291,7 @@ export default function BrokerSettingsTab() {
                         disabled={connectingBroker === conn.brokerId}
                         style={{
                           padding: '8px 16px',
-                          background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+                          background: 'linear-gradient(135deg, #d29922 0%, #9e6a03 100%)',
                           border: 'none',
                           color: '#fff',
                           borderRadius: '6px',
@@ -309,8 +309,8 @@ export default function BrokerSettingsTab() {
                       disabled={disconnectingBroker === conn.id}
                       style={{
                         padding: '8px 16px',
-                        background: 'rgba(239, 68, 68, 0.2)',
-                        border: '1px solid #EF4444',
+                        background: 'rgba(248, 81, 73, 0.2)',
+                        border: '1px solid #f85149',
                         color: '#fff',
                         borderRadius: '6px',
                         cursor: disconnectingBroker === conn.id ? 'not-allowed' : 'pointer',
@@ -331,8 +331,8 @@ export default function BrokerSettingsTab() {
       {/* No Connection Notice */}
       {connections.filter(c => c.isActive).length === 0 && (
         <div style={{
-          background: 'rgba(59, 130, 246, 0.1)',
-          border: '1px solid rgba(59, 130, 246, 0.3)',
+          background: 'rgba(47, 129, 247, 0.1)',
+          border: '1px solid rgba(47, 129, 247, 0.3)',
           borderRadius: '12px',
           padding: '20px',
           marginBottom: '24px',
@@ -373,14 +373,14 @@ export default function BrokerSettingsTab() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '14px 16px',
-                  background: isConnected ? 'rgba(16, 185, 129, 0.08)' : 'rgba(0, 0, 0, 0.2)',
+                  background: isConnected ? 'rgba(63, 185, 80, 0.08)' : 'rgba(0, 0, 0, 0.2)',
                   borderRadius: '8px',
-                  border: isConnected ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(255, 255, 255, 0.08)'
+                  border: isConnected ? '1px solid rgba(63, 185, 80, 0.3)' : '1px solid rgba(255, 255, 255, 0.08)'
                 }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 'bold', marginBottom: '2px' }}>
                       {broker.displayName}
-                      {isConnected && <span style={{ color: '#10B981', marginLeft: '8px', fontSize: '0.85em' }}>Connected</span>}
+                      {isConnected && <span style={{ color: '#3fb950', marginLeft: '8px', fontSize: '0.85em' }}>Connected</span>}
                     </div>
                     <div style={{ fontSize: '0.82em', opacity: 0.6 }}>
                       {broker.description}
@@ -395,7 +395,7 @@ export default function BrokerSettingsTab() {
                       disabled={isConnecting}
                       style={{
                         padding: '8px 20px',
-                        background: isConnecting ? 'rgba(107, 114, 128, 0.3)' : 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
+                        background: isConnecting ? 'rgba(107, 114, 128, 0.3)' : 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
                         border: 'none',
                         color: '#fff',
                         borderRadius: '6px',
@@ -415,17 +415,17 @@ export default function BrokerSettingsTab() {
                 {showFormFor === broker.brokerId && broker.formFields && (
                   <div style={{
                     padding: '16px',
-                    background: 'rgba(59, 130, 246, 0.05)',
+                    background: 'rgba(47, 129, 247, 0.05)',
                     borderRadius: '0 0 8px 8px',
                     borderTop: 'none',
-                    border: '1px solid rgba(59, 130, 246, 0.2)',
+                    border: '1px solid rgba(47, 129, 247, 0.2)',
                     marginTop: '-4px'
                   }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       {broker.formFields.map(field => (
                         <div key={field.key}>
                           <label style={{ display: 'block', marginBottom: '4px', fontSize: '0.85em', fontWeight: 'bold' }}>
-                            {field.label} {field.required && <span style={{ color: '#EF4444' }}>*</span>}
+                            {field.label} {field.required && <span style={{ color: '#f85149' }}>*</span>}
                           </label>
                           <input
                             type={field.type === 'password' ? 'password' : 'text'}
@@ -451,7 +451,7 @@ export default function BrokerSettingsTab() {
                         disabled={isConnecting}
                         style={{
                           padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                          background: 'linear-gradient(135deg, #3fb950 0%, #238636 100%)',
                           border: 'none',
                           color: '#fff',
                           borderRadius: '6px',
@@ -518,7 +518,7 @@ export default function BrokerSettingsTab() {
                   <div>
                     <div style={{ fontWeight: 'bold', marginBottom: '2px' }}>
                       {broker.displayName}
-                      {isSelected && <span style={{ color: '#A855F7', marginLeft: '8px', fontSize: '0.85em' }}>Selected</span>}
+                      {isSelected && <span style={{ color: '#2f81f7', marginLeft: '8px', fontSize: '0.85em' }}>Selected</span>}
                     </div>
                     <div style={{ fontSize: '0.82em', opacity: 0.5 }}>
                       {broker.description}

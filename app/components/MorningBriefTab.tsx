@@ -18,7 +18,7 @@ const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
 const th: React.CSSProperties = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.15)', fontWeight: 600, fontSize: '0.85em', opacity: 0.8 }
 const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em' }
 const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }
-const gain = (n: number | null): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined })
+const gain = (n: number | null): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined })
 const signed = (n: number | null, d = 1) => (n == null ? '' : `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`)
 const num = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -57,7 +57,7 @@ function PremarketCard() {
       .catch(() => setFailed(true))
   }, [])
 
-  const tone = (n: number): React.CSSProperties => ({ color: n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined, fontWeight: 600 })
+  const tone = (n: number): React.CSSProperties => ({ color: n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined, fontWeight: 600 })
   const move = (n: number, d = 2) => `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`
   const date = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const cell: React.CSSProperties = { padding: '5px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', whiteSpace: 'nowrap' }
@@ -150,7 +150,7 @@ export default function MorningBriefTab() {
       .catch(e => setError(e.message))
   }, [])
 
-  if (error) return <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>
+  if (error) return <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>
   if (!brief) return <div style={card}>Writing the brief…</div>
 
   const b = brief.breadth
@@ -191,8 +191,8 @@ export default function MorningBriefTab() {
           <h3 style={{ marginTop: 0 }}>Breadth of NIFTY 500</h3>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
-              <tr><td style={td}>Rose</td><td style={{ ...td, color: '#34d399' }}>{b.rose}</td></tr>
-              <tr><td style={td}>Fell</td><td style={{ ...td, color: '#f87171' }}>{b.fell}</td></tr>
+              <tr><td style={td}>Rose</td><td style={{ ...td, color: '#3fb950' }}>{b.rose}</td></tr>
+              <tr><td style={td}>Fell</td><td style={{ ...td, color: '#f85149' }}>{b.fell}</td></tr>
               <tr><td style={td}>Above both the 50-day and 200-day averages</td><td style={td}>{b.uptrend}</td></tr>
               <tr><td style={td}>Below both</td><td style={td}>{b.downtrend}</td></tr>
               <tr><td style={td}>Closed at a 52-week high</td><td style={td}>{b.atHigh}</td></tr>
@@ -220,7 +220,7 @@ export default function MorningBriefTab() {
                     <td style={{ ...td, whiteSpace: 'nowrap' }}>{when(f.publishedAt)}</td>
                     <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{f.symbol}{f.held && <span style={{ ...muted, fontWeight: 400 }}> (held)</span>}</td>
                     <td style={td}>{CATEGORY_LABEL[f.category as FilingCategory] ?? f.category}</td>
-                    <td style={td}>{f.text.slice(0, 260)} <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#60a5fa' }}>Open</a></td>
+                    <td style={td}>{f.text.slice(0, 260)} <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#79c0ff' }}>Open</a></td>
                   </tr>
                 ))}
               </tbody>

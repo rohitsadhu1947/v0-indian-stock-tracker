@@ -148,8 +148,8 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
 
       {/* Kill Switch Status */}
       <div style={{
-        background: risk.circuitBreaker.halt ? 'rgba(255, 0, 100, 0.1)' : 'rgba(0, 255, 100, 0.05)',
-        border: `1px solid ${risk.circuitBreaker.halt ? 'rgba(255, 0, 100, 0.3)' : 'rgba(0, 255, 100, 0.2)'}`,
+        background: risk.circuitBreaker.halt ? 'rgba(248, 81, 73, 0.1)' : 'rgba(63, 185, 80, 0.05)',
+        border: `1px solid ${risk.circuitBreaker.halt ? 'rgba(248, 81, 73, 0.3)' : 'rgba(63, 185, 80, 0.2)'}`,
         borderRadius: '12px',
         padding: '15px',
         marginBottom: '15px',
@@ -162,7 +162,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
             {risk.circuitBreaker.halt ? '🛑 KILL SWITCH ACTIVE' : '✅ Kill Switch: Standby'}
           </div>
           {risk.circuitBreaker.reasons.length > 0 ? (
-            <div style={{ fontSize: '0.8em', color: risk.circuitBreaker.halt ? '#ff6b9d' : '#FCD34D' }}>
+            <div style={{ fontSize: '0.8em', color: risk.circuitBreaker.halt ? '#f85149' : '#f2cc60' }}>
               {risk.circuitBreaker.reasons.join(' | ')}
             </div>
           ) : (
@@ -175,8 +175,8 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
           width: '14px',
           height: '14px',
           borderRadius: '50%',
-          background: risk.circuitBreaker.halt ? '#ff0064' : '#00ff64',
-          boxShadow: risk.circuitBreaker.halt ? '0 0 10px rgba(255, 0, 100, 0.5)' : '0 0 10px rgba(0, 255, 100, 0.3)',
+          background: risk.circuitBreaker.halt ? '#f85149' : '#3fb950',
+          boxShadow: risk.circuitBreaker.halt ? '0 0 10px rgba(248, 81, 73, 0.5)' : '0 0 10px rgba(63, 185, 80, 0.3)',
         }} />
       </div>
 
@@ -193,7 +193,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
           value={`${risk.positionLimits.currentPositions} / ${risk.positionLimits.maxPositions}`}
           subtitle={`Regime: ${risk.positionLimits.regime.replace(/_/g, ' ')}`}
           progress={(risk.positionLimits.currentPositions / risk.positionLimits.maxPositions) * 100}
-          color={risk.positionLimits.currentPositions >= risk.positionLimits.maxPositions ? '#ff0064' : '#4facfe'}
+          color={risk.positionLimits.currentPositions >= risk.positionLimits.maxPositions ? '#f85149' : '#79c0ff'}
         />
 
         {/* Capital Utilization */}
@@ -202,7 +202,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
           value={`${risk.riskUtilization.toFixed(0)}%`}
           subtitle={`of ₹${(capital / 100000).toFixed(1)}L deployed`}
           progress={risk.riskUtilization}
-          color={risk.riskUtilization > 80 ? '#ff0064' : risk.riskUtilization > 60 ? '#FCD34D' : '#00ff64'}
+          color={risk.riskUtilization > 80 ? '#f85149' : risk.riskUtilization > 60 ? '#f2cc60' : '#3fb950'}
         />
 
         {/* Daily P&L */}
@@ -211,7 +211,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
           value={`${risk.dailyPnL >= 0 ? '+' : ''}₹${Math.abs(risk.dailyPnL).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
           subtitle={`${((risk.dailyPnL / capital) * 100).toFixed(2)}% of capital`}
           progress={Math.min(100, Math.abs((risk.dailyPnL / capital) * 100) * 10)}
-          color={risk.dailyPnL >= 0 ? '#00ff64' : '#ff0064'}
+          color={risk.dailyPnL >= 0 ? '#3fb950' : '#f85149'}
         />
 
         {/* Drawdown */}
@@ -220,7 +220,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
           value={`${risk.portfolioDrawdown.toFixed(1)}%`}
           subtitle={risk.portfolioDrawdown > 5 ? '⚠️ Approaching limit' : 'From peak'}
           progress={Math.min(100, (risk.portfolioDrawdown / 10) * 100)}
-          color={risk.portfolioDrawdown > 7 ? '#ff0064' : risk.portfolioDrawdown > 4 ? '#FCD34D' : '#00ff64'}
+          color={risk.portfolioDrawdown > 7 ? '#f85149' : risk.portfolioDrawdown > 4 ? '#f2cc60' : '#3fb950'}
         />
 
         {/* VIX */}
@@ -230,7 +230,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
             value={macroData.volatility.indiaVix.toFixed(1)}
             subtitle={`Trend: ${macroData.volatility.vixTrend}`}
             progress={Math.min(100, (macroData.volatility.indiaVix / 35) * 100)}
-            color={macroData.volatility.indiaVix > 25 ? '#ff0064' : macroData.volatility.indiaVix > 20 ? '#FCD34D' : '#00ff64'}
+            color={macroData.volatility.indiaVix > 25 ? '#f85149' : macroData.volatility.indiaVix > 20 ? '#f2cc60' : '#3fb950'}
           />
         )}
       </div>
@@ -259,7 +259,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
                       height: '100%',
                       width: `${Math.min(100, pct)}%`,
                       borderRadius: '4px',
-                      background: pct > 25 ? '#ff0064' : pct > 15 ? '#FCD34D' : '#4facfe',
+                      background: pct > 25 ? '#f85149' : pct > 15 ? '#f2cc60' : '#79c0ff',
                       transition: 'width 0.5s ease',
                     }} />
                   </div>
@@ -268,7 +268,7 @@ export default function RiskDashboard({ paperPositions, capital = 300000 }: Risk
                     fontSize: '0.8em',
                     fontWeight: 600,
                     textAlign: 'right',
-                    color: pct > 25 ? '#ff0064' : 'rgba(255, 255, 255, 0.6)',
+                    color: pct > 25 ? '#f85149' : 'rgba(255, 255, 255, 0.6)',
                   }}>
                     {pct.toFixed(0)}%
                   </div>
@@ -352,17 +352,17 @@ function BreakIndicator({ label, active }: { label: string; active: boolean }) {
       gap: '8px',
       padding: '8px 12px',
       borderRadius: '8px',
-      background: active ? 'rgba(0, 255, 100, 0.03)' : 'rgba(255, 0, 100, 0.08)',
-      border: `1px solid ${active ? 'rgba(0, 255, 100, 0.15)' : 'rgba(255, 0, 100, 0.25)'}`,
+      background: active ? 'rgba(63, 185, 80, 0.03)' : 'rgba(248, 81, 73, 0.08)',
+      border: `1px solid ${active ? 'rgba(63, 185, 80, 0.15)' : 'rgba(248, 81, 73, 0.25)'}`,
     }}>
       <div style={{
         width: '8px',
         height: '8px',
         borderRadius: '50%',
-        background: active ? '#00ff64' : '#ff0064',
+        background: active ? '#3fb950' : '#f85149',
         flexShrink: 0,
       }} />
-      <span style={{ fontSize: '0.78em', color: active ? 'rgba(255, 255, 255, 0.5)' : '#ff6b9d' }}>
+      <span style={{ fontSize: '0.78em', color: active ? 'rgba(255, 255, 255, 0.5)' : '#f85149' }}>
         {active ? '✓' : '✗'} {label}
       </span>
     </div>

@@ -15,7 +15,7 @@ const card: React.CSSProperties = {
 const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
 const th: React.CSSProperties = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.15)', fontWeight: 600, fontSize: '0.85em', opacity: 0.85, whiteSpace: 'nowrap' }
 const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em', whiteSpace: 'nowrap' }
-const gain = (n: number | null | undefined): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined })
+const gain = (n: number | null | undefined): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined })
 const signed = (n: number | null | undefined, d = 2) => (n == null ? '' : `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`)
 const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const price = (n: number | null) => (n == null ? '' : n.toLocaleString('en-IN', { maximumFractionDigits: 2 }))
@@ -67,7 +67,7 @@ export default function FoWatchTab() {
         </details>
       </div>
 
-      {error && <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>}
+      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
       {!view && !error && <div style={card}>Loading the paper trades…</div>}
 
       {view && (

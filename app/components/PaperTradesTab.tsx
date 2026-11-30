@@ -196,8 +196,8 @@ export default memo(function PaperTradesTab() {
                       onClick={() => setPositionFilter('open')}
                       style={{
                         padding: '6px 12px',
-                        background: positionFilter === 'open' ? 'rgba(0, 255, 100, 0.3)' : 'transparent',
-                        border: positionFilter === 'open' ? '1px solid rgba(0, 255, 100, 0.5)' : '1px solid transparent',
+                        background: positionFilter === 'open' ? 'rgba(63, 185, 80, 0.3)' : 'transparent',
+                        border: positionFilter === 'open' ? '1px solid rgba(63, 185, 80, 0.5)' : '1px solid transparent',
                         borderRadius: '6px',
                         color: '#fff',
                         cursor: 'pointer',
@@ -226,8 +226,8 @@ export default memo(function PaperTradesTab() {
                       onClick={() => setPositionFilter('all')}
                       style={{
                         padding: '6px 12px',
-                        background: positionFilter === 'all' ? 'rgba(102, 126, 234, 0.3)' : 'transparent',
-                        border: positionFilter === 'all' ? '1px solid rgba(102, 126, 234, 0.5)' : '1px solid transparent',
+                        background: positionFilter === 'all' ? 'rgba(47, 129, 247, 0.3)' : 'transparent',
+                        border: positionFilter === 'all' ? '1px solid rgba(47, 129, 247, 0.5)' : '1px solid transparent',
                         borderRadius: '6px',
                         color: '#fff',
                         cursor: 'pointer',
@@ -245,9 +245,9 @@ export default memo(function PaperTradesTab() {
                     style={{
                       padding: '10px 20px',
                       background: autoUpdateEnabled
-                        ? 'linear-gradient(135deg, #00ff64 0%, #00b894 100%)'
+                        ? 'linear-gradient(135deg, #3fb950 0%, #3fb950 100%)'
                         : 'rgba(255, 255, 255, 0.1)',
-                      border: `2px solid ${autoUpdateEnabled ? 'rgba(0, 255, 100, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
+                      border: `2px solid ${autoUpdateEnabled ? 'rgba(63, 185, 80, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
                       borderRadius: '8px',
                       color: '#fff',
                       cursor: 'pointer',
@@ -263,8 +263,8 @@ export default memo(function PaperTradesTab() {
                     onClick={() => updateAllPositionsPnL()}
                     style={{
                       padding: '10px 20px',
-                      background: 'rgba(102, 126, 234, 0.2)',
-                      border: '2px solid rgba(102, 126, 234, 0.4)',
+                      background: 'rgba(47, 129, 247, 0.2)',
+                      border: '2px solid rgba(47, 129, 247, 0.4)',
                       borderRadius: '8px',
                       color: '#fff',
                       cursor: 'pointer',
@@ -332,7 +332,7 @@ export default memo(function PaperTradesTab() {
                           <div style={{
                             fontSize: '1.3em',
                             fontWeight: 'bold',
-                            color: positionFilter === 'open' ? '#3B82F6' : (totalPnL >= 0 ? '#10B981' : '#EF4444')
+                            color: positionFilter === 'open' ? '#2f81f7' : (totalPnL >= 0 ? '#3fb950' : '#f85149')
                           }}>
                             ₹{(positionFilter === 'open' ? totalCapitalUsed : totalPnL).toLocaleString()}
                           </div>
@@ -348,13 +348,13 @@ export default memo(function PaperTradesTab() {
                           <div style={{
                             fontSize: '1.3em',
                             fontWeight: 'bold',
-                            color: totalPnL >= 0 ? '#10B981' : '#EF4444'
+                            color: totalPnL >= 0 ? '#3fb950' : '#f85149'
                           }}>
                             {totalPnL >= 0 ? '+' : ''}₹{totalPnL.toLocaleString()}
                           </div>
                           <div style={{
                             fontSize: '0.9em',
-                            color: totalPnL >= 0 ? '#10B981' : '#EF4444',
+                            color: totalPnL >= 0 ? '#3fb950' : '#f85149',
                             opacity: 0.8,
                             marginTop: '2px'
                           }}>
@@ -364,7 +364,7 @@ export default memo(function PaperTradesTab() {
 
                         <div>
                           <div style={{ fontSize: '0.85em', opacity: 0.7, marginBottom: '4px' }}>Positions</div>
-                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#A78BFA' }}>
+                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#b6dcff' }}>
                             {filteredPositions.length}
                           </div>
                           <div style={{ fontSize: '0.8em', opacity: 0.6, marginTop: '2px' }}>
@@ -376,7 +376,7 @@ export default memo(function PaperTradesTab() {
 
                         <div>
                           <div style={{ fontSize: '0.85em', opacity: 0.7, marginBottom: '4px' }}>Win Rate</div>
-                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#F59E0B' }}>
+                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#d29922' }}>
                             {winRate}%
                           </div>
                           <div style={{ fontSize: '0.8em', opacity: 0.6, marginTop: '2px' }}>
@@ -394,8 +394,8 @@ export default memo(function PaperTradesTab() {
                 <div style={{
                   marginBottom: '15px',
                   padding: '15px',
-                  background: 'rgba(245, 158, 11, 0.1)',
-                  border: '2px solid rgba(245, 158, 11, 0.3)',
+                  background: 'rgba(210, 153, 34, 0.1)',
+                  border: '2px solid rgba(210, 153, 34, 0.3)',
                   borderRadius: '8px'
                 }}>
                   <div style={{
@@ -404,7 +404,7 @@ export default memo(function PaperTradesTab() {
                     alignItems: 'center',
                     marginBottom: '10px'
                   }}>
-                    <h5 style={{ margin: 0, color: '#FCD34D' }}>🎯 Recent Auto-Exits</h5>
+                    <h5 style={{ margin: 0, color: '#f2cc60' }}>🎯 Recent Auto-Exits</h5>
                     <button
                       onClick={() => setAutoExitAlerts([])}
                       style={{
@@ -432,7 +432,7 @@ export default memo(function PaperTradesTab() {
                       <span style={{
                         marginLeft: '10px',
                         fontWeight: 'bold',
-                        color: exit.pnl >= 0 ? '#00ff64' : '#ff0064'
+                        color: exit.pnl >= 0 ? '#3fb950' : '#f85149'
                       }}>
                         {exit.pnl >= 0 ? '+' : ''}₹{exit.pnl.toFixed(2)} ({exit.pnlPercent > 0 ? '+' : ''}{exit.pnlPercent.toFixed(2)}%)
                       </span>
@@ -449,8 +449,8 @@ export default memo(function PaperTradesTab() {
                 }}>
                   <thead>
                     <tr style={{
-                      background: 'rgba(102, 126, 234, 0.1)',
-                      borderBottom: '2px solid rgba(102, 126, 234, 0.3)'
+                      background: 'rgba(47, 129, 247, 0.1)',
+                      borderBottom: '2px solid rgba(47, 129, 247, 0.3)'
                     }}>
                       <th style={{ padding: '12px 10px', textAlign: 'left', fontWeight: 'bold' }}>Symbol</th>
                       <th style={{ padding: '12px 10px', textAlign: 'center', fontWeight: 'bold' }}>Type</th>
@@ -484,7 +484,7 @@ export default memo(function PaperTradesTab() {
                           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
                           transition: 'background 0.2s'
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)'}
+                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(47, 129, 247, 0.1)'}
                         onMouseLeave={(e) => e.currentTarget.style.background = index % 2 === 0 ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.05)'}
                         >
                           <td style={{ padding: '12px 10px', fontWeight: 'bold' }}>
@@ -497,12 +497,12 @@ export default memo(function PaperTradesTab() {
                             <span style={{
                               padding: '4px 8px',
                               background: position.positionType === 'BUY'
-                                ? 'rgba(0, 255, 100, 0.2)'
-                                : 'rgba(255, 0, 100, 0.2)',
+                                ? 'rgba(63, 185, 80, 0.2)'
+                                : 'rgba(248, 81, 73, 0.2)',
                               border: `1px solid ${
                                 position.positionType === 'BUY'
-                                  ? 'rgba(0, 255, 100, 0.4)'
-                                  : 'rgba(255, 0, 100, 0.4)'
+                                  ? 'rgba(63, 185, 80, 0.4)'
+                                  : 'rgba(248, 81, 73, 0.4)'
                               }`,
                               borderRadius: '4px',
                               fontSize: '0.8em',
@@ -516,16 +516,16 @@ export default memo(function PaperTradesTab() {
                             <span style={{
                               padding: '4px 8px',
                               background: position.status === 'open'
-                                ? 'rgba(102, 126, 234, 0.2)'
+                                ? 'rgba(47, 129, 247, 0.2)'
                                 : position.status === 'closed'
                                   ? 'rgba(100, 100, 100, 0.2)'
-                                  : 'rgba(255, 0, 100, 0.2)',
+                                  : 'rgba(248, 81, 73, 0.2)',
                               border: `1px solid ${
                                 position.status === 'open'
-                                  ? 'rgba(102, 126, 234, 0.4)'
+                                  ? 'rgba(47, 129, 247, 0.4)'
                                   : position.status === 'closed'
                                     ? 'rgba(100, 100, 100, 0.4)'
-                                    : 'rgba(255, 0, 100, 0.4)'
+                                    : 'rgba(248, 81, 73, 0.4)'
                               }`,
                               borderRadius: '4px',
                               fontSize: '0.8em',
@@ -540,20 +540,20 @@ export default memo(function PaperTradesTab() {
                           <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 'bold' }}>
                             ₹{(position.currentPrice || position.entryPrice).toFixed(2)}
                           </td>
-                          <td style={{ padding: '12px 10px', textAlign: 'right', color: '#EF4444' }}>
+                          <td style={{ padding: '12px 10px', textAlign: 'right', color: '#f85149' }}>
                             ₹{position.stopLoss?.toFixed(2) || '-'}
                           </td>
-                          <td style={{ padding: '12px 10px', textAlign: 'right', color: '#10B981' }}>
+                          <td style={{ padding: '12px 10px', textAlign: 'right', color: '#3fb950' }}>
                             ₹{position.target1?.toFixed(2) || '-'}
                           </td>
-                          <td style={{ padding: '12px 10px', textAlign: 'right', color: '#00ff64' }}>
+                          <td style={{ padding: '12px 10px', textAlign: 'right', color: '#3fb950' }}>
                             ₹{position.target2?.toFixed(2) || '-'}
                           </td>
                           <td style={{
                             padding: '12px 10px',
                             textAlign: 'right',
                             fontWeight: 'bold',
-                            color: isProfitable ? '#00ff64' : '#ff0064'
+                            color: isProfitable ? '#3fb950' : '#f85149'
                           }}>
                             ₹{pnl.toFixed(2)}
                           </td>
@@ -561,7 +561,7 @@ export default memo(function PaperTradesTab() {
                             padding: '12px 10px',
                             textAlign: 'right',
                             fontWeight: 'bold',
-                            color: isProfitable ? '#00ff64' : '#ff0064'
+                            color: isProfitable ? '#3fb950' : '#f85149'
                           }}>
                             {pnlPercent >= 0 ? '+' : ''}{pnlPercent.toFixed(2)}%
                           </td>
@@ -597,8 +597,8 @@ export default memo(function PaperTradesTab() {
                                 }}
                                 style={{
                                   padding: '6px 12px',
-                                  background: 'rgba(255, 0, 100, 0.2)',
-                                  border: '1px solid rgba(255, 0, 100, 0.5)',
+                                  background: 'rgba(248, 81, 73, 0.2)',
+                                  border: '1px solid rgba(248, 81, 73, 0.5)',
                                   borderRadius: '4px',
                                   color: '#fff',
                                   cursor: 'pointer',
@@ -623,8 +623,8 @@ export default memo(function PaperTradesTab() {
                   {/* Summary Row */}
                   <tfoot>
                     <tr style={{
-                      background: 'rgba(102, 126, 234, 0.15)',
-                      borderTop: '2px solid rgba(102, 126, 234, 0.4)',
+                      background: 'rgba(47, 129, 247, 0.15)',
+                      borderTop: '2px solid rgba(47, 129, 247, 0.4)',
                       fontWeight: 'bold'
                     }}>
                       <td colSpan={9} style={{ padding: '12px 10px', textAlign: 'right' }}>
@@ -634,7 +634,7 @@ export default memo(function PaperTradesTab() {
                         padding: '12px 10px',
                         textAlign: 'right',
                         fontSize: '1.1em',
-                        color: paperPositions.reduce((sum, p) => sum + (p.pnl || 0), 0) >= 0 ? '#00ff64' : '#ff0064'
+                        color: paperPositions.reduce((sum, p) => sum + (p.pnl || 0), 0) >= 0 ? '#3fb950' : '#f85149'
                       }}>
                         ₹{paperPositions.reduce((sum, p) => sum + (p.pnl || 0), 0).toFixed(2)}
                       </td>
@@ -657,7 +657,7 @@ export default memo(function PaperTradesTab() {
               }}>
                 <div>
                   <div style={{ opacity: 0.7, fontSize: '0.85em' }}>Open Positions</div>
-                  <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#3B82F6' }}>
+                  <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#2f81f7' }}>
                     {paperPositions.filter(p => p.status === 'open').length}
                   </div>
                 </div>
@@ -669,7 +669,7 @@ export default memo(function PaperTradesTab() {
                 </div>
                 <div>
                   <div style={{ opacity: 0.7, fontSize: '0.85em' }}>Win Rate</div>
-                  <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#10B981' }}>
+                  <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#3fb950' }}>
                     {paperPositions.filter(p => p.status === 'closed').length > 0
                       ? `${((paperPositions.filter(p => p.status === 'closed' && (p.pnl || 0) > 0).length / paperPositions.filter(p => p.status === 'closed').length) * 100).toFixed(0)}%`
                       : '-'}
