@@ -185,7 +185,7 @@ export default function FinancialsViewer() {
           </div>
           <div className="vt-muted vt-small">Money is in crore rupees. The growth columns compare profit.</div>
           <div>
-            <button className="vt-link-btn vt-small" onClick={() => deleteStock(stockDetails.symbol)}>Delete these numbers</button>
+            <button className="vt-link-btn vt-small" onClick={() => deleteStock(selectedStock)}>Delete these numbers</button>
           </div>
         </section>
       )}

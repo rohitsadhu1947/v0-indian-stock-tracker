@@ -503,7 +503,10 @@ export default function PortfolioAnalyst() {
       {loading && <div className="loading">Making the report. This takes about 30 seconds.</div>}
       {error && <div className="error">{error}</div>}
 
-      {report && (
+      {report && report.totalPositions === 0 && (
+        <div className="vt-card vt-soft">No holdings to check. Choose "Paste a list" or "Type them in" above.</div>
+      )}
+      {report && report.totalPositions > 0 && (
         <>
           <section className="vt-stack">
             <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
