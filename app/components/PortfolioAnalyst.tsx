@@ -191,15 +191,19 @@ export default function PortfolioAnalyst() {
   const [view, setView] = useState<'stocks' | 'sectors' | 'market'>('stocks')
   const [moreFields, setMoreFields] = useState(false)
 
+  const [notConnected, setNotConnected] = useState(false)
+
   const analyzeFromDB = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setNotConnected(false)
     try {
       const res = await fetch('/api/portfolio/analyze')
       const data = await res.json()
       if (data.success) {
         setReport(data.report)
       } else {
+        setNotConnected(!!data.notConnected)
         setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
@@ -408,7 +412,7 @@ export default function PortfolioAnalyst() {
       <section className="vt-stack" style={{ gap: 4 }}>
         <h1 className="vt-h1">Holdings report</h1>
         <div className="vt-soft">A check-up on the shares you hold.</div>
-        <div className="vt-muted vt-small">Info only. It reads your list and places no orders.</div>
+        <div className="vt-muted vt-small">Info only. It reads your Zerodha shares and places no orders.</div>
       </section>
 
       <section className="vt-stack" aria-label="Your holdings">
@@ -501,7 +505,7 @@ export default function PortfolioAnalyst() {
       </section>
 
       {loading && <div className="loading">Making the report. This takes about 30 seconds.</div>}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{error}{notConnected && mode === 'db' && <> <a href="/api/auth/kite/login">Connect Zerodha</a></>}</div>}
 
       {report && report.totalPositions === 0 && (
         <div className="vt-card vt-soft">No holdings to check. Choose "Paste a list" or "Type them in" above.</div>
@@ -646,7 +650,7 @@ export default function PortfolioAnalyst() {
 }
 
 const MODES = [
-  { id: 'db', label: 'My saved holdings' },
+  { id: 'db', label: 'My Zerodha shares' },
   { id: 'paste', label: 'Paste a list' },
   { id: 'manual', label: 'Type them in' },
 ] as const
