@@ -1,28 +1,66 @@
 'use client'
 
 /**
- * Stock Check: a risk report card for any NSE stock before you trade it.
- * States facts with an evidence rating and turns volatility into a
- * position-size limit. It never says buy or sell.
+ * Check a stock: how risky any NSE or BSE stock is, in a few plain figures.
+ * Good signs and warning signs come from the price history. It never says
+ * buy or sell.
  */
 
 import React, { useState } from 'react'
-import type { StockCheckResult, Severity, Evidence } from '@/lib/stock-check'
+import type { StockCheckResult, CheckItem } from '@/lib/stock-check'
 import { UNIVERSE_SYMBOLS } from '@/lib/portfolio/universe'
+import { plainWords } from '@/lib/today/plain'
 import { More, Stat } from './vt'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
-const SEVERITY: Record<Severity, { color: string; label: string; tag: string }> = {
-  warning: { color: 'var(--vt-down)', label: 'Warning', tag: 'vt-tag vt-tag-sell' },
-  caution: { color: 'var(--vt-paper-text)', label: 'Caution', tag: 'vt-tag vt-tag-paper' },
-  info: { color: 'var(--vt-link)', label: 'Info', tag: 'vt-tag vt-tag-live' },
-  positive: { color: 'var(--vt-up)', label: 'Positive', tag: 'vt-tag vt-tag-buy' },
+const SURE: Record<CheckItem['evidence'], string> = { strong: 'Very sure', moderate: 'Fairly sure', weak: 'Not sure' }
+
+/** The fact in one plain line. */
+function fact(c: CheckItem): string {
+  const t = c.title
+  const swing = t.match(/^Volatility (\d+)% a year(?: \(([\d.]+)x)?/)
+  if (swing) return `Swings about ${swing[1]}% a year${swing[2] ? `, ${swing[2]} times a typical stock` : ''}`
+  const rise = t.match(/^12-month momentum ([+-])(\d+)%: ranks above (\d+)%/)
+  if (rise) return `${rise[1] === '+' ? 'Up' : 'Down'} ${rise[2]}% in 12 months. Ahead of ${rise[3]}% of big stocks`
+  const drop = t.match(/^(\d+)% below its 52-week high; worst fall this year (\d+)%/)
+  if (drop) return `${drop[1]}% below its 1-year high. Biggest drop this year: ${drop[2]}%`
+  const traded = t.match(/^Trades about ₹([\d.]+) Cr a day/)
+  if (traded) return `About ₹${traded[1]} crore traded a day`
+  if (c.id === 'trend') return t.replace(' (average still falling)', ', but the average is falling').replace(' (average falling)', ', and the average is falling').replace(' (average rising)', ', and the average is rising').replace('200-day average', '200-day average price')
+  if (c.id === 'index') return 'Not one of the 500 biggest stocks'
+  return plainWords(t)
 }
-const EVIDENCE: Record<Evidence, string> = {
-  strong: 'Strong evidence',
-  moderate: 'Moderate evidence',
-  weak: 'Weak evidence',
+
+/** What the fact means, in a few words. */
+function meaning(c: CheckItem): string {
+  const s = c.severity
+  switch (c.id) {
+    case 'volatility': return s === 'warning' ? 'A normal month can move it 15 to 20% either way.' : s === 'caution' ? 'Expect big swings.' : 'Normal for Indian stocks.'
+    case 'liquidity': return s === 'warning' ? 'Few shares trade. Selling in a hurry can cost you several percent.' : s === 'caution' ? 'Fine for small amounts only.' : 'Easy to buy and sell.'
+    case 'penny': return 'Very cheap shares jump around on small orders.'
+    case 'momentum': return s === 'positive' ? 'In the top fifth. In India this has not beaten the market since 2020.' : s === 'caution' ? 'In the bottom fifth. It has been falling for a year.' : 'Middle of the pack.'
+    case 'trend': return s === 'caution' ? 'Falling trend. We could not confirm this predicts anything.' : s === 'positive' ? 'Rising trend. A weak sign by itself.' : 'Mixed trend.'
+    case 'drawdown': return s === 'caution' ? 'A deep fall can mean real trouble. Read the news first.' : ''
+    case 'index': return 'Smaller company. Often harder to sell.'
+    default: return plainWords(c.detail)
+  }
+}
+
+function Signs({ title, items, empty }: { title: string; items: CheckItem[]; empty: string }) {
+  return (
+    <section className="vt-stack" style={{ gap: 8 }}>
+      <h2 className="vt-eyebrow">{title}</h2>
+      <div className="vt-card vt-line-list">
+        {items.length ? items.map(c => (
+          <div key={c.id}>
+            <div>{fact(c)}</div>
+            {meaning(c) && <div className="vt-muted vt-small">{meaning(c)}</div>}
+          </div>
+        )) : <div className="vt-muted">{empty}</div>}
+      </div>
+    </section>
+  )
 }
 
 export default function StockCheckTab() {
@@ -45,7 +83,7 @@ export default function StockCheckTab() {
       const res = await fetch(`/api/stock-check?symbol=${encodeURIComponent(s)}&capital=${capital}&maxLossPct=${maxLossPct}`)
       if (res.status === 401) { window.location.href = '/login'; return }
       const json = await res.json()
-      if (!json.success) throw new Error(json.error || 'Check failed')
+      if (!json.success) throw new Error(json.error || 'Could not check this stock.')
       setResult(json.result)
       setSource(json.source)
       setExchange(json.exchange || 'NSE')
@@ -57,36 +95,36 @@ export default function StockCheckTab() {
     }
   }
 
-  const counts = result
-    ? (['warning', 'caution', 'positive'] as Severity[]).map(s => [s, result.checks.filter(c => c.severity === s).length] as const)
-    : []
+  const good = result ? result.checks.filter(c => c.severity === 'positive') : []
+  const bad = result ? result.checks.filter(c => c.severity === 'warning' || c.severity === 'caution') : []
+  const other = result ? result.checks.filter(c => c.severity === 'info') : []
+  const z = result?.sizing
+  const drop = result?.metrics.maxDrawdown1yPct
 
   return (
     <div className="vt-stack" style={{ gap: 24 }}>
       <section className="vt-stack" style={{ gap: 4 }}>
         <h1 className="vt-h1">Check a stock</h1>
-        <div className="vt-muted">
-          A risk report for any NSE or BSE stock. It gives facts about the price, shows how much evidence backs each one, and works out
-          how big a position fits your risk limit. It is not a tested way to trade and it does not say buy or sell.
-        </div>
+        <div className="vt-soft">Type a stock. See how risky it is before you buy.</div>
+        <div className="vt-muted vt-small">Info only. It never says buy or sell.</div>
       </section>
 
       <form onSubmit={run} className="vt-card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <label className="vt-field" style={{ flex: '1 1 180px' }}>Symbol (NSE or BSE)
+        <label className="vt-field" style={{ flex: '1 1 180px' }}>Stock name
           <input
             style={{ width: '100%' }}
             value={symbol}
             onChange={e => setSymbol(e.target.value.toUpperCase())}
-            placeholder="e.g. RELIANCE or SPICEJET"
+            placeholder="RELIANCE"
             list="stock-check-symbols"
             autoCapitalize="characters"
-            aria-label="NSE symbol"
+            aria-label="Stock name"
           />
           <datalist id="stock-check-symbols">
             {UNIVERSE_SYMBOLS.map(s => <option key={s} value={s} />)}
           </datalist>
         </label>
-        <label className="vt-field" style={{ flex: '1 1 140px' }}>Your capital (₹)
+        <label className="vt-field" style={{ flex: '1 1 140px' }}>Money you have (₹)
           <input
             style={{ width: '100%' }}
             type="number"
@@ -94,14 +132,14 @@ export default function StockCheckTab() {
             step={10000}
             value={capital}
             onChange={e => setCapital(Math.max(10000, Number(e.target.value) || 10000))}
-            aria-label="Capital in rupees"
+            aria-label="Money you have, in rupees"
           />
         </label>
-        <label className="vt-field" style={{ flex: '1 1 160px' }}>Most you will lose on this trade
-          <select style={{ width: '100%' }} value={maxLossPct} onChange={e => setMaxLossPct(Number(e.target.value))} aria-label="Maximum loss per trade">
-            <option value={0.5}>0.5% of capital</option>
-            <option value={1}>1% of capital</option>
-            <option value={2}>2% of capital</option>
+        <label className="vt-field" style={{ flex: '1 1 160px' }}>Most you are willing to lose (%)
+          <select style={{ width: '100%' }} value={maxLossPct} onChange={e => setMaxLossPct(Number(e.target.value))} aria-label="Most you are willing to lose, as a percent of your money">
+            <option value={0.5}>0.5%</option>
+            <option value={1}>1%</option>
+            <option value={2}>2%</option>
           </select>
         </label>
         <button type="submit" className="vt-btn-primary" disabled={loading || !symbol.trim()}>
@@ -111,70 +149,58 @@ export default function StockCheckTab() {
 
       {error && <div className="error">{error}</div>}
 
-      {result && (
+      {result && z && (
         <>
           <section className="vt-card vt-stack">
-            <div className="vt-stack" style={{ gap: 4 }}>
-              <h2 className="vt-h3">{result.symbol} <span className="vt-muted vt-small" style={{ fontWeight: 400 }}>{exchange}</span></h2>
-              <div className="vt-muted vt-small">
-                {result.context.industry ?? (result.context.inNifty500 ? '' : 'Outside the NIFTY 500')}
-                {' · '}<span className="vt-mono">₹{result.lastClose.toLocaleString('en-IN')}</span> on {result.asOf}
-                {' · '}{source === 'broker' ? 'live from Kite' : 'stored prices'}
-              </div>
-              {result.context.inMomentumBook && (
-                <div className="vt-small vt-up">In this month&apos;s top 20 momentum ranking (Monthly Plan).</div>
-              )}
-            </div>
-            <div className="vt-grid-3">
-              {counts.map(([s, n]) => (
-                <Stat key={s} label={`${SEVERITY[s].label}${n === 1 ? '' : 's'}`} value={<span style={{ color: SEVERITY[s].color }}>{n}</span>} />
-              ))}
-            </div>
-          </section>
-
-          <section className="vt-card vt-stack" style={{ gap: 10 }}>
-            <h2 className="vt-sub">The facts</h2>
             <div>
-              {result.checks.map(c => (
-                <div key={c.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--vt-line-soft)' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                    <span className={SEVERITY[c.severity].tag}>{SEVERITY[c.severity].label.toUpperCase()}</span>
-                    <span style={{ fontWeight: 600 }}>{c.title}</span>
-                    <span className="vt-muted" style={{ fontSize: 12, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{EVIDENCE[c.evidence]}</span>
-                  </div>
-                  <div className="vt-soft" style={{ fontSize: 14, marginTop: 4 }}>{c.detail}</div>
-                </div>
-              ))}
+              <h2 className="vt-h3">{result.symbol}</h2>
+              {result.context.inMomentumBook && <div className="vt-muted vt-small">It is on this month&apos;s monthly list.</div>}
             </div>
-            <More summary="What the evidence ratings mean">
-              Strong: volatility and trading volume persist, so they reliably describe risk. Moderate: documented effects that
-              have been weak in India recently. Weak: popular rules our own tests could not confirm.
-            </More>
+            <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+              <Stat label="Price" value={`₹${result.lastClose.toLocaleString('en-IN')}`} note={`on ${result.asOf}`} />
+              <Stat label="How much it swings" value={z.typicalMonthMovePct != null ? `${z.typicalMonthMovePct.toFixed(0)}%` : 'n/a'} note="up or down in a normal month" />
+              <Stat label="Biggest drop this year" value={drop != null ? `${Math.abs(drop).toFixed(0)}%` : 'n/a'} tone={drop != null ? 'vt-down' : undefined} />
+              <Stat label="Most to put in" value={z.maxPositionValue != null ? inr(z.maxPositionValue) : 'n/a'} note={z.maxPositionValue != null ? `to lose at most ${inr(z.maxLossAmount)}` : undefined} />
+            </div>
+            {z.maxPositionValue == null && <div className="vt-soft">Not enough price history to judge. Treat it as high risk.</div>}
           </section>
 
-          <section className="vt-card vt-stack" style={{ gap: 10 }}>
-            <h2 className="vt-sub">How big a position fits your risk limit</h2>
-            {result.sizing.maxPositionValue !== null ? (
-              <>
-                <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
-                  <Stat label="You accept losing" value={inr(result.sizing.maxLossAmount)} note={`${result.sizing.maxLossPct}% of ${inr(result.sizing.capital)}`} />
-                  <Stat label="Stop-loss distance" value={`${result.sizing.suggestedStopPct!.toFixed(1)}% below entry`} note="about 2x this stock's normal 2-week swing" />
-                  <Stat label="Largest position with that stop" value={inr(result.sizing.maxPositionValue)} note={`${result.sizing.maxPositionPctOfCapital!.toFixed(0)}% of your capital`} />
-                  <Stat label="If you will not use a stop" value={inr(result.sizing.noStopPositionValue!)} note={`a normal month moves it about ${result.sizing.typicalMonthMovePct!.toFixed(0)}%`} />
-                </div>
-                <div className="vt-muted vt-small">
-                  If you buy more than this, a normal move against you costs more than you chose to risk.
-                  {result.sizing.suggestedStopPct! >= 15 && ' The stop is wide because this stock swings a lot. That is why the position is small.'}
-                </div>
-              </>
-            ) : (
-              <div className="vt-muted vt-small">Not enough history to estimate volatility, so no size can be suggested. Treat it as high risk.</div>
-            )}
-          </section>
-
-          <div className="vt-muted vt-small">
-            Not a buy or sell recommendation. Check the company&apos;s news and results yourself. This report only covers how the price behaves.
+          <div className="vt-grid-2" style={{ alignItems: 'start' }}>
+            <Signs title="Good signs" items={good} empty="None found." />
+            <Signs title="Warning signs" items={bad} empty="None found." />
           </div>
+
+          <More summary="More">
+            <div className="vt-stack" style={{ gap: 12 }}>
+              {z.maxPositionValue != null && (
+                <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+                  <Stat label="You could lose" value={inr(z.maxLossAmount)} note={`${z.maxLossPct}% of ${inr(z.capital)}`} />
+                  <Stat label="This assumes you sell at" value={`${z.suggestedStopPct!.toFixed(1)}% down`} note={`about ${inr(result.lastClose * (1 - z.suggestedStopPct! / 100))}`} />
+                  <Stat label="If you never sell early" value={inr(z.noStopPositionValue!)} note="most to put in" />
+                </div>
+              )}
+              {z.maxPositionValue != null && (
+                <div>
+                  Put in more and a normal fall costs more than you chose.
+                  {z.suggestedStopPct! >= 15 && ' This stock swings a lot, so the amount is small.'}
+                </div>
+              )}
+              {other.length > 0 && (
+                <div className="vt-stack" style={{ gap: 4 }}>
+                  <b>Other facts</b>
+                  {other.map(c => <div key={c.id}>{fact(c)}{meaning(c) ? `. ${meaning(c)}` : ''}</div>)}
+                </div>
+              )}
+              <div className="vt-stack" style={{ gap: 4 }}>
+                <b>How sure we are</b>
+                {result.checks.map(c => <div key={c.id}>{SURE[c.evidence]}: {fact(c)}</div>)}
+              </div>
+              <div>
+                {[result.context.industry, exchange, source === 'broker' ? 'Price from Kite' : 'Saved prices'].filter(Boolean).join(' · ')}.
+                This only looks at the price. Read the company&apos;s news yourself.
+              </div>
+            </div>
+          </More>
         </>
       )}
     </div>

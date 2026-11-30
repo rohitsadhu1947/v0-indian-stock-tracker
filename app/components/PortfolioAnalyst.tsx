@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useCallback } from 'react'
+import { plainWords } from '@/lib/today/plain'
 import { More, Stat, Table, rupees, signedPct, toneOf } from './vt'
 
 interface StockAnalysis {
@@ -186,6 +187,9 @@ export default function PortfolioAnalyst() {
   const [pasteText, setPasteText] = useState('')
   const [parsedFromPaste, setParsedFromPaste] = useState<ManualPosition[]>([])
   const [parseError, setParseError] = useState<string | null>(null)
+  // Which part of the report is on screen, and whether the typing form shows its extra fields
+  const [view, setView] = useState<'stocks' | 'sectors' | 'market'>('stocks')
+  const [moreFields, setMoreFields] = useState(false)
 
   const analyzeFromDB = useCallback(async () => {
     setLoading(true)
@@ -196,10 +200,10 @@ export default function PortfolioAnalyst() {
       if (data.success) {
         setReport(data.report)
       } else {
-        setError(data.error || 'Analysis failed')
+        setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
-      setError('Network error. Check that the server is running.')
+      setError('Could not reach the app. Try again.')
     } finally {
       setLoading(false)
     }
@@ -208,7 +212,7 @@ export default function PortfolioAnalyst() {
   const analyzeManual = useCallback(async () => {
     const valid = manualPositions.filter(p => p.symbol && p.entryPrice && p.quantity)
     if (valid.length === 0) {
-      setError('Add at least one holding with a symbol, a buy price and a quantity.')
+      setError('Add one holding first: stock, shares and the price you paid.')
       return
     }
     setLoading(true)
@@ -234,10 +238,10 @@ export default function PortfolioAnalyst() {
       if (data.success) {
         setReport(data.report)
       } else {
-        setError(data.error || 'Analysis failed')
+        setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
-      setError('Network error. Check that the server is running.')
+      setError('Could not reach the app. Try again.')
     } finally {
       setLoading(false)
     }
@@ -339,14 +343,14 @@ export default function PortfolioAnalyst() {
     }
 
     if (positions.length === 0) {
-      setParseError('Could not read any holdings. Put one on each line as: SYMBOL, QTY, AVG PRICE.')
+      setParseError('Could not read that. Put one holding on each line: name, shares, price.')
     }
     setParsedFromPaste(positions)
   }, [])
 
   const analyzePasted = useCallback(async () => {
     if (parsedFromPaste.length === 0) {
-      setError('No holdings read yet. Paste your holdings first.')
+      setError('Paste your holdings first.')
       return
     }
     setLoading(true)
@@ -372,10 +376,10 @@ export default function PortfolioAnalyst() {
       if (data.success) {
         setReport(data.report)
       } else {
-        setError(data.error || 'Analysis failed')
+        setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
-      setError('Network error. Check that the server is running.')
+      setError('Could not reach the app. Try again.')
     } finally {
       setLoading(false)
     }
@@ -394,33 +398,29 @@ export default function PortfolioAnalyst() {
 
   const run = mode === 'db' ? analyzeFromDB : mode === 'paste' ? analyzePasted : analyzeManual
   const detail = report?.positions.find(p => p.symbol === expandedStock) ?? null
+  const news = detail?.intelligence
+  const insider = detail?.insiderAnalysis?.available ? detail.insiderAnalysis : null
+  const delivery = detail?.deliveryAnalysis?.available ? detail.deliveryAnalysis : null
+  const options = detail?.derivativesAnalysis?.available ? detail.derivativesAnalysis : null
 
   return (
     <div className="vt-stack" style={{ gap: 24 }}>
       <section className="vt-stack" style={{ gap: 4 }}>
-        <h1 className="vt-h1">Zerodha holdings</h1>
-        <div className="vt-muted">A report on the shares you hold. It only reads your holdings and places no orders.</div>
+        <h1 className="vt-h1">Holdings report</h1>
+        <div className="vt-soft">A check-up on the shares you hold.</div>
+        <div className="vt-muted vt-small">Info only. It reads your list and places no orders.</div>
       </section>
 
-      <div className="vt-note">
-        This page is information only. Its scores and labels have not been tested as trading rules, so do not buy or sell on them.
-      </div>
-
-      <section className="vt-stack" aria-labelledby="holdings-source">
-        <h2 id="holdings-source" className="vt-eyebrow">Which holdings to report on</h2>
+      <section className="vt-stack" aria-label="Your holdings">
         <div className="vt-chips" role="group" aria-label="Choose where the holdings come from">
           {MODES.map(m => (
             <button key={m.id} className="vt-chip" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</button>
           ))}
         </div>
 
-        {mode === 'db' && (
-          <div className="vt-muted vt-small">Uses the open positions saved in this app.</div>
-        )}
-
         {mode === 'paste' && (
           <div className="vt-card vt-stack">
-            <div className="vt-soft">Copy your holdings from Kite or any broker and paste them here. One holding on each line.</div>
+            <div className="vt-soft">One holding on each line: name, shares, price you paid.</div>
             <textarea
               aria-label="Holdings to paste"
               value={pasteText}
@@ -428,26 +428,22 @@ export default function PortfolioAnalyst() {
                 setPasteText(e.target.value)
                 parsePortfolioText(e.target.value)
               }}
-              placeholder={`Symbol  Qty  Avg Price  [Buy Date]\nITC     500  349        2025-01-15\nRELIANCE  10  1250.50\nHDFCBANK  50  1620`}
+              placeholder={`ITC, 500, 349\nRELIANCE, 10, 1250.50\nHDFCBANK, 50, 1620`}
               style={{ width: '100%', minHeight: 140, fontFamily: 'var(--vt-mono)', fontSize: 13, resize: 'vertical' }}
             />
-            <More summary="Formats that work">
-              Put the symbol, the quantity and the average buy price on one line. Separate them with tabs, commas or two or more spaces.
-              A buy date is optional. A fourth and fifth number are read as the stop and the target. A line with the word SELL or SHORT is
-              read as a short position. Examples:
-              <div className="vt-mono" style={{ marginTop: 6 }}>ITC&nbsp;&nbsp;500&nbsp;&nbsp;349&nbsp;&nbsp;2025-01-15</div>
-              <div className="vt-mono">RELIANCE, 10, 1250.50</div>
-              <div className="vt-mono">HDFCBANK, 50, 1620, 1550, 1750</div>
+            <More summary="More">
+              Use commas, tabs or two spaces between the parts. You can add a buy date like 2025-01-15.
+              Write SHORT on a line for a stock you sold short.
             </More>
             {parseError && <div className="error">{parseError}</div>}
             {parsedFromPaste.length > 0 && (
               <div className="vt-stack" style={{ gap: 8 }}>
-                <h3 className="vt-sub">Read {parsedFromPaste.length} holding{parsedFromPaste.length > 1 ? 's' : ''}</h3>
+                <h3 className="vt-sub">We read {parsedFromPaste.length} holding{parsedFromPaste.length > 1 ? 's' : ''}</h3>
                 <Table
-                  head={['Stock', 'Qty', 'Avg price', 'Side', 'Bought']} numeric={[1, 2]} keys={parsedFromPaste.map((p, i) => `${p.symbol}-${i}`)}
+                  head={['Stock', 'Shares', 'Bought at', 'Bought on']} numeric={[1, 2]} keys={parsedFromPaste.map((p, i) => `${p.symbol}-${i}`)}
                   rows={parsedFromPaste.map(p => [
-                    <b key="s">{p.symbol}</b>, p.quantity, rupees(parseFloat(p.entryPrice)),
-                    p.positionType === 'SELL' ? 'Short' : 'Long', <span key="d" className="vt-muted">{p.entryTime}</span>,
+                    <span key="s"><b>{p.symbol}</b>{p.positionType === 'SELL' ? ' (sold short)' : ''}</span>, p.quantity, rupees(parseFloat(p.entryPrice)),
+                    <span key="d" className="vt-muted">{p.entryTime}</span>,
                   ])}
                 />
               </div>
@@ -457,39 +453,45 @@ export default function PortfolioAnalyst() {
 
         {mode === 'manual' && (
           <div className="vt-card vt-stack">
-            <div className="vt-soft">Type your holdings below. Use NSE symbols such as RELIANCE, TCS or HDFCBANK.</div>
             {manualPositions.map((pos, idx) => (
               <div key={idx} className={idx > 0 ? 'vt-divider' : undefined} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
-                <label className="vt-field">Symbol
+                <label className="vt-field">Stock
                   <input type="text" value={pos.symbol} onChange={e => updatePosition(idx, 'symbol', e.target.value)} placeholder="RELIANCE" />
                 </label>
-                <label className="vt-field">Buy price (₹)
-                  <input type="number" value={pos.entryPrice} onChange={e => updatePosition(idx, 'entryPrice', e.target.value)} placeholder="1200" />
-                </label>
-                <label className="vt-field">Quantity
+                <label className="vt-field">Shares
                   <input type="number" value={pos.quantity} onChange={e => updatePosition(idx, 'quantity', e.target.value)} placeholder="10" />
                 </label>
-                <label className="vt-field">Side
-                  <select value={pos.positionType} onChange={e => updatePosition(idx, 'positionType', e.target.value)}>
-                    <option value="BUY">Long</option>
-                    <option value="SELL">Short</option>
-                  </select>
+                <label className="vt-field">Bought at (₹)
+                  <input type="number" value={pos.entryPrice} onChange={e => updatePosition(idx, 'entryPrice', e.target.value)} placeholder="1200" />
                 </label>
-                <label className="vt-field">Stop (₹)
-                  <input type="number" value={pos.stopLoss} onChange={e => updatePosition(idx, 'stopLoss', e.target.value)} placeholder="optional" />
-                </label>
-                <label className="vt-field">Target (₹)
-                  <input type="number" value={pos.target} onChange={e => updatePosition(idx, 'target', e.target.value)} placeholder="optional" />
-                </label>
-                <label className="vt-field">Buy date
-                  <input type="date" value={pos.entryTime} onChange={e => updatePosition(idx, 'entryTime', e.target.value)} />
-                </label>
+                {moreFields && (
+                  <>
+                    <label className="vt-field">Bought on
+                      <input type="date" value={pos.entryTime} onChange={e => updatePosition(idx, 'entryTime', e.target.value)} />
+                    </label>
+                    <label className="vt-field">Type
+                      <select value={pos.positionType} onChange={e => updatePosition(idx, 'positionType', e.target.value)}>
+                        <option value="BUY">Bought</option>
+                        <option value="SELL">Sold short</option>
+                      </select>
+                    </label>
+                    <label className="vt-field">Sell if it falls to (₹)
+                      <input type="number" value={pos.stopLoss} onChange={e => updatePosition(idx, 'stopLoss', e.target.value)} placeholder="optional" />
+                    </label>
+                    <label className="vt-field">Price you hope for (₹)
+                      <input type="number" value={pos.target} onChange={e => updatePosition(idx, 'target', e.target.value)} placeholder="optional" />
+                    </label>
+                  </>
+                )}
                 {manualPositions.length > 1 && (
                   <button className="vt-btn" onClick={() => removePosition(idx)} aria-label={`Remove holding ${idx + 1}`}>Remove</button>
                 )}
               </div>
             ))}
-            <div><button className="vt-btn" onClick={addPosition}>Add another holding</button></div>
+            <div className="vt-chips">
+              <button className="vt-btn" onClick={addPosition}>Add another</button>
+              <button className="vt-chip" aria-pressed={moreFields} onClick={() => setMoreFields(v => !v)}>More fields</button>
+            </div>
           </div>
         )}
 
@@ -498,209 +500,141 @@ export default function PortfolioAnalyst() {
         </div>
       </section>
 
-      {loading && <div className="loading">Building the report. This takes 15 to 30 seconds.</div>}
+      {loading && <div className="loading">Making the report. This takes about 30 seconds.</div>}
       {error && <div className="error">{error}</div>}
 
       {report && (
         <>
-          <section className="vt-stack" aria-labelledby="holdings-totals">
-            <h2 id="holdings-totals" className="vt-eyebrow">Totals</h2>
+          <section className="vt-stack">
             <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-              <Stat label="Value now" value={rupees(report.totalCurrentValue)} />
-              <Stat label="Invested" value={rupees(report.totalInvested)} />
-              <Stat label="Profit or loss" value={signedRupees(report.totalPnl)} tone={toneOf(report.totalPnl)} note={signedPct(report.totalPnlPercent, 2)} />
-              <Stat label="Holdings" value={report.totalPositions} />
+              <Stat label="Worth now" value={rupees(report.totalCurrentValue, 0)} />
+              <Stat label="Put in" value={rupees(report.totalInvested, 0)} />
+              <Stat label="Profit or loss" value={signedRupees(report.totalPnl)} tone={toneOf(report.totalPnl)} note={signedPct(report.totalPnlPercent)} />
+              <Stat label="Stocks" value={report.totalPositions} />
             </div>
-            <h3 className="vt-sub">The market today</h3>
-            <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-              <Stat label="VIX (expected market swings)" value={report.marketContext.vix.toFixed(1)}
-                tone={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? 'vt-down' : undefined} />
-              <Stat label="Foreign funds (FII)" value={report.marketContext.fiiStance}
-                tone={report.marketContext.fiiStance === 'BUYING' ? 'vt-up' : report.marketContext.fiiStance === 'SELLING' ? 'vt-down' : undefined} />
-              <Stat label="World events risk" value={report.marketContext.geoRisk}
-                tone={report.marketContext.geoRisk === 'EXTREME' || report.marketContext.geoRisk === 'HIGH' ? 'vt-down' : 'vt-up'} />
-            </div>
-            <div className="vt-muted vt-small">
-              These are facts about your holdings: prices, news, option positions, insider trades and delivery volumes. There is no hold
-              or sell advice here. The verdicts this page used to give were never tested.
-            </div>
+            <div className="vt-muted vt-small">These are facts, not advice. Do not buy or sell on them.</div>
           </section>
 
-          {Object.keys(report.sectorExposure).length > 0 && (
-            <section className="vt-stack" aria-labelledby="holdings-sectors">
-              <h2 id="holdings-sectors" className="vt-eyebrow">Sectors</h2>
-              <div className="vt-muted vt-small">Spread across sectors: {report.concentrationRisk}</div>
-              <Table
-                head={['Sector', 'Share of holdings', 'Stocks']} numeric={[1, 2]} keys={Object.keys(report.sectorExposure)}
-                rows={Object.entries(report.sectorExposure).map(([sector, data]) => [sector, `${data.weight.toFixed(1)}%`, data.count])}
-              />
+          <div className="vt-chips" role="group" aria-label="Choose what to see">
+            <button className="vt-chip" aria-pressed={view === 'stocks'} onClick={() => setView('stocks')}>Stocks</button>
+            {Object.keys(report.sectorExposure).length > 0 && (
+              <button className="vt-chip" aria-pressed={view === 'sectors'} onClick={() => setView('sectors')}>Sectors</button>
+            )}
+            <button className="vt-chip" aria-pressed={view === 'market'} onClick={() => setView('market')}>Market</button>
+          </div>
+
+          {view === 'market' && (
+            <section className="vt-grid-3">
+              <Stat label="Fear level" value={FEAR[report.marketContext.vixRisk] ?? nice(report.marketContext.vixRisk)}
+                tone={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? 'vt-down' : undefined}
+                note={`VIX ${report.marketContext.vix.toFixed(1)}. Higher means more fear.`} />
+              <Stat label="Big foreign funds (FII)" value={nice(report.marketContext.fiiStance)}
+                tone={report.marketContext.fiiStance === 'BUYING' ? 'vt-up' : report.marketContext.fiiStance === 'SELLING' ? 'vt-down' : undefined}
+                note="What they do with Indian shares." />
+              <Stat label="World events" value={`${nice(report.marketContext.geoRisk)} risk`}
+                tone={report.marketContext.geoRisk === 'EXTREME' || report.marketContext.geoRisk === 'HIGH' ? 'vt-down' : undefined}
+                note="Wars, trade fights and the like." />
             </section>
           )}
 
-          <section className="vt-stack" aria-labelledby="holdings-list">
-            <h2 id="holdings-list" className="vt-eyebrow">Holdings ({report.positions.length})</h2>
-            <Table
-              head={['Stock', 'Sector', 'Days held', 'Qty', 'Avg price', 'Price now', 'Profit or loss', 'Change', '']} numeric={[2, 3, 4, 5, 6, 7]}
-              keys={report.positions.map((s, i) => `${s.symbol}-${i}`)}
-              rows={report.positions.map(stock => [
-                <b key="s">{stock.symbol}</b>,
-                <span key="sec" className="vt-muted">{stock.sector}</span>,
-                stock.holdingDays,
-                stock.quantity.toLocaleString('en-IN'),
-                rupees(stock.entryPrice),
-                <span key="p">{rupees(stock.currentPrice)}{stock.hasLivePrice === false && <> <span className="vt-tag vt-tag-paper">old price</span></>}</span>,
-                <span key="pl" className={toneOf(stock.unrealizedPnl)}>{signedRupees(stock.unrealizedPnl)}</span>,
-                <span key="m" className={toneOf(stock.unrealizedPnlPercent)}>{signedPct(stock.unrealizedPnlPercent, 2)}</span>,
-                <button key="b" className="vt-link-btn vt-small" aria-expanded={expandedStock === stock.symbol}
-                  onClick={() => setExpandedStock(expandedStock === stock.symbol ? null : stock.symbol)}>
-                  {expandedStock === stock.symbol ? 'Hide details' : 'Details'}
-                </button>,
-              ])}
-            />
-            {!detail && <div className="vt-muted vt-small">Pick Details on a row to see the news, options, insider trades and delivery volumes for that stock.</div>}
-          </section>
+          {view === 'sectors' && (
+            <section className="vt-stack">
+              <Table
+                head={['Sector', 'Share of money', 'Stocks']} numeric={[1, 2]} keys={Object.keys(report.sectorExposure)}
+                rows={Object.entries(report.sectorExposure).map(([sector, data]) => [sector, `${data.weight.toFixed(0)}%`, data.count])}
+              />
+              <div className="vt-muted vt-small">Risk from too much in one sector: {nice(report.concentrationRisk).toLowerCase()}.</div>
+            </section>
+          )}
 
-          {detail && (
+          {view === 'stocks' && (
+            <section className="vt-stack">
+              <Table
+                head={['Stock', 'Shares', 'Bought at', 'Now', 'Profit or loss', 'Watch out']} numeric={[1, 2, 3, 4]}
+                keys={report.positions.map((s, i) => `${s.symbol}-${i}`)}
+                rows={report.positions.map(stock => [
+                  <button key="s" className="vt-link-btn" style={{ fontWeight: 600 }} aria-expanded={expandedStock === stock.symbol}
+                    onClick={() => setExpandedStock(expandedStock === stock.symbol ? null : stock.symbol)}>
+                    {stock.symbol}
+                  </button>,
+                  stock.quantity.toLocaleString('en-IN'),
+                  rupees(stock.entryPrice),
+                  rupees(stock.currentPrice),
+                  <span key="pl" className={toneOf(stock.unrealizedPnl)}>{signedRupees(stock.unrealizedPnl)} ({signedPct(stock.unrealizedPnlPercent)})</span>,
+                  <span key="w" className="vt-soft">{watchOut(stock)}</span>,
+                ])}
+              />
+              {!detail && <div className="vt-muted vt-small">Tap a stock name for details.</div>}
+            </section>
+          )}
+
+          {view === 'stocks' && detail && (
             <section className="vt-card vt-stack" style={{ gap: 18 }} aria-label={`Details for ${detail.symbol}`}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                 <h2 className="vt-h3">{detail.symbol}</h2>
-                <span className="vt-muted vt-small">{detail.sector}, held {detail.holdingDays} days</span>
+                <span className="vt-muted vt-small">{detail.sector} · held {detail.holdingDays} days</span>
                 <button className="vt-link-btn vt-small" style={{ marginLeft: 'auto' }} onClick={() => setExpandedStock(null)}>Close</button>
               </div>
 
-              {detail.intelligence && detail.intelligence.newsHeadlines.length > 0 && (
-                <div className="vt-stack" style={{ gap: 8 }}>
+              {news && news.newsHeadlines.length > 0 && (
+                <div className="vt-stack" style={{ gap: 6 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                    <h3 className="vt-sub">Recent news</h3>
-                    {detail.intelligence.newsSentiment !== null && (
-                      <span className={tagFor(detail.intelligence.newsSentiment > 20 ? 1 : detail.intelligence.newsSentiment < -20 ? -1 : 0)}>
-                        Tone of the news: {detail.intelligence.newsSentiment > 20 ? 'positive' : detail.intelligence.newsSentiment < -20 ? 'negative' : 'neutral'} ({signed(detail.intelligence.newsSentiment)})
+                    <h3 className="vt-eyebrow">News</h3>
+                    {news.newsSentiment !== null && (
+                      <span className={tagFor(news.newsSentiment > 20 ? 1 : news.newsSentiment < -20 ? -1 : 0)}>
+                        {news.newsSentiment > 20 ? 'MOSTLY GOOD' : news.newsSentiment < -20 ? 'MOSTLY BAD' : 'MIXED'}
                       </span>
                     )}
                   </div>
-                  <ul className="vt-soft vt-small" style={{ listStylePosition: 'outside', paddingLeft: 18 }}>
-                    {detail.intelligence.newsHeadlines.slice(0, 5).map((h, i) => <li key={i}>{h}</li>)}
-                  </ul>
-                  {detail.intelligence.newsSentimentFactors.length > 0 && (
-                    <div className="vt-muted vt-small">Main points: {detail.intelligence.newsSentimentFactors.join(' | ')}</div>
-                  )}
-                  {detail.intelligence.newsRisks.length > 0 && (
-                    <div className="vt-small"><span className="vt-down">Risks:</span> <span className="vt-soft">{detail.intelligence.newsRisks.join(' | ')}</span></div>
-                  )}
-                  {detail.intelligence.newsOpportunities.length > 0 && (
-                    <div className="vt-small"><span className="vt-up">Opportunities:</span> <span className="vt-soft">{detail.intelligence.newsOpportunities.join(' | ')}</span></div>
+                  <Lines items={news.newsHeadlines.slice(0, 3)} />
+                  {news.newsRisks.length > 0 && <Lines items={news.newsRisks.slice(0, 2).map(r => `Risk: ${r}`)} />}
+                  {(news.newsHeadlines.length > 3 || news.newsOpportunities.length > 0) && (
+                    <More summary="More">
+                      <Lines items={[...news.newsHeadlines.slice(3, 6), ...news.newsOpportunities.slice(0, 2).map(o => `Could help: ${o}`)]} />
+                    </More>
                   )}
                 </div>
               )}
 
-              {detail.derivativesAnalysis?.available && (
-                <div className="vt-stack vt-divider" style={{ gap: 8 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                    <h3 className="vt-sub">Options (F&amp;O)</h3>
-                    <span className={tagFor(detail.derivativesAnalysis.sentimentScore > 10 ? 1 : detail.derivativesAnalysis.sentimentScore < -10 ? -1 : 0)}>
-                      {detail.derivativesAnalysis.sentiment.replace('_', ' ')} ({signed(detail.derivativesAnalysis.sentimentScore)})
-                    </span>
-                  </div>
-                  <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
-                    <Stat label="Put-call ratio (open positions)" value={detail.derivativesAnalysis.putCallRatio.toFixed(2)}
-                      tone={detail.derivativesAnalysis.putCallRatio > 1.2 ? 'vt-up' : detail.derivativesAnalysis.putCallRatio < 0.7 ? 'vt-down' : undefined} />
-                    <Stat label="Put-call ratio (volume)" value={detail.derivativesAnalysis.volumePCR.toFixed(2)} />
-                    {detail.derivativesAnalysis.maxPainStrike && <Stat label="Max pain price" value={rupees(detail.derivativesAnalysis.maxPainStrike)} />}
-                    {detail.derivativesAnalysis.highestPutOIStrike && <Stat label="Most puts at" value={rupees(detail.derivativesAnalysis.highestPutOIStrike)} tone="vt-up" />}
-                    {detail.derivativesAnalysis.highestCallOIStrike && <Stat label="Most calls at" value={rupees(detail.derivativesAnalysis.highestCallOIStrike)} tone="vt-down" />}
-                  </div>
-                  <div className="vt-muted vt-small">
-                    Expiry {detail.derivativesAnalysis.expiry}. Open calls: <span className="vt-mono">{detail.derivativesAnalysis.totalCallOI.toLocaleString('en-IN')}</span>.
-                    Open puts: <span className="vt-mono">{detail.derivativesAnalysis.totalPutOI.toLocaleString('en-IN')}</span>.
-                  </div>
-                  <More summary="What these option numbers mean">
-                    A put is a bet that the price falls. A call is a bet that it rises. The put-call ratio is open puts divided by open
-                    calls. The price with the most open puts is often read as a floor, and the price with the most open calls as a ceiling.
-                    Max pain is the price at which option buyers as a group would lose the most at expiry. None of these readings has
-                    been tested here.
-                  </More>
-                </div>
-              )}
-
-              {detail.insiderAnalysis?.available && (
-                <div className="vt-stack vt-divider" style={{ gap: 8 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                    <h3 className="vt-sub">Insider and promoter trades</h3>
-                    <span className={tagFor(detail.insiderAnalysis.score > 10 ? 1 : detail.insiderAnalysis.score < -10 ? -1 : 0)}>
-                      {detail.insiderAnalysis.sentiment} ({signed(detail.insiderAnalysis.score)})
-                    </span>
-                  </div>
-                  <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
-                    <Stat label="Net buying (₹ crore)" value={`₹${detail.insiderAnalysis.netBuyValue.toFixed(1)}`} tone={toneOf(detail.insiderAnalysis.netBuyValue)} />
-                    <Stat label="Buyers" value={detail.insiderAnalysis.uniqueBuyers} tone="vt-up" />
-                    <Stat label="Sellers" value={detail.insiderAnalysis.uniqueSellers} tone="vt-down" />
-                    <Stat label="Promoters" value={detail.insiderAnalysis.promoterActivity}
-                      tone={detail.insiderAnalysis.promoterActivity === 'BUYING' ? 'vt-up' : detail.insiderAnalysis.promoterActivity === 'SELLING' ? 'vt-down' : undefined} />
-                  </div>
-                  {detail.insiderAnalysis.signals.length > 0 && (
-                    <ul className="vt-soft vt-small" style={{ listStylePosition: 'outside', paddingLeft: 18 }}>
-                      {detail.insiderAnalysis.signals.map((s, i) => <li key={i}>{s}</li>)}
-                    </ul>
+              {(insider || delivery || options) && (
+                <div className="vt-stack vt-divider" style={{ gap: 6 }}>
+                  <h3 className="vt-eyebrow">Big investors</h3>
+                  <Lines items={[
+                    insider ? `Company owners (promoters): ${nice(insider.promoterActivity).toLowerCase()}` : '',
+                    insider ? `Company insiders: ${insider.uniqueBuyers} bought, ${insider.uniqueSellers} sold` : '',
+                    ...(insider ? insider.recentTrades.slice(0, 2).map(t => `${nice(t.category)} ${nice(t.tradeType).toLowerCase()}, ₹${(t.value / 1e7).toFixed(1)} crore, ${t.date.split('T')[0]}`) : []),
+                    delivery ? `Shares bought to keep: ${delivery.currentDeliveryPct}% today, ${delivery.avgDeliveryPct20d}% on a usual day` : '',
+                    options ? `Options traders lean: ${nice(options.sentiment).toLowerCase()}` : '',
+                  ].filter(Boolean)} />
+                  {options && (
+                    <More summary="Options numbers">
+                      <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+                        <Stat label="Puts for each call" value={options.putCallRatio.toFixed(2)} note="Above 1: more bets on a fall." />
+                        {options.highestPutOIStrike && <Stat label="Most puts at" value={rupees(options.highestPutOIStrike)} note="Often acts as a floor." />}
+                        {options.highestCallOIStrike && <Stat label="Most calls at" value={rupees(options.highestCallOIStrike)} note="Often acts as a ceiling." />}
+                        {options.maxPainStrike && <Stat label="Max pain price" value={rupees(options.maxPainStrike)} note="Where option buyers lose most." />}
+                      </div>
+                      <div style={{ marginTop: 8 }}>A put is a bet on a fall. A call is a bet on a rise. We never checked if these predict anything.</div>
+                    </More>
                   )}
-                  {detail.insiderAnalysis.recentTrades.length > 0 && (
-                    <div className="vt-muted vt-small">
-                      Latest: {detail.insiderAnalysis.recentTrades.slice(0, 3).map(t =>
-                        `${t.category} ${t.tradeType} ₹${(t.value / 1e7).toFixed(1)}Cr (${t.date.split('T')[0]})`
-                      ).join(' | ')}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {detail.deliveryAnalysis?.available && (
-                <div className="vt-stack vt-divider" style={{ gap: 8 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                    <h3 className="vt-sub">Delivery volume</h3>
-                    <span className={tagFor(
-                      detail.deliveryAnalysis.pattern === 'ACCUMULATION' || detail.deliveryAnalysis.pattern === 'GENUINE' ? 1 :
-                      detail.deliveryAnalysis.pattern === 'DISTRIBUTION' || detail.deliveryAnalysis.pattern === 'SPECULATIVE' ? -1 : 0
-                    )}>
-                      {detail.deliveryAnalysis.pattern} ({signed(detail.deliveryAnalysis.score)})
-                    </span>
-                  </div>
-                  <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
-                    <Stat label="Today" value={`${detail.deliveryAnalysis.currentDeliveryPct}%`}
-                      tone={detail.deliveryAnalysis.currentDeliveryPct > 65 ? 'vt-up' : detail.deliveryAnalysis.currentDeliveryPct < 35 ? 'vt-down' : undefined} />
-                    <Stat label="5-day average" value={`${detail.deliveryAnalysis.avgDeliveryPct5d}%`} />
-                    <Stat label="20-day average" value={`${detail.deliveryAnalysis.avgDeliveryPct20d}%`} />
-                    <Stat label="Trend" value={detail.deliveryAnalysis.deliveryTrend}
-                      tone={detail.deliveryAnalysis.deliveryTrend === 'RISING' ? 'vt-up' : detail.deliveryAnalysis.deliveryTrend === 'FALLING' ? 'vt-down' : undefined} />
-                  </div>
-                  {detail.deliveryAnalysis.signals.length > 0 && (
-                    <ul className="vt-soft vt-small" style={{ listStylePosition: 'outside', paddingLeft: 18 }}>
-                      {detail.deliveryAnalysis.signals.map((s, i) => <li key={i}>{s}</li>)}
-                    </ul>
-                  )}
-                  <More summary="What delivery volume means">
-                    Delivery volume is the share of the day&apos;s trading where shares were kept and not sold back the same day. A high
-                    share means more buyers took the stock home. A low share means most of the trading was within the day.
-                  </More>
                 </div>
               )}
 
               {detail.catalysts.length > 0 && (
-                <div className="vt-stack vt-divider" style={{ gap: 8 }}>
-                  <h3 className="vt-sub">Events coming up</h3>
-                  <div className="vt-chips">
-                    {detail.catalysts.map((c, i) => <span key={i} className="vt-tag vt-tag-off" style={{ whiteSpace: 'normal' }}>{c}</span>)}
-                  </div>
+                <div className="vt-stack vt-divider" style={{ gap: 6 }}>
+                  <h3 className="vt-eyebrow">Coming up</h3>
+                  <Lines items={detail.catalysts.slice(0, 5)} />
                 </div>
               )}
 
-              {!(detail.intelligence && detail.intelligence.newsHeadlines.length > 0) && !detail.derivativesAnalysis?.available &&
-                !detail.insiderAnalysis?.available && !detail.deliveryAnalysis?.available && detail.catalysts.length === 0 && (
-                <div className="vt-muted vt-small">Nothing more to show for this stock.</div>
+              {!(news && news.newsHeadlines.length > 0) && !insider && !delivery && !options && detail.catalysts.length === 0 && (
+                <div className="vt-muted">Nothing more on this stock.</div>
               )}
             </section>
           )}
 
           <div className="vt-muted vt-small">
-            Report made: {new Date(report.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+            Made {new Date(report.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
           </div>
         </>
       )}
@@ -714,6 +648,36 @@ const MODES = [
   { id: 'manual', label: 'Type them in' },
 ] as const
 
-const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`
-const signedRupees = (n: number) => `${n >= 0 ? '+' : '−'}${rupees(Math.abs(n))}`
+const FEAR: Record<string, string> = { LOW: 'Calm', MODERATE: 'Normal', MEDIUM: 'Normal', NORMAL: 'Normal', ELEVATED: 'Raised', HIGH: 'High', EXTREME: 'Very high' }
+
+/** A label from the server, such as NET_SELLER, as ordinary words. */
+const nice = (s: string | null | undefined) => {
+  const t = (s ?? '').replace(/_/g, ' ').trim().toLowerCase()
+  return t ? t[0].toUpperCase() + t.slice(1) : 'Not known'
+}
+
+/** Text from the server in the app's plain words, as one short line. */
+const plainLine = (s: string) => {
+  const t = plainWords(s)
+    .replace(/\bFIIs?\b/g, 'big foreign funds')
+    .replace(/\bDIIs?\b/g, 'big Indian funds')
+    .replace(new RegExp('\\s*[' + String.fromCharCode(8211, 8212) + ']\\s*', 'g'), ', ')
+    .trim()
+  return t.length > 110 ? `${t.slice(0, 107).trimEnd()}…` : t
+}
+
+function Lines({ items }: { items: string[] }) {
+  return <div className="vt-stack vt-soft" style={{ gap: 4, fontSize: 14 }}>{items.map((t, i) => <div key={i}>{plainLine(t)}</div>)}</div>
+}
+
+/** The one thing worth a second look on a holding, in a few words. Blank when there is none. */
+function watchOut(s: StockAnalysis): string {
+  if (s.hasLivePrice === false) return 'Old price'
+  if (s.unrealizedPnlPercent <= -15) return 'Down a lot'
+  if (s.insiderAnalysis?.available && s.insiderAnalysis.promoterActivity === 'SELLING') return 'Owners are selling'
+  if (s.intelligence?.newsSentiment != null && s.intelligence.newsSentiment < -20) return 'Bad news lately'
+  return ''
+}
+
+const signedRupees = (n: number) => `${n >= 0 ? '+' : '−'}${rupees(Math.abs(n), 0)}`
 const tagFor = (tone: number) => `vt-tag ${tone > 0 ? 'vt-tag-buy' : tone < 0 ? 'vt-tag-sell' : 'vt-tag-off'}`

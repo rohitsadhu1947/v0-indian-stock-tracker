@@ -157,3 +157,21 @@ describe('stepHeadline and moneySummary', () => {
     expect(moneySummary([]).overallPct).toBeNull()
   })
 })
+
+import { monthlyWhat, plainCaution, plainText } from '../today/plain'
+
+describe('plain words for the buy and sell list', () => {
+  it('renames what the pages no longer say', () => {
+    expect(plainText('Fell to rank 72 in the Monthly Plan after 20 sessions')).toBe('Fell to number 72 on the list in the monthly list after 20 trading days')
+    expect(plainText('Not due: the paper book had its rebalance')).toBe('Not due: the practice account had its monthly update')
+  })
+  it('keeps the split and bonus warning short', () => {
+    expect(plainCaution({ kind: 'split', exDate: '2026-12-03', phase: 'before', until: '2026-12-31' })).toBe('Share split on 3 Dec. Shares often lag for about a month after one.')
+    expect(plainCaution({ kind: 'bonus', exDate: '2026-11-20', phase: 'after', until: '2026-12-18' })).toBe('Bonus shares on 20 Nov. Shares often lag after one, until about 18 Dec.')
+  })
+  it('words the monthly update', () => {
+    expect(monthlyWhat(3, 2)).toBe('Sell 3, buy 2 stocks')
+    expect(monthlyWhat(0, 1)).toBe('Buy 1 stock')
+    expect(monthlyWhat(1, 0)).toBe('Sell 1 stock')
+  })
+})

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
+import { More, Stat } from './vt'
 
 interface UploadResult {
   total: number
@@ -45,10 +46,10 @@ export default function FinancialsUpload() {
         // Refresh status
         fetchStatus()
       } else {
-        setError(data.error || 'Upload failed')
+        setError(data.error || 'The numbers were not saved. Please try again.')
       }
     } catch (err: any) {
-      setError(err.message || 'Upload failed')
+      setError(err.message || 'The numbers were not saved. Please try again.')
     } finally {
       setIsUploading(false)
       if (fileInputRef.current) {
@@ -60,11 +61,11 @@ export default function FinancialsUpload() {
   // Handle paste table upload (easier format)
   const handlePasteUpload = async () => {
     if (!pasteSymbol.trim()) {
-      setError('Please enter a stock symbol')
+      setError('Type the stock name first.')
       return
     }
     if (!pasteData.trim()) {
-      setError('Please paste the table data')
+      setError('Paste the table first.')
       return
     }
 
@@ -89,10 +90,10 @@ export default function FinancialsUpload() {
         setPasteData('') // Clear after success
         fetchStatus()
       } else {
-        setError(data.error || 'Upload failed')
+        setError(data.error || 'The numbers were not saved. Please try again.')
       }
     } catch (err: any) {
-      setError(err.message || 'Upload failed')
+      setError(err.message || 'The numbers were not saved. Please try again.')
     } finally {
       setIsUploading(false)
     }
@@ -135,330 +136,120 @@ export default function FinancialsUpload() {
   }, [])
 
   return (
-    <div style={{
-      background: 'rgba(0, 0, 0, 0.3)',
-      borderRadius: '16px',
-      padding: '24px',
-      border: '1px solid rgba(255, 255, 255, 0.1)'
-    }}>
-      <h3 style={{ margin: '0 0 20px 0', fontSize: '1.3em' }}>
-        📊 Upload Financial Data
-      </h3>
+    <div className="vt-stack">
+      <div className="vt-soft">Add a company&apos;s quarterly numbers. The other tools on this page use them.</div>
 
-      {/* Status */}
       {status && (
-        <div style={{
-          background: 'rgba(63, 185, 80, 0.1)',
-          border: '1px solid rgba(63, 185, 80, 0.3)',
-          borderRadius: '8px',
-          padding: '12px',
-          marginBottom: '20px',
-          fontSize: '0.9em'
-        }}>
-          <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>📈 Data Status:</div>
-          <div>Quarterly Records: <strong>{status.quarterlyRecords}</strong></div>
-          <div>Annual Records: <strong>{status.annualRecords}</strong></div>
-          <div>Companies with Data: <strong>{status.companiesWithData}</strong></div>
+        <div className="vt-stack" style={{ gap: 8 }}>
+          <div className="vt-grid-3" style={{ gap: 8 }}>
+            <Stat label="Companies" value={status.companiesWithData} />
+            <Stat label="Quarters saved" value={status.quarterlyRecords} />
+            <Stat label="Years saved" value={status.annualRecords} />
+          </div>
           {status.companies?.length > 0 && (
-            <div style={{ marginTop: '8px', opacity: 0.8 }}>
+            <div className="vt-muted vt-small">
               Latest: {status.companies.slice(0, 5).map((c: any) => `${c.symbol} (${c.lastQuarter})`).join(', ')}
             </div>
           )}
         </div>
       )}
 
-      {/* Upload Mode Selection */}
-      <div style={{ marginBottom: '16px', display: 'flex', gap: '8px' }}>
-        <button
-          onClick={() => setUploadMode('paste')}
-          style={{
-            padding: '10px 20px',
-            background: uploadMode === 'paste' ? 'rgba(63, 185, 80, 0.3)' : 'rgba(0, 0, 0, 0.2)',
-            border: uploadMode === 'paste' ? '2px solid rgba(63, 185, 80, 0.5)' : '2px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontSize: '0.95em',
-            fontWeight: uploadMode === 'paste' ? 'bold' : 'normal'
-          }}
-        >
-          📋 Paste Table (Easy)
-        </button>
-        <button
-          onClick={() => setUploadMode('csv')}
-          style={{
-            padding: '10px 20px',
-            background: uploadMode === 'csv' ? 'rgba(47, 129, 247, 0.3)' : 'rgba(0, 0, 0, 0.2)',
-            border: uploadMode === 'csv' ? '2px solid rgba(47, 129, 247, 0.5)' : '2px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontSize: '0.95em',
-            fontWeight: uploadMode === 'csv' ? 'bold' : 'normal'
-          }}
-        >
-          📁 CSV Upload
-        </button>
-      </div>
-
-      {/* PASTE MODE - Easier! */}
-      {uploadMode === 'paste' && (
-        <div>
-          <div style={{
-            background: 'rgba(63, 185, 80, 0.1)',
-            border: '1px solid rgba(63, 185, 80, 0.3)',
-            borderRadius: '8px',
-            padding: '12px',
-            marginBottom: '16px',
-            fontSize: '0.9em'
-          }}>
-            💡 <strong>Easiest method:</strong> Copy the quarterly table from Screener/Trendlyne and paste it directly!
-          </div>
-
-          {/* Symbol Input */}
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>
-              Stock Symbol:
-            </label>
-            <input
-              type="text"
-              value={pasteSymbol}
-              onChange={(e) => setPasteSymbol(e.target.value.toUpperCase())}
-              placeholder="e.g., TCS, RELIANCE, INFY"
-              style={{
-                width: '200px',
-                padding: '10px',
-                background: 'rgba(0, 0, 0, 0.3)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                borderRadius: '8px',
-                fontSize: '1em'
-              }}
-            />
-          </div>
-
-          {/* Paste Area */}
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>
-              Paste Quarterly Data Table:
-            </label>
-            <textarea
-              value={pasteData}
-              onChange={(e) => setPasteData(e.target.value)}
-              placeholder={`Paste the table here. Format:
-Indicator    Sep '25    Jun '25    Mar '25    ...
-Total Rev.   18,919     20,412     18,043     ...
-Operating Profit  6,252  6,261     5,986      ...
-Net Profit   5,179      4,912     19,561     ...
-...`}
-              style={{
-                width: '100%',
-                minHeight: '200px',
-                padding: '12px',
-                background: 'rgba(0, 0, 0, 0.3)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                borderRadius: '8px',
-                fontSize: '0.9em',
-                fontFamily: 'monospace',
-                resize: 'vertical'
-              }}
-            />
-          </div>
-
-          {/* Upload Button */}
-          <button
-            onClick={handlePasteUpload}
-            disabled={isUploading || !pasteSymbol || !pasteData}
-            style={{
-              padding: '12px 24px',
-              background: isUploading ? 'rgba(107, 114, 128, 0.3)' : 'linear-gradient(135deg, #3fb950 0%, #238636 100%)',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: isUploading ? 'wait' : 'pointer',
-              fontSize: '1em',
-              fontWeight: 'bold',
-              opacity: (!pasteSymbol || !pasteData) ? 0.5 : 1
-            }}
-          >
-            {isUploading ? '⏳ Processing...' : '📤 Upload Data'}
-          </button>
+      <section className="vt-card vt-stack">
+        <div className="vt-chips" role="group" aria-label="How to add the numbers">
+          <button className="vt-chip" aria-pressed={uploadMode === 'paste'} onClick={() => setUploadMode('paste')}>Paste a table</button>
+          <button className="vt-chip" aria-pressed={uploadMode === 'csv'} onClick={() => setUploadMode('csv')}>Upload a file</button>
         </div>
-      )}
 
-      {/* CSV MODE */}
-      {uploadMode === 'csv' && (
-        <div>
-          {/* Data Type Selection */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ marginRight: '16px', cursor: 'pointer' }}>
+        {uploadMode === 'paste' && (
+          <div className="vt-stack" style={{ gap: 12 }}>
+            <div className="vt-muted vt-small">Copy the quarterly table from Screener.in or Trendlyne and paste it here.</div>
+            <label className="vt-field">Stock
               <input
-                type="radio"
-                name="dataType"
-                value="quarterly"
-                checked={dataType === 'quarterly'}
-                onChange={() => setDataType('quarterly')}
-                style={{ marginRight: '6px' }}
+                type="text"
+                value={pasteSymbol}
+                onChange={(e) => setPasteSymbol(e.target.value.toUpperCase())}
+                placeholder="e.g. TCS"
               />
-              Quarterly Data
             </label>
-            <label style={{ cursor: 'pointer' }}>
-              <input
-                type="radio"
-                name="dataType"
-                value="annual"
-                checked={dataType === 'annual'}
-                onChange={() => setDataType('annual')}
-                style={{ marginRight: '6px' }}
+            <label className="vt-field">Quarterly table
+              <textarea
+                value={pasteData}
+                onChange={(e) => setPasteData(e.target.value)}
+                placeholder={`Indicator    Sep '25    Jun '25    Mar '25
+Total Rev.   18,919     20,412     18,043
+Net Profit   5,179      4,912      19,561`}
+                className="vt-mono"
+                style={{ width: '100%', minHeight: 180, resize: 'vertical' }}
               />
-              Annual Data
             </label>
-          </div>
-
-          {/* Download Template */}
-          <div style={{ marginBottom: '16px' }}>
-            <button
-              onClick={() => downloadTemplate(dataType)}
-              style={{
-                padding: '8px 16px',
-                background: 'rgba(47, 129, 247, 0.2)',
-                border: '1px solid rgba(47, 129, 247, 0.5)',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontSize: '0.9em'
-              }}
-            >
-              📥 Download {dataType} template
-            </button>
-          </div>
-
-          {/* Upload */}
-          <div style={{
-            border: '2px dashed rgba(255, 255, 255, 0.2)',
-            borderRadius: '12px',
-            padding: '24px',
-            textAlign: 'center',
-            marginBottom: '16px'
-          }}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv"
-              onChange={handleUpload}
-              disabled={isUploading}
-              style={{ display: 'none' }}
-              id="csv-upload"
-            />
-            <label
-              htmlFor="csv-upload"
-              style={{
-                cursor: isUploading ? 'wait' : 'pointer',
-                display: 'block'
-              }}
-            >
-              {isUploading ? (
-                <span>⏳ Uploading...</span>
-              ) : (
-                <>
-                  <div style={{ fontSize: '2em', marginBottom: '8px' }}>📁</div>
-                  <div>Click to upload {dataType} CSV</div>
-                  <div style={{ fontSize: '0.8em', opacity: 0.6, marginTop: '4px' }}>
-                    or drag and drop
-                  </div>
-                </>
-              )}
-            </label>
-          </div>
-        </div>
-      )}
-
-      {/* Result */}
-      {result && (
-        <div style={{
-          background: result.errors.length === 0 
-            ? 'rgba(63, 185, 80, 0.1)' 
-            : 'rgba(210, 153, 34, 0.1)',
-          border: `1px solid ${result.errors.length === 0 
-            ? 'rgba(63, 185, 80, 0.3)' 
-            : 'rgba(210, 153, 34, 0.3)'}`,
-          borderRadius: '8px',
-          padding: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>
-            ✅ Upload Complete
-          </div>
-          <div>Total Rows: {result.total}</div>
-          <div>Inserted/Updated: {result.inserted}</div>
-          {result.errors.length > 0 && (
-            <div style={{ marginTop: '8px', color: '#d29922' }}>
-              <div>⚠️ Errors ({result.errors.length}):</div>
-              <ul style={{ margin: '4px 0', paddingLeft: '20px', fontSize: '0.85em' }}>
-                {result.errors.slice(0, 5).map((err, i) => (
-                  <li key={i}>{err}</li>
-                ))}
-                {result.errors.length > 5 && (
-                  <li>...and {result.errors.length - 5} more</li>
-                )}
-              </ul>
+            <div>
+              <button
+                className="vt-btn-primary"
+                onClick={handlePasteUpload}
+                disabled={isUploading || !pasteSymbol || !pasteData}
+                style={{ opacity: (!pasteSymbol || !pasteData) ? 0.5 : 1 }}
+              >
+                {isUploading ? 'Saving…' : 'Save numbers'}
+              </button>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Error */}
-      {error && (
-        <div style={{
-          background: 'rgba(248, 81, 73, 0.1)',
-          border: '1px solid rgba(248, 81, 73, 0.3)',
-          borderRadius: '8px',
-          padding: '12px',
-          color: '#f85149'
-        }}>
-          ❌ {error}
-        </div>
-      )}
+        {uploadMode === 'csv' && (
+          <div className="vt-stack" style={{ gap: 12 }}>
+            <div className="vt-chips" role="group" aria-label="What the file holds">
+              <button className="vt-chip" aria-pressed={dataType === 'quarterly'} onClick={() => setDataType('quarterly')}>Quarterly numbers</button>
+              <button className="vt-chip" aria-pressed={dataType === 'annual'} onClick={() => setDataType('annual')}>Yearly numbers</button>
+            </div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleUpload}
+                disabled={isUploading}
+                style={{ display: 'none' }}
+                id="csv-upload"
+              />
+              <label htmlFor="csv-upload" className="vt-btn-primary" style={{ cursor: isUploading ? 'wait' : 'pointer' }}>
+                {isUploading ? 'Saving…' : 'Choose a CSV file'}
+              </label>
+              <button className="vt-btn" onClick={() => downloadTemplate(dataType)}>Get a sample file</button>
+            </div>
+          </div>
+        )}
 
-      {/* Instructions */}
-      <details style={{ marginTop: '16px', fontSize: '0.9em', opacity: 0.8 }}>
-        <summary style={{ cursor: 'pointer' }}>📋 Format Instructions</summary>
-        <div style={{ marginTop: '12px', paddingLeft: '12px' }}>
-          <p><strong>📋 Paste Table Format (Recommended):</strong></p>
-          <p style={{ opacity: 0.8, fontSize: '0.9em' }}>
-            Copy the quarterly P&L table directly from Screener.in or Trendlyne. The format should be:
-          </p>
-          <code style={{ 
-            display: 'block', 
-            background: 'rgba(0,0,0,0.3)', 
-            padding: '8px', 
-            borderRadius: '4px',
-            fontSize: '0.85em',
-            overflow: 'auto',
-            whiteSpace: 'pre'
-          }}>
+        {result && (
+          <div className="vt-note vt-stack" style={{ gap: 4 }}>
+            <div><b>Saved.</b> {result.inserted} of {result.total} rows went in.</div>
+            {result.errors.length > 0 && (
+              <div className="vt-soft">
+                <div>{result.errors.length} {result.errors.length === 1 ? 'row' : 'rows'} had a problem:</div>
+                {result.errors.slice(0, 5).map((err, i) => <div key={i}>· {err}</div>)}
+                {result.errors.length > 5 && <div>· and {result.errors.length - 5} more</div>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {error && <div className="error">{error}</div>}
+
+        <More summary="How to lay it out">
+          <div className="vt-stack" style={{ gap: 8 }}>
+            <div>For a pasted table, put quarters across the top and one item on each line:</div>
+            <code className="vt-mono" style={{ display: 'block', overflow: 'auto', whiteSpace: 'pre', fontSize: 12 }}>
 {`Indicator     Sep '25    Jun '25    Mar '25
 Total Rev.    18,919     20,412     18,043
 Operating Profit  6,252  6,261      5,986
 Net Profit    5,179      4,912      19,561
 EPS Adj.      4.1        3.9        15.6`}
-          </code>
-          
-          <p style={{ marginTop: '16px' }}><strong>📁 CSV Format (Alternative):</strong></p>
-          <code style={{ 
-            display: 'block', 
-            background: 'rgba(0,0,0,0.3)', 
-            padding: '8px', 
-            borderRadius: '4px',
-            fontSize: '0.85em',
-            overflow: 'auto'
-          }}>
-            symbol,quarter,fiscal_year,revenue,op_profit,net_profit,eps
-          </code>
-          
-          <p style={{ marginTop: '12px' }}><strong>Notes:</strong></p>
-          <ul>
-            <li>All monetary values in Crores (₹)</li>
-            <li>The system auto-detects quarters from column headers (Sep '25, Jun '25, etc.)</li>
-            <li>Supports commas in numbers (18,919.20)</li>
-          </ul>
-        </div>
-      </details>
+            </code>
+            <div>For a file, use these column names:</div>
+            <code className="vt-mono" style={{ display: 'block', overflow: 'auto', fontSize: 12 }}>symbol,quarter,fiscal_year,revenue,op_profit,net_profit,eps</code>
+            <div>Money is in crore rupees. Commas in numbers are fine.</div>
+          </div>
+        </More>
+      </section>
     </div>
   )
 }

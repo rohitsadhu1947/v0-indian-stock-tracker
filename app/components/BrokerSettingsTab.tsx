@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { More } from './vt'
 
 interface BrokerConnection {
   id: number
@@ -48,7 +49,7 @@ export default function BrokerSettingsTab() {
     // Check for broker=connected in URL (redirect from OAuth)
     const params = new URLSearchParams(window.location.search)
     if (params.get('broker') === 'connected') {
-      setSuccess('Broker connected successfully!')
+      setSuccess('Connected.')
       // Clean up URL
       const url = new URL(window.location.href)
       url.searchParams.delete('broker')
@@ -67,10 +68,10 @@ export default function BrokerSettingsTab() {
         setConnections(data.connections || [])
         setAvailableBrokers(data.availableBrokers || [])
       } else {
-        setError(data.error || 'Failed to load broker settings')
+        setError(data.error || 'Could not load your connection.')
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to connect to server')
+      setError(err.message || 'Could not reach the server.')
     } finally {
       setIsLoading(false)
     }
@@ -102,7 +103,7 @@ export default function BrokerSettingsTab() {
         if (data.success && data.url) {
           window.location.href = data.url
         } else {
-          setError(data.error || `Failed to connect ${broker.displayName}`)
+          setError(data.error || `Could not connect ${broker.displayName}.`)
           setConnectingBroker(null)
         }
       } catch (err: any) {
@@ -124,10 +125,10 @@ export default function BrokerSettingsTab() {
         })
         const data = await response.json()
         if (data.success) {
-          setSuccess(`${broker.displayName} selected. You'll use admin's market data.`)
+          setSuccess(`${broker.displayName} chosen. The app will use shared prices.`)
           await loadBrokerData()
         } else {
-          setError(data.error || 'Failed to save preference')
+          setError(data.error || 'Could not save.')
         }
       } catch (err: any) {
         setError(err.message)
@@ -149,12 +150,12 @@ export default function BrokerSettingsTab() {
       })
       const data = await response.json()
       if (data.success) {
-        setSuccess(`${availableBrokers.find(b => b.brokerId === brokerId)?.displayName} connected!`)
+        setSuccess(`${availableBrokers.find(b => b.brokerId === brokerId)?.displayName} connected.`)
         setShowFormFor(null)
         setFormState({})
         await loadBrokerData()
       } else {
-        setError(data.error || 'Connection failed')
+        setError(data.error || 'Could not connect.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -164,7 +165,7 @@ export default function BrokerSettingsTab() {
   }
 
   const handleDisconnect = async (connectionId: number) => {
-    if (!confirm('Are you sure you want to disconnect this broker?')) return
+    if (!confirm('Disconnect this account?')) return
 
     try {
       setDisconnectingBroker(connectionId)
@@ -176,10 +177,10 @@ export default function BrokerSettingsTab() {
       })
       const data = await response.json()
       if (data.success) {
-        setSuccess('Broker disconnected')
+        setSuccess('Disconnected.')
         await loadBrokerData()
       } else {
-        setError(data.error || 'Failed to disconnect')
+        setError(data.error || 'Could not disconnect.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -193,361 +194,103 @@ export default function BrokerSettingsTab() {
     return new Date(expiry) < new Date()
   }
 
-  const getConnectionStatus = (conn: BrokerConnection) => {
-    if (!conn.isActive) return { label: 'Disconnected', color: '#8b949e', icon: '⚫' }
-    if (isTokenExpired(conn.tokenExpiry)) return { label: 'Token Expired', color: '#d29922', icon: '🟡' }
-    return { label: 'Connected', color: '#3fb950', icon: '🟢' }
+  /** "Connected until 6 am tomorrow", "Connection ran out", "Connected". */
+  const statusLine = (conn: BrokerConnection) => {
+    if (isTokenExpired(conn.tokenExpiry)) return 'Connection ran out. Connect again.'
+    if (!conn.tokenExpiry) return 'Connected'
+    const end = new Date(conn.tokenExpiry), now = new Date()
+    const days = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000)
+    const time = end.toLocaleTimeString('en-IN', end.getMinutes() ? { hour: 'numeric', minute: '2-digit', hour12: true } : { hour: 'numeric', hour12: true })
+    const day = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+    return `Connected until ${time} ${day}`
   }
 
-  if (isLoading) {
+  if (isLoading) return <div className="loading">Loading your Zerodha connection…</div>
+
+  const active = connections.filter(c => c.isActive)
+  const connectedBrokerIds = new Set(active.map(c => c.brokerId))
+  const connectLabel = (b: AvailableBroker) => (b.brokerId === 'kite' ? 'Connect Zerodha' : b.hasApi ? `Connect ${b.displayName}` : `Choose ${b.displayName}`)
+  const kite = availableBrokers.filter(b => b.brokerId === 'kite' && !connectedBrokerIds.has(b.brokerId))
+  const others = availableBrokers.filter(b => b.brokerId !== 'kite' && !connectedBrokerIds.has(b.brokerId))
+
+  const brokerRow = (broker: AvailableBroker) => {
+    const isConnecting = connectingBroker === broker.brokerId
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: '#fff' }}>
-        <div style={{ fontSize: '1.2em', opacity: 0.7 }}>Loading broker settings...</div>
+      <div key={broker.brokerId} className="vt-stack" style={{ gap: 10 }}>
+        <div className="vt-row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <span style={{ fontWeight: 600, color: 'var(--vt-text)' }}>{broker.displayName}</span>
+          <button className={broker.brokerId === 'kite' ? 'vt-btn-primary' : 'vt-btn'} onClick={() => handleConnect(broker.brokerId)} disabled={isConnecting}>
+            {isConnecting ? 'Connecting…' : connectLabel(broker)}
+          </button>
+        </div>
+
+        {showFormFor === broker.brokerId && broker.formFields && (
+          <div className="vt-stack" style={{ gap: 10 }}>
+            {broker.formFields.map(field => (
+              <label key={field.key} className="vt-field">
+                <span>{field.label}{field.required && ' (needed)'}</span>
+                <input
+                  type={field.type === 'password' ? 'password' : 'text'}
+                  placeholder={field.placeholder}
+                  value={formState[field.key] || ''}
+                  onChange={(e) => setFormState({ ...formState, [field.key]: e.target.value })}
+                  style={{ width: '100%' }}
+                />
+              </label>
+            ))}
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className="vt-btn-primary" onClick={() => handleFormSubmit(broker.brokerId)} disabled={isConnecting}>{isConnecting ? 'Connecting…' : 'Connect'}</button>
+              <button className="vt-btn" onClick={() => { setShowFormFor(null); setFormState({}) }}>Cancel</button>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
 
-  // Group brokers: with API vs without API
-  const apiBrokers = availableBrokers.filter(b => b.hasApi)
-  const noApiBrokers = availableBrokers.filter(b => !b.hasApi)
-
-  // Which brokers are already connected?
-  const connectedBrokerIds = new Set(connections.filter(c => c.isActive).map(c => c.brokerId))
-
   return (
-    <div style={{ color: '#fff' }}>
+    <section className="vt-stack">
+      <h2 className="vt-eyebrow">Zerodha connection</h2>
 
-      {error && (
-        <div style={{
-          background: 'rgba(248, 81, 73, 0.2)',
-          border: '1px solid #f85149',
-          color: '#f85149',
-          padding: '15px',
-          borderRadius: '8px',
-          marginBottom: '20px'
-        }}>
-          {error}
-        </div>
-      )}
+      {error && <div className="error">{error}</div>}
+      {success && <div className="vt-card vt-up">{success}</div>}
 
-      {success && (
-        <div style={{
-          background: 'rgba(63, 185, 80, 0.2)',
-          border: '1px solid #3fb950',
-          color: '#3fb950',
-          padding: '15px',
-          borderRadius: '8px',
-          marginBottom: '20px'
-        }}>
-          {success}
-        </div>
-      )}
-
-      {/* Active Connections */}
-      {connections.filter(c => c.isActive).length > 0 && (
-        <div style={{
-          background: 'rgba(0, 0, 0, 0.4)',
-          borderRadius: '12px',
-          padding: '20px',
-          marginBottom: '24px',
-          border: '2px solid rgba(63, 185, 80, 0.3)'
-        }}>
-          <h2 style={{ fontSize: '1.3em', marginBottom: '15px', marginTop: 0 }}>
-            Your Connected Brokers
-          </h2>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {connections.filter(c => c.isActive).map(conn => {
-              const status = getConnectionStatus(conn)
-              return (
-                <div key={conn.id} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '16px',
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  borderRadius: '8px',
-                  border: `1px solid ${status.color}40`
-                }}>
-                  <div>
-                    <div style={{ fontWeight: 'bold', fontSize: '1.1em', marginBottom: '4px' }}>
-                      {conn.displayName}
-                    </div>
-                    <div style={{ fontSize: '0.85em', opacity: 0.7 }}>
-                      {status.icon} {status.label}
-                      {conn.brokerUserId && ` \u00b7 ID: ${conn.brokerUserId}`}
-                      {conn.lastConnected && ` \u00b7 Last: ${new Date(conn.lastConnected).toLocaleDateString()}`}
-                    </div>
-                    {isTokenExpired(conn.tokenExpiry) && (
-                      <div style={{ fontSize: '0.8em', color: '#d29922', marginTop: '4px' }}>
-                        Token expired. Click "Reconnect" to refresh.
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    {isTokenExpired(conn.tokenExpiry) && (
-                      <button
-                        onClick={() => handleConnect(conn.brokerId)}
-                        disabled={connectingBroker === conn.brokerId}
-                        style={{
-                          padding: '8px 16px',
-                          background: 'linear-gradient(135deg, #d29922 0%, #9e6a03 100%)',
-                          border: 'none',
-                          color: '#fff',
-                          borderRadius: '6px',
-                          cursor: connectingBroker === conn.brokerId ? 'not-allowed' : 'pointer',
-                          fontWeight: 'bold',
-                          fontSize: '0.85em',
-                          opacity: connectingBroker === conn.brokerId ? 0.5 : 1
-                        }}
-                      >
-                        {connectingBroker === conn.brokerId ? 'Reconnecting...' : 'Reconnect'}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => handleDisconnect(conn.id)}
-                      disabled={disconnectingBroker === conn.id}
-                      style={{
-                        padding: '8px 16px',
-                        background: 'rgba(248, 81, 73, 0.2)',
-                        border: '1px solid #f85149',
-                        color: '#fff',
-                        borderRadius: '6px',
-                        cursor: disconnectingBroker === conn.id ? 'not-allowed' : 'pointer',
-                        fontSize: '0.85em',
-                        opacity: disconnectingBroker === conn.id ? 0.5 : 1
-                      }}
-                    >
-                      Disconnect
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* No Connection Notice */}
-      {connections.filter(c => c.isActive).length === 0 && (
-        <div style={{
-          background: 'rgba(47, 129, 247, 0.1)',
-          border: '1px solid rgba(47, 129, 247, 0.3)',
-          borderRadius: '12px',
-          padding: '20px',
-          marginBottom: '24px',
-          textAlign: 'center'
-        }}>
-          <div style={{ fontSize: '2em', marginBottom: '8px' }}>📊</div>
-          <h3 style={{ margin: '0 0 8px 0' }}>No Broker Connected</h3>
-          <p style={{ opacity: 0.7, margin: 0, fontSize: '0.9em' }}>
-            You're currently using admin's market data feed. Connect your own broker below for a direct connection.
-          </p>
-        </div>
-      )}
-
-      {/* Available Brokers with API */}
-      <div style={{
-        background: 'rgba(0, 0, 0, 0.4)',
-        borderRadius: '12px',
-        padding: '20px',
-        marginBottom: '24px',
-        border: '1px solid rgba(255, 255, 255, 0.1)'
-      }}>
-        <h2 style={{ fontSize: '1.3em', marginBottom: '6px', marginTop: 0 }}>
-          Available Brokers
-        </h2>
-        <p style={{ opacity: 0.6, fontSize: '0.85em', marginBottom: '16px' }}>
-          Connect your trading account to get direct market data access.
-        </p>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {apiBrokers.map(broker => {
-            const isConnected = connectedBrokerIds.has(broker.brokerId)
-            const isConnecting = connectingBroker === broker.brokerId
-
-            return (
-              <div key={broker.brokerId}>
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '14px 16px',
-                  background: isConnected ? 'rgba(63, 185, 80, 0.08)' : 'rgba(0, 0, 0, 0.2)',
-                  borderRadius: '8px',
-                  border: isConnected ? '1px solid rgba(63, 185, 80, 0.3)' : '1px solid rgba(255, 255, 255, 0.08)'
-                }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 'bold', marginBottom: '2px' }}>
-                      {broker.displayName}
-                      {isConnected && <span style={{ color: '#3fb950', marginLeft: '8px', fontSize: '0.85em' }}>Connected</span>}
-                    </div>
-                    <div style={{ fontSize: '0.82em', opacity: 0.6 }}>
-                      {broker.description}
-                    </div>
-                    <div style={{ fontSize: '0.75em', opacity: 0.4, marginTop: '2px' }}>
-                      {broker.supportsOAuth ? 'OAuth login' : 'API Key + credentials'}
-                    </div>
-                  </div>
-                  {!isConnected && (
-                    <button
-                      onClick={() => handleConnect(broker.brokerId)}
-                      disabled={isConnecting}
-                      style={{
-                        padding: '8px 20px',
-                        background: isConnecting ? 'rgba(107, 114, 128, 0.3)' : 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
-                        border: 'none',
-                        color: '#fff',
-                        borderRadius: '6px',
-                        cursor: isConnecting ? 'not-allowed' : 'pointer',
-                        fontWeight: 'bold',
-                        fontSize: '0.85em',
-                        whiteSpace: 'nowrap',
-                        opacity: isConnecting ? 0.5 : 1
-                      }}
-                    >
-                      {isConnecting ? 'Connecting...' : 'Connect'}
-                    </button>
-                  )}
-                </div>
-
-                {/* Form-based login fields */}
-                {showFormFor === broker.brokerId && broker.formFields && (
-                  <div style={{
-                    padding: '16px',
-                    background: 'rgba(47, 129, 247, 0.05)',
-                    borderRadius: '0 0 8px 8px',
-                    borderTop: 'none',
-                    border: '1px solid rgba(47, 129, 247, 0.2)',
-                    marginTop: '-4px'
-                  }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {broker.formFields.map(field => (
-                        <div key={field.key}>
-                          <label style={{ display: 'block', marginBottom: '4px', fontSize: '0.85em', fontWeight: 'bold' }}>
-                            {field.label} {field.required && <span style={{ color: '#f85149' }}>*</span>}
-                          </label>
-                          <input
-                            type={field.type === 'password' ? 'password' : 'text'}
-                            placeholder={field.placeholder}
-                            value={formState[field.key] || ''}
-                            onChange={(e) => setFormState({ ...formState, [field.key]: e.target.value })}
-                            style={{
-                              width: '100%',
-                              padding: '10px',
-                              background: 'rgba(0, 0, 0, 0.4)',
-                              border: '1px solid rgba(255, 255, 255, 0.2)',
-                              borderRadius: '6px',
-                              color: '#fff',
-                              fontSize: '0.9em'
-                            }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
-                      <button
-                        onClick={() => handleFormSubmit(broker.brokerId)}
-                        disabled={isConnecting}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #3fb950 0%, #238636 100%)',
-                          border: 'none',
-                          color: '#fff',
-                          borderRadius: '6px',
-                          cursor: isConnecting ? 'not-allowed' : 'pointer',
-                          fontWeight: 'bold',
-                          fontSize: '0.9em',
-                          opacity: isConnecting ? 0.5 : 1
-                        }}
-                      >
-                        {isConnecting ? 'Connecting...' : 'Connect'}
-                      </button>
-                      <button
-                        onClick={() => { setShowFormFor(null); setFormState({}) }}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'rgba(107, 114, 128, 0.2)',
-                          border: '1px solid rgba(255, 255, 255, 0.2)',
-                          color: '#fff',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          fontSize: '0.9em'
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
+      <div className="vt-card vt-line-list">
+        {active.map(conn => (
+          <div key={conn.id} className="vt-row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <div style={{ fontWeight: 600 }}>{conn.displayName}</div>
+              <div className="vt-muted vt-small">
+                {statusLine(conn)}
+                {conn.brokerUserId && ` \u00b7 ID: ${conn.brokerUserId}`}
               </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* No-API Brokers */}
-      {noApiBrokers.length > 0 && (
-        <div style={{
-          background: 'rgba(0, 0, 0, 0.4)',
-          borderRadius: '12px',
-          padding: '20px',
-          border: '1px solid rgba(255, 255, 255, 0.1)'
-        }}>
-          <h2 style={{ fontSize: '1.3em', marginBottom: '6px', marginTop: 0 }}>
-            Other Brokers
-          </h2>
-          <p style={{ opacity: 0.6, fontSize: '0.85em', marginBottom: '16px' }}>
-            These brokers don't have public APIs. Market data will be provided by the admin's broker connection.
-          </p>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {noApiBrokers.map(broker => {
-              const isSelected = connectedBrokerIds.has(broker.brokerId)
-
-              return (
-                <div key={broker.brokerId} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '12px 16px',
-                  background: isSelected ? 'rgba(168, 85, 247, 0.08)' : 'rgba(0, 0, 0, 0.2)',
-                  borderRadius: '8px',
-                  border: isSelected ? '1px solid rgba(168, 85, 247, 0.3)' : '1px solid rgba(255, 255, 255, 0.08)'
-                }}>
-                  <div>
-                    <div style={{ fontWeight: 'bold', marginBottom: '2px' }}>
-                      {broker.displayName}
-                      {isSelected && <span style={{ color: '#2f81f7', marginLeft: '8px', fontSize: '0.85em' }}>Selected</span>}
-                    </div>
-                    <div style={{ fontSize: '0.82em', opacity: 0.5 }}>
-                      {broker.description}
-                    </div>
-                  </div>
-                  {!isSelected && (
-                    <button
-                      onClick={() => handleConnect(broker.brokerId)}
-                      disabled={connectingBroker === broker.brokerId}
-                      style={{
-                        padding: '6px 14px',
-                        background: 'rgba(168, 85, 247, 0.2)',
-                        border: '1px solid rgba(168, 85, 247, 0.4)',
-                        color: '#fff',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '0.82em',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      Select
-                    </button>
-                  )}
-                </div>
-              )
-            })}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {isTokenExpired(conn.tokenExpiry) && (
+                <button className="vt-btn-primary" onClick={() => handleConnect(conn.brokerId)} disabled={connectingBroker === conn.brokerId}>
+                  {connectingBroker === conn.brokerId ? 'Connecting…' : 'Connect again'}
+                </button>
+              )}
+              <button className="vt-btn" onClick={() => handleDisconnect(conn.id)} disabled={disconnectingBroker === conn.id}>Disconnect</button>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        ))}
+
+        {active.length === 0 && (
+          <div>
+            <div style={{ fontWeight: 600 }}>Not connected</div>
+            <div className="vt-muted vt-small">The app still works. It uses shared prices until you connect.</div>
+          </div>
+        )}
+
+        {kite.map(brokerRow)}
+
+        {others.length > 0 && (
+          <More summary="Other brokers">
+            <div className="vt-line-list">{others.map(brokerRow)}</div>
+          </More>
+        )}
+      </div>
+    </section>
   )
 }

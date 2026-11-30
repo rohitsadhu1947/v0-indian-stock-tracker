@@ -16,8 +16,9 @@ import type { BrokerHoldingRow, MonthlyPlan } from '@/lib/portfolio/service'
 import type { Brief } from '@/lib/brief/core'
 import { DEFAULT_CAPITAL, RESULTS_SLOTS, nextActions } from '@/lib/signals/actions'
 import { actionDay, bookSnapshot, ideaGroups, todayActions, topNews } from '@/lib/today/core'
-import { moneySummary, plainStep, stepHeadline, type Step } from '@/lib/today/plain'
+import { moneySummary, plainStep, stepHeadline } from '@/lib/today/plain'
 import { useUIStore, type ActiveTab } from '@/lib/stores/ui-store'
+import { StepRow } from './vt'
 
 export interface TodayData {
   /** IST date and minutes past midnight when the page was built. */
@@ -45,27 +46,6 @@ const tone = (n: number) => (n > 0 ? 'vt-up' : n < 0 ? 'vt-down' : '')
 const longDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const shortDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 const KITE_LOGIN = '/api/auth/kite/login'
-
-function StepRow({ n, step, done, onDone }: { n: number; step: Step; done: boolean; onDone: (done: boolean) => void }) {
-  const [why, setWhy] = useState(false)
-  return (
-    <div className="vt-step" data-done={done}>
-      <div className="vt-step-n">{n}</div>
-      <div>
-        <span className={step.side === 'BUY' ? 'vt-tag vt-tag-buy' : 'vt-tag vt-tag-sell'}>{step.verb.toUpperCase()}</span>
-        <div className="vt-step-name">{step.symbol}</div>
-      </div>
-      <div><div className="vt-step-label">How many</div><div>{step.howMany}</div></div>
-      <div><div className="vt-step-label">When</div><div>{step.when}</div></div>
-      <label className="vt-done"><input type="checkbox" checked={done} onChange={e => onDone(e.target.checked)} /> Done</label>
-      <div className="vt-step-extra">
-        {step.then && <>{step.then}. </>}
-        <button className="vt-link-btn" style={{ fontSize: 14 }} onClick={() => setWhy(v => !v)} aria-expanded={why}>{why ? 'Hide' : 'Why?'}</button>
-        {why && <div style={{ marginTop: 4, color: 'var(--vt-text-2)' }}>{step.why}.</div>}
-      </div>
-    </div>
-  )
-}
 
 function Money({ title, note, value, today, todayPct, overall, overallPct, overallLabel }: {
   title: string; note: string; value: number; today: number | null; todayPct?: number | null; overall: number; overallPct: number | null; overallLabel: string
