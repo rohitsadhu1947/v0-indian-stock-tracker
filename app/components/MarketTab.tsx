@@ -59,9 +59,12 @@ export default memo(function MarketTab() {
     finally { setMacroLoading(false) }
   }, [])
 
+  const [loadError, setLoadError] = useState<string | null>(null)
+
   async function fetchMarketDashboard() {
     setIsFetchingMarketDashboard(true)
     setMarketDashboard(null)
+    setLoadError(null)
     try {
       const response = await fetch('/api/market/dashboard')
       if (!response.ok) throw new Error('Failed to fetch market dashboard')
@@ -71,7 +74,7 @@ export default memo(function MarketTab() {
       }
     } catch (error: any) {
       console.error('Error fetching market dashboard:', error)
-      alert(`Failed to fetch market dashboard: ${error.message}`)
+      setLoadError('Could not load the market. Try again in a minute.')
     } finally {
       setIsFetchingMarketDashboard(false)
     }
@@ -110,6 +113,7 @@ export default memo(function MarketTab() {
       </section>
 
       {isFetchingMarketDashboard && <div className="loading">Loading the market. This can take a minute.</div>}
+      {loadError && !isFetchingMarketDashboard && <div className="error">{loadError}</div>}
 
       {marketDashboard && sentiment && !isFetchingMarketDashboard && (
         <>
@@ -266,7 +270,7 @@ export default memo(function MarketTab() {
         </>
       )}
 
-      {!marketDashboard && !isFetchingMarketDashboard && (
+      {!marketDashboard && !isFetchingMarketDashboard && !loadError && (
         <div className="vt-card-dashed vt-muted">Nothing loaded yet. Press "Load the market".</div>
       )}
     </div>

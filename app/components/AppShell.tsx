@@ -22,7 +22,7 @@ export const SECTIONS: Section[] = [
   { id: 'evidence', label: 'Does it work?', pages: [
     { id: 'evidence', label: 'What we tested', hint: '' },
     { id: 'fowatch', label: 'Day-trade practice', hint: '' },
-    { id: 'papertrades', label: 'Old practice trades', hint: 'Trades from a tool we removed. They stay here until they close.' },
+    { id: 'papertrades', label: 'Old practice trades', hint: '' },
   ] },
   { id: 'lookup', label: 'Look up', pages: [
     { id: 'stockcheck', label: 'Check a stock', hint: '' },
@@ -30,8 +30,8 @@ export const SECTIONS: Section[] = [
     { id: 'market', label: 'Market', hint: '' },
     { id: 'screen', label: 'Find stocks', hint: '' },
     { id: 'fundamentals', label: 'Company numbers', hint: '' },
-    { id: 'research', label: 'Analyst reports', hint: 'Reports you have saved.' },
-    { id: 'data', label: 'Dates', hint: 'Results dates, dividends and other company events.' },
+    { id: 'research', label: 'Analyst reports', hint: '' },
+    { id: 'data', label: 'Dates', hint: '' },
   ] },
 ]
 

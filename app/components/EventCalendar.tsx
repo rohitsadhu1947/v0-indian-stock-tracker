@@ -152,7 +152,9 @@ export default function EventCalendar() {
         {activeTab === 'earnings' && renderEventList(data.upcomingEarnings)}
         {activeTab === 'dividends' && renderEventList(data.upcomingDividends)}
         {activeTab === 'actions' && renderEventList(data.upcomingActions)}
-        <div className="vt-muted vt-small">From {data.dataSource}.</div>
+        {/^Unavailable/i.test(data.dataSource)
+          ? <div className="vt-note">We could not get dates from NSE right now. Try Refresh later.</div>
+          : <div className="vt-muted vt-small">From {data.dataSource}.</div>}
       </section>
     </div>
   )

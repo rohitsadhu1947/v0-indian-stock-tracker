@@ -106,7 +106,8 @@ export default memo(function PaperTradesTab() {
           notes: 'Manually closed'
         })
       })
-      if (!response.ok) throw new Error('Failed to close position')
+      const result = await response.json().catch(() => null)
+      if (!response.ok || result?.success === false) throw new Error(result?.error || 'The server did not accept it')
       await loadPaperPositions()
       alert('Closed.')
     } catch (error: any) {
