@@ -9,6 +9,8 @@
  *   npm run positional -- --dividend-days=60        the same for dividend listings
  *   npm run positional -- --dividend-reset          delete every dividend paper trade first (after a change to the rule)
  *
+ *   npm run positional -- --listing-from=2026-09-01 replay only the new listing tracker from that date
+ *
  *   npm run positional -- --strength                work out the 12-month strength of trades stored before the rule used it
  *
  * Replaying earlier sessions sends no Telegram messages.
@@ -23,6 +25,7 @@ import { backfillStrength, runPositionalWatch, storeResultsDates } from '@/lib/p
 import { runSplitWatch, storeSplitListings } from '@/lib/positional/split-service'
 import { runDividendWatch, storeDividendListings } from '@/lib/positional/dividend-service'
 import { DIVIDEND_SIGNAL } from '@/lib/positional/dividends'
+import { runListingWatch } from '@/lib/positional/listing-service'
 
 const arg = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1]
 const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
@@ -79,6 +82,18 @@ async function main() {
     await new Promise(r => setTimeout(r, 250))
   }
 
+  // New listings: each gives its signal on one session, so replay the sessions in order
+  const listingFrom = arg('listing-from')
+  if (listingFrom) {
+    const sessions = await db.select({ date: dailyBars.date }).from(dailyBars)
+      .where(and(eq(dailyBars.symbol, INDEX_INSTRUMENTS.NIFTY_50.barSymbol), gte(dailyBars.date, listingFrom))).orderBy(asc(dailyBars.date))
+    for (const s of sessions) {
+      const run = await runListingWatch({ asOf: String(s.date), notify: false })
+      if (run.listed.length) console.log(`${s.date}: listed ${run.listed.join(', ')}`)
+      if (run.signals.length || run.opened || run.closed.length || run.problem) console.log(`${s.date}: new listings: ${run.signals.length ? `signals ${run.signals.join(', ')}; ` : ''}${run.opened ? `${run.opened} opened; ` : ''}${run.closed.length ? `closed ${run.closed.join(', ')}; ` : ''}${run.problem ?? ''}`)
+    }
+  }
+
   if (from) {
     const sessions = await db.select({ date: dailyBars.date }).from(dailyBars)
       .where(and(eq(dailyBars.symbol, INDEX_INSTRUMENTS.NIFTY_50.barSymbol), gte(dailyBars.date, from))).orderBy(asc(dailyBars.date))
@@ -86,6 +101,8 @@ async function main() {
       const run = await runPositionalWatch({ asOf: String(s.date), notify: false })
       const splits = await runSplitWatch({ asOf: String(s.date), notify: false })
       const dividends = await runDividendWatch({ asOf: String(s.date), notify: false })
+      const listed = await runListingWatch({ asOf: String(s.date), notify: false })
+      if (listed.signals.length || listed.opened || listed.closed.length || listed.problem) console.log(`${s.date}: new listings: ${listed.signals.length ? `signals ${listed.signals.join(', ')}; ` : ''}${listed.opened ? `${listed.opened} opened; ` : ''}${listed.closed.length ? `closed ${listed.closed.join(', ')}; ` : ''}${listed.problem ?? ''}`)
       if (dividends.opened || dividends.closed.length || dividends.problem) console.log(`${s.date}: dividends: ${dividends.opened ? `${dividends.opened} opened; ` : ''}${dividends.closed.length ? `closed ${dividends.closed.join(', ')}; ` : ''}${dividends.problem ?? ''}`)
       if (splits.opened || splits.closed.length || splits.problem) console.log(`${s.date}: splits: ${splits.opened ? `${splits.opened} opened; ` : ''}${splits.closed.length ? `closed ${splits.closed.join(', ')}; ` : ''}${splits.problem ?? ''}`)
       if (run.signals.length || run.opened || run.closed.length || run.problem) {
@@ -96,6 +113,8 @@ async function main() {
   const run = await runPositionalWatch({ notify: !from && !resultsDays })
   const splits = await runSplitWatch({ notify: !from && !splitDays })
   const dividends = await runDividendWatch({ notify: !from && !dividendDays })
+  const listed = await runListingWatch({ notify: !from && !listingFrom })
+  console.log(`New listings, latest session ${listed.asOf}: ${listed.listed.length} newly listed, ${listed.signals.length} new signals${listed.signals.length ? ` (${listed.signals.join(', ')})` : ''}, ${listed.opened} opened, ${listed.closed.length} closed, ${listed.sellTomorrow.length} to sell next session${listed.problem ? `; problem: ${listed.problem}` : ''}`)
   console.log(`Dividends, latest session ${dividends.asOf}: ${dividends.signals.length} new signals${dividends.signals.length ? ` (${dividends.signals.join(', ')})` : ''}, ${dividends.opened} opened, ${dividends.closed.length} closed, ${dividends.sellTomorrow.length} to sell next session${dividends.problem ? `; problem: ${dividends.problem}` : ''}`)
   console.log(`Splits, latest session ${splits.asOf}: ${splits.signals.length} new signals${splits.signals.length ? ` (${splits.signals.join(', ')})` : ''}, ${splits.opened} opened, ${splits.closed.length} closed, ${splits.sellTomorrow.length} to sell next session${splits.problem ? `; problem: ${splits.problem}` : ''}`)
   console.log(`Latest session ${run.asOf}: ${run.signals.length} new signals${run.signals.length ? ` (${run.signals.join(', ')})` : ''}, ${run.opened} opened, ${run.closed.length} closed, ${run.dueTomorrow.length} due to sell next session${run.problem ? `; problem: ${run.problem}` : ''}`)

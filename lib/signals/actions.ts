@@ -8,9 +8,10 @@
 import type { PositionalView } from '@/lib/positional/service'
 import type { SplitView } from '@/lib/positional/split-service'
 import type { DividendView } from '@/lib/positional/dividend-service'
+import type { ListingView } from '@/lib/positional/listing-service'
 import { sharesFor, type DayTradeSignal } from './core'
 import type { MonthlyView } from './service'
-import { dividendGuide, planGuide, resultsGuide, splitGuide, type PriceGuide } from './price-guide'
+import { dividendGuide, listingGuide, planGuide, resultsGuide, splitGuide, type PriceGuide } from './price-guide'
 
 /** Positions the results-buy book holds at once in testing. */
 export const RESULTS_SLOTS = 20
@@ -63,6 +64,7 @@ export function nextActions(input: {
   positional: PositionalView | null | undefined
   splits: SplitView | null | undefined
   dividends?: DividendView | null
+  listings?: ListingView | null
   monthly: MonthlyView | null | undefined
   /** Rupees for one results buy or split buy. */
   perStock: number
@@ -146,6 +148,27 @@ export function nextActions(input: {
         when: 'Next session, after 3 pm', shares: sharesFor(perStock, price), price, priceNote: 'Any price', stop: null, stopNote: 'None in the tested rule',
         target: 'None', guide: dividendGuide(price), exit: `Sell ${shortDay(r.sellOn)}, after 3 pm, before the dividend date`,
         why: `Dividend of Rs ${r.amount} a share, ${r.yieldPct}% of the price`,
+      })
+    }
+  }
+
+  if (input.listings) {
+    const { holdSessions } = input.listings
+    for (const r of input.listings.open) {
+      if (r.sessionsHeld == null || r.sessionsHeld < holdSessions - 1) continue
+      out.push({
+        key: `listing-sell-${r.symbol}`, side: 'SELL', symbol: r.symbol, rule: 'New listing buy', paper: true, optional: false,
+        when: 'Next session, after 3 pm', shares: null, price: r.lastPrice, priceNote: 'Any price', stop: null, stopNote: '', target: '', guide: null, exit: '',
+        why: `Its ${holdSessions} sessions are up`,
+      })
+    }
+    for (const r of input.listings.fresh) {
+      const price = r.lastPrice ?? r.signalClose
+      out.push({
+        key: `listing-buy-${r.symbol}`, side: 'BUY', symbol: r.symbol, rule: 'New listing buy', paper: true, optional: false,
+        when: 'Next session, after 3 pm', shares: sharesFor(perStock, price), price, priceNote: 'Any price', stop: null, stopNote: 'None in the tested rule',
+        target: 'None', guide: listingGuide(price), exit: `Sell after ${holdSessions} sessions, about ${shortDay(r.sellAbout)}, after 3 pm`,
+        why: `Listed on ${shortDay(r.listedOn)}. Early investors could sell from ${shortDay(r.lockDate)}`,
       })
     }
   }

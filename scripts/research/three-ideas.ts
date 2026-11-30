@@ -100,6 +100,7 @@ out.newListings = { note: 'Listing is the first session in the price history, so
 
 // 1b. The bounce after the 30-day date: does it hold when the buy day and the hold change, and for stocks that trade enough?
 const bounce: Record<string, Trade[]> = {}
+const gains: number[] = []   // bought 3 sessions after, held 20, before costs: for the price guide
 const curve = new Map<number, number[]>()   // session relative to the 30-day date -> that day's excess returns
 for (const s of listings) {
   const i = afterDay(s, 30)
@@ -109,6 +110,7 @@ for (const s of listings) {
   const recent = Array.from(s.turnover.slice(Math.max(0, i - 7), i + 3)).sort((a, b) => a - b)
   const liquid = recent[recent.length >> 1] >= 10e7
   const t = trade(s, i + 3, i + 23, 0.0045)
+  if (t) gains.push(s.close[i + 23] / s.close[i + 3] - 1)
   if (t) (bounce[liquid ? 'bought 3 after, held 20: trades Rs 10 crore a day or more' : 'bought 3 after, held 20: trades less than Rs 10 crore a day'] ??= []).push(t)
   const fell = s.close[i - 1] / s.close[Math.max(0, i - 6)] - 1
   if (t) (bounce[fell <= -0.03 ? 'bought 3 after, held 20: fell 3% or more in the 5 sessions before' : 'bought 3 after, held 20: did not fall 3% before'] ??= []).push(t)
@@ -127,6 +129,11 @@ let running = 0
 const path = [...curve.keys()].sort((a, b) => a - b).map(k => { running += mean(curve.get(k)!); return { session: k, cumulativeExcessPct: pct(running) } })
 console.log('Running total against the average stock, by session from the 30-day date:', path.filter(p => p.session % 5 === 0).map(p => `${p.session}: ${p.cumulativeExcessPct}%`).join(', '))
 out.afterThirtyDayDate = { note: 'Session 0 is the first session 30 calendar days or more after listing.', ...bounceOut, path }
+// The spread of past outcomes, in the shape lib/signals/price-guide.ts reads
+gains.sort((x, y) => x - y)
+const at = (q: number) => Math.round(gains[Math.floor(q * (gains.length - 1))] * 1000) / 10
+const listingGuide = { note: 'A new listing bought at the close 3 sessions after its 30-day date and sold at the close 20 sessions later. Gain before costs.', trades: gains.length, badPct: at(0.25), typicalPct: at(0.5), goodPct: at(0.75), wonPct: Math.round(gains.filter(g => g > 0).length / gains.length * 1000) / 10, avgPct: Math.round(mean(gains) * 1000) / 10 }
+console.log('Price guide:', JSON.stringify(listingGuide))
 
 // ---- Results signals: jumps and falls ----
 const fo = new DatabaseSync('data/fo.db', { readOnly: true })
@@ -182,4 +189,5 @@ out.secondJump = { note: 'The quarter before means a results jump 40 to 90 sessi
 
 mkdirSync('research/results', { recursive: true })
 writeFileSync('research/results/three-ideas.json', JSON.stringify(out, null, 2))
-console.log('\nSaved research/results/three-ideas.json')
+writeFileSync('research/results/listing-bounce-guide.json', JSON.stringify(listingGuide, null, 2))
+console.log('\nSaved research/results/three-ideas.json and listing-bounce-guide.json')
