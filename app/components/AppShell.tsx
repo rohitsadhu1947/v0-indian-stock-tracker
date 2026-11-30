@@ -14,24 +14,24 @@ export const SECTIONS: Section[] = [
   { id: 'today', label: 'Today', pages: [
     { id: 'today', label: 'Today', hint: '' },
   ] },
-  { id: 'book', label: 'My book', pages: [
-    { id: 'plan', label: 'Monthly Plan', hint: 'The 20 stocks the plan holds, and the orders to place once a month.' },
-    { id: 'signals', label: 'Signals', hint: 'Every buy and sell from the tested rules, with the paper record of each rule.' },
-    { id: 'portfolio', label: 'Zerodha holdings', hint: 'A report on the shares you hold at Zerodha. It reads your account and places no orders.' },
-    { id: 'papertrades', label: 'Old paper trades', hint: 'Trades opened by a scanner that was later removed. They are tracked until they close.' },
+  { id: 'book', label: 'My stocks', pages: [
+    { id: 'plan', label: 'Monthly list', hint: '' },
+    { id: 'signals', label: 'Buy and sell list', hint: '' },
+    { id: 'portfolio', label: 'Holdings report', hint: '' },
   ] },
-  { id: 'evidence', label: 'Evidence', pages: [
-    { id: 'evidence', label: 'Tested rules', hint: '' },
-    { id: 'fowatch', label: 'Day-trade record', hint: 'Two day-trade rules tracked every evening without money, to compare with their tests.' },
+  { id: 'evidence', label: 'Does it work?', pages: [
+    { id: 'evidence', label: 'What we tested', hint: '' },
+    { id: 'fowatch', label: 'Day-trade practice', hint: '' },
+    { id: 'papertrades', label: 'Old practice trades', hint: 'Trades from a tool we removed. They stay here until they close.' },
   ] },
   { id: 'lookup', label: 'Look up', pages: [
-    { id: 'stockcheck', label: 'Check a stock', hint: 'A risk report on any NSE stock before you trade it. It never says buy or sell.' },
-    { id: 'brief', label: 'Morning brief', hint: 'What happened in the last session and the company filings since. Information only.' },
-    { id: 'market', label: 'Market', hint: 'World markets, sectors and big-money flows. Information only: none of it is a tested rule.' },
-    { id: 'screen', label: 'Screener', hint: 'Look through the NIFTY 100 or 500 by price facts and rank. Information only.' },
-    { id: 'fundamentals', label: 'Fundamentals', hint: 'Company numbers for one stock. Information only.' },
-    { id: 'research', label: 'Broker reports', hint: 'Analyst reports you have saved. Information only.' },
-    { id: 'data', label: 'Calendar', hint: 'Results dates, dividends and other company events.' },
+    { id: 'stockcheck', label: 'Check a stock', hint: '' },
+    { id: 'brief', label: 'Morning news', hint: '' },
+    { id: 'market', label: 'Market', hint: '' },
+    { id: 'screen', label: 'Find stocks', hint: '' },
+    { id: 'fundamentals', label: 'Company numbers', hint: '' },
+    { id: 'research', label: 'Analyst reports', hint: 'Reports you have saved.' },
+    { id: 'data', label: 'Dates', hint: 'Results dates, dividends and other company events.' },
   ] },
 ]
 
@@ -81,8 +81,8 @@ export default function AppShell(props: {
             {menuOpen && (
               <div className="vt-menu" role="menu">
                 <div className="vt-menu-note">Signed in as {props.userId}</div>
-                <button role="menuitem" onClick={() => go('settings')}>Settings and alerts</button>
-                {props.isAdmin && <button role="menuitem" onClick={() => go('admin')}>Admin and Zerodha connection</button>}
+                <button role="menuitem" onClick={() => go('settings')}>Settings</button>
+                {props.isAdmin && <button role="menuitem" onClick={() => go('admin')}>Admin and Zerodha</button>}
                 <button role="menuitem" onClick={props.onLogout}>Sign out</button>
               </div>
             )}
@@ -108,7 +108,7 @@ export default function AppShell(props: {
           <div>
             <span>
               <strong>Zerodha is not connected today.</strong>{' '}
-              <span className="vt-soft">Prices shown are the last close, not the current price. The rules still run each night on NSE data.</span>
+              <span className="vt-soft">Prices are from the last close, not right now.</span>
             </span>
             {props.isAdmin && <button onClick={() => go('admin')}>Reconnect</button>}
           </div>

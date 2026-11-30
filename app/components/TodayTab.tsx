@@ -1,9 +1,10 @@
 "use client"
 
 /**
- * Today: the one page to open each day. What to buy and sell from the tested
- * rules, the book at a glance, news on the reader's stocks, and a few things
- * to look at. It reads what the other pages already load and places no orders.
+ * Today: the dashboard. Short steps for what to buy and sell, then the
+ * reader's money, news on their stocks, and what to stay away from. Few
+ * words, no app terms. It reads what the other pages already load and
+ * places no orders.
  */
 import React, { useCallback, useEffect, useState } from 'react'
 import type { DayTradeView, MonthlyView } from '@/lib/signals/service'
@@ -11,12 +12,11 @@ import type { PositionalView } from '@/lib/positional/service'
 import type { SplitView } from '@/lib/positional/split-service'
 import type { DividendView } from '@/lib/positional/dividend-service'
 import type { ListingView } from '@/lib/positional/listing-service'
-import type { MonthlyPlan } from '@/lib/portfolio/service'
+import type { BrokerHoldingRow, MonthlyPlan } from '@/lib/portfolio/service'
 import type { Brief } from '@/lib/brief/core'
 import { DEFAULT_CAPITAL, RESULTS_SLOTS, nextActions } from '@/lib/signals/actions'
-import { actionDay, bookSnapshot, headline, ideaGroups, todayActions, topNews } from '@/lib/today/core'
-import { isPlanFund } from '@/lib/portfolio/plan-core'
-import { ActionCard, rupees as money } from './vt'
+import { actionDay, bookSnapshot, ideaGroups, todayActions, topNews } from '@/lib/today/core'
+import { moneySummary, plainStep, stepHeadline, type Step } from '@/lib/today/plain'
 import { useUIStore, type ActiveTab } from '@/lib/stores/ui-store'
 
 export interface TodayData {
@@ -32,217 +32,227 @@ export interface TodayData {
   plan: MonthlyPlan | null
   performance: { book: { startingCapital: number; points: Array<{ date: string; value: number }> } | null; benchmark: Array<{ date: string; value: number }> } | null
   brief: Brief | null
+  /** The reader's real holdings at Zerodha. Null when it is not connected. */
+  brokerHoldings: BrokerHoldingRow[] | null
   perStock: number
   perDayTrade: number
 }
 
-const rupees = (n: number | null | undefined, digits = 0) => money(n, digits)
+const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const change = (n: number) => `${n >= 0 ? '+' : '−'}${rupees(Math.abs(n))}`
 const signed = (n: number, digits = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(digits)}%`
-const longDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const tone = (n: number) => (n > 0 ? 'vt-up' : n < 0 ? 'vt-down' : '')
+const longDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const shortDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-const SHOWN = 6
+const KITE_LOGIN = '/api/auth/kite/login'
+
+function StepRow({ n, step, done, onDone }: { n: number; step: Step; done: boolean; onDone: (done: boolean) => void }) {
+  const [why, setWhy] = useState(false)
+  return (
+    <div className="vt-step" data-done={done}>
+      <div className="vt-step-n">{n}</div>
+      <div>
+        <span className={step.side === 'BUY' ? 'vt-tag vt-tag-buy' : 'vt-tag vt-tag-sell'}>{step.verb.toUpperCase()}</span>
+        <div className="vt-step-name">{step.symbol}</div>
+      </div>
+      <div><div className="vt-step-label">How many</div><div>{step.howMany}</div></div>
+      <div><div className="vt-step-label">When</div><div>{step.when}</div></div>
+      <label className="vt-done"><input type="checkbox" checked={done} onChange={e => onDone(e.target.checked)} /> Done</label>
+      <div className="vt-step-extra">
+        {step.then && <>{step.then}. </>}
+        <button className="vt-link-btn" style={{ fontSize: 14 }} onClick={() => setWhy(v => !v)} aria-expanded={why}>{why ? 'Hide' : 'Why?'}</button>
+        {why && <div style={{ marginTop: 4, color: 'var(--vt-text-2)' }}>{step.why}.</div>}
+      </div>
+    </div>
+  )
+}
+
+function Money({ title, note, value, today, todayPct, overall, overallPct, overallLabel }: {
+  title: string; note: string; value: number; today: number | null; todayPct?: number | null; overall: number; overallPct: number | null; overallLabel: string
+}) {
+  return (
+    <section className="vt-card vt-stack" style={{ gap: 10 }}>
+      <div>
+        <div style={{ fontWeight: 600 }}>{title}</div>
+        <div className="vt-muted vt-small">{note}</div>
+      </div>
+      <div className="vt-big">{rupees(value)}</div>
+      <div className="vt-stack" style={{ gap: 4, fontSize: 14 }}>
+        {today != null && <div className="vt-row"><span className="vt-muted">Today</span><span className={`vt-mono ${tone(today)}`}>{change(today)}{todayPct != null ? ` (${signed(todayPct, 2)})` : ''}</span></div>}
+        <div className="vt-row"><span className="vt-muted">{overallLabel}</span><span className={`vt-mono ${tone(overall)}`}>{change(overall)}{overallPct != null ? ` (${signed(overallPct)})` : ''}</span></div>
+      </div>
+    </section>
+  )
+}
 
 export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) => void }) {
-  const [showAll, setShowAll] = useState(false)
-  const [showOptional, setShowOptional] = useState(false)
+  const [done, setDone] = useState<string[]>([])
+  const [showPractice, setShowPractice] = useState(false)
+  const [showDown, setShowDown] = useState(false)
+  const doneKey = `today.done.${data.istDate}`
+  useEffect(() => {
+    try { setDone(JSON.parse(localStorage.getItem(doneKey) ?? '[]')) } catch { /* no storage */ }
+  }, [doneKey])
+  const mark = (key: string, on: boolean) => {
+    const next = on ? [...new Set([...done, key])] : done.filter(k => k !== key)
+    setDone(next)
+    try { localStorage.setItem(doneKey, JSON.stringify(next)) } catch { /* no storage */ }
+  }
+
   const when = actionDay(data.istDate, data.istMinutes)
+  const dayWord = when.isToday ? 'Today' : shortDay(when.date)
+  const dayLabel = when.isToday ? 'today' : `on ${shortDay(when.date)}`
   const actions = data.day
     ? nextActions({ today: data.istDate, dayTrades: data.day.signals, positional: data.positional, splits: data.splits, dividends: data.dividends, listings: data.listings, monthly: data.monthly, perStock: data.perStock, perDayTrade: data.perDayTrade })
     : []
   const todo = todayActions(actions, data.monthly)
+  const steps = todo.items.map(a => plainStep(a, dayWord))
+  const real = steps.filter(s => s.realMoney), practice = steps.filter(s => !s.realMoney)
+  const PLAN_KEY = 'monthly-plan'
+  const total = real.length + (todo.plan ? 1 : 0)
+  const doneCount = real.filter(s => done.includes(s.key)).length + (todo.plan && done.includes(PLAN_KEY) ? 1 : 0)
+
   const book = data.plan?.book
   const snapshot = bookSnapshot(data.performance?.book, data.performance?.benchmark ?? [], book?.exists ? book.value : null)
-  const news = topNews(data.brief)
-  const ideas = ideaGroups({ ranking: data.plan?.ranking, modeLabel: data.plan?.modeInfo.label, exitRank: data.monthly?.exitRank, holdings: book?.holdings, brief: data.brief })
-  const avoid = data.listings?.avoid ?? []
-  const paperOpen = (data.positional?.open.length ?? 0) + (data.splits?.open.length ?? 0) + (data.dividends?.open.length ?? 0) + (data.listings?.open.length ?? 0)
-  const stocks = book?.holdings.filter(h => !isPlanFund(h.symbol)) ?? []
-  const fundValue = (book?.holdings ?? []).filter(h => isPlanFund(h.symbol)).reduce((t, h) => t + h.value, 0)
-  const shown = showAll ? todo.items : todo.items.slice(0, SHOWN)
-  const dayLabel = when.isToday ? 'today' : `on ${shortDay(when.date)}`
+  const practiceToday = book?.exists ? moneySummary(book.holdings) : null
+  const zerodha = data.brokerHoldings?.length ? moneySummary(data.brokerHoldings) : null
+  const allNews = topNews(data.brief, 8)
+  const mine = allNews.filter(n => n.held)
+  const news = mine.length ? mine.slice(0, 5) : allNews.slice(0, 3)
+  const nextInLine = ideaGroups({ ranking: data.plan?.ranking, modeLabel: data.plan?.modeInfo.label }, 5)[0]?.ideas ?? []
+  const avoid = (data.listings?.avoid ?? []).filter(l => l.phase === 'now')
 
   return (
-    <div className="vt-stack" style={{ gap: 28 }}>
-      <section className="vt-stack" style={{ gap: 4 }}>
-        <div className="vt-muted" style={{ fontSize: 14 }}>
-          {longDay(data.istDate)} · {when.marketOpen ? 'Market open' : 'Market closed'}
-          {data.day ? ` · prices are ${data.day.prices === 'live' ? 'live' : 'the last close'}` : ''}
-        </div>
-        <h1 className="vt-h1">{headline(todo.count, dayLabel)}</h1>
-        <div className="vt-muted">Everything here comes from a rule that was tested on 15 years of NSE data. The app places no orders: you place them with your broker.</div>
+    <div className="vt-stack" style={{ gap: 32 }}>
+      <section className="vt-stack" style={{ gap: 6 }}>
+        <div className="vt-muted" style={{ fontSize: 14 }}>{longDay(data.istDate)} · Market {when.marketOpen ? 'open' : 'closed'}</div>
+        <h1 className="vt-h1" style={{ fontSize: 34 }}>{stepHeadline(total, doneCount, dayLabel)}</h1>
+        {total === 0 && <div className="vt-soft">Most days are like this. You will get a Telegram message in the evening when there is something to do.</div>}
       </section>
 
-      <div className="vt-split">
-        <section className="vt-wide vt-stack" aria-labelledby="today-actions">
-          <h2 id="today-actions" className="vt-eyebrow">Buys and sells, in the order to do them</h2>
-
+      {total > 0 && (
+        <section className="vt-stack" aria-label="Steps">
           {todo.plan && (
-            <article className="vt-card vt-stack">
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                <span className="vt-tag vt-tag-live">LIVE RULE</span>
-                <span className="vt-muted vt-small">Monthly Plan · {todo.plan.modeLabel}</span>
-                <span className="vt-soft vt-small" style={{ marginLeft: 'auto' }}>Next session, any time</span>
-              </div>
+            <div className="vt-step" data-done={done.includes(PLAN_KEY)}>
+              <div className="vt-step-n">1</div>
               <div>
-                <h3 className="vt-h3">{todo.plan.kind === 'start' ? 'Start the Monthly Plan' : 'Place this month\'s plan orders'}</h3>
-                <div className="vt-soft">The plan reviews its 20 stocks once a month. These are the changes it asks for. Place the sells first.</div>
+                <span className="vt-tag vt-tag-live">ONCE A MONTH</span>
+                <div className="vt-step-name">Monthly update</div>
               </div>
-              <div className="vt-grid-3">
-                <div className="vt-stat"><div className="vt-stat-label">Stocks to sell</div><div className="vt-stat-value">{todo.plan.sells}</div></div>
-                <div className="vt-stat"><div className="vt-stat-label">Stocks to buy</div><div className="vt-stat-value">{todo.plan.buys}</div></div>
-                <div className="vt-stat"><div className="vt-stat-label">Money moving</div><div className="vt-stat-value">{rupees(todo.plan.buyValue + todo.plan.sellValue)}</div></div>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <button className="vt-btn-primary" onClick={() => go('plan')}>See the order list</button>
-                <button className="vt-btn" onClick={() => go('evidence')}>Why this rule</button>
-              </div>
-            </article>
-          )}
-          {todo.planBlocked && (
-            <div className="vt-card-dashed vt-small vt-muted">Monthly Plan: no orders to place now. {todo.planBlocked}</div>
-          )}
-
-          {shown.map(a => <ActionCard key={a.key} a={a} />)}
-          {todo.items.length > SHOWN && (
-            <button className="vt-btn" onClick={() => setShowAll(v => !v)}>{showAll ? 'Show fewer' : `Show all ${todo.items.length}`}</button>
-          )}
-
-          {!todo.count && (
-            <div className="vt-card vt-stack" style={{ gap: 6 }}>
-              <h3 className="vt-h3">No rule has a buy or a sell {dayLabel}</h3>
-              <div className="vt-soft">That is normal. The Monthly Plan trades once a month and the other rules wait for results, splits and dividends. The evening Telegram message tells you when something comes up.</div>
+              <div><div className="vt-step-label">What</div><div>{[todo.plan.sells ? `Sell ${todo.plan.sells}` : '', todo.plan.buys ? `${todo.plan.sells ? 'buy' : 'Buy'} ${todo.plan.buys}` : ''].filter(Boolean).join(', ')} {todo.plan.sells + todo.plan.buys === 1 ? 'stock' : 'stocks'}</div></div>
+              <div><div className="vt-step-label">When</div><div>{dayWord}, any time</div></div>
+              <label className="vt-done"><input type="checkbox" checked={done.includes(PLAN_KEY)} onChange={e => mark(PLAN_KEY, e.target.checked)} /> Done</label>
+              <div className="vt-step-extra">{todo.plan.sells > 0 && todo.plan.buys > 0 ? 'Sell first, then buy. ' : ''}<button className="vt-link-btn" style={{ fontSize: 14 }} onClick={() => go('plan')}>See the list</button></div>
             </div>
           )}
+          {real.map((s, i) => <StepRow key={s.key} n={i + 1 + (todo.plan ? 1 : 0)} step={s} done={done.includes(s.key)} onDone={on => mark(s.key, on)} />)}
+          <div className="vt-muted vt-small">
+            This app never places orders. You place them yourself in Kite. Share counts use {rupees(data.perStock)} for each stock.{' '}
+            <button className="vt-link-btn vt-small" onClick={() => go('signals')}>Change the amount</button>
+          </div>
+        </section>
+      )}
 
-          {todo.optional.length > 0 && (
-            <div className="vt-card-dashed vt-stack" style={{ gap: 10 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+      {(practice.length > 0 || todo.optional.length > 0) && (
+        <section className="vt-card vt-line-list">
+          {practice.length > 0 && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontWeight: 600 }}>{todo.optional.length} optional: past the loss limit</div>
-                  <div className="vt-muted vt-small">The tested rule has no stop. These are here only if you want to cap a loss.</div>
+                  <div style={{ fontWeight: 600 }}>{practice.length} practice {practice.length === 1 ? 'trade' : 'trades'}</div>
+                  <div className="vt-muted vt-small">We are still trying these out. No real money yet.</div>
                 </div>
-                <button className="vt-btn" onClick={() => setShowOptional(v => !v)}>{showOptional ? 'Hide' : 'Show'}</button>
+                <button className="vt-btn" onClick={() => setShowPractice(v => !v)}>{showPractice ? 'Hide' : 'Show'}</button>
               </div>
-              {showOptional && (
-                <div className="vt-scroll-x">
-                  <table className="vt-table">
-                    <thead><tr><th>Stock</th><th>Rule</th><th>Last price</th><th>Why</th></tr></thead>
-                    <tbody>
-                      {todo.optional.map(a => (
-                        <tr key={a.key}><td style={{ fontWeight: 600 }}>{a.symbol}</td><td className="vt-muted">{a.rule}</td><td className="vt-mono">{rupees(a.price, 2)}</td><td className="vt-soft">{a.why}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
+              {showPractice && (
+                <div className="vt-stack" style={{ gap: 6, marginTop: 10, fontSize: 14 }}>
+                  {practice.map(s => <div key={s.key}><b>{s.verb} {s.symbol}</b> <span className="vt-muted">· {s.howMany} · {s.when}{s.then ? ` · ${s.then}` : ''}</span></div>)}
                 </div>
               )}
             </div>
           )}
-
-          {avoid.length > 0 && (
-            <div className="vt-card vt-stack" style={{ gap: 10 }}>
-              <div>
-                <div style={{ fontWeight: 600 }}>Do not buy now: {avoid.length} new {avoid.length === 1 ? 'listing' : 'listings'}</div>
-                <div className="vt-muted vt-small">Early investors can start selling on these dates. In testing new listings fell in the 5 sessions before.</div>
+          {todo.optional.length > 0 && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{todo.optional.length} {todo.optional.length === 1 ? 'stock is' : 'stocks are'} down more than 15%</div>
+                  <div className="vt-muted vt-small">You do not have to sell. Selling now only limits the loss.</div>
+                </div>
+                <button className="vt-btn" onClick={() => setShowDown(v => !v)}>{showDown ? 'Hide' : 'Show'}</button>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {avoid.slice(0, 12).map(l => <span key={`${l.symbol}-${l.lockDate}`} className="vt-tag vt-tag-off">{l.symbol} · {shortDay(l.lockDate)}</span>)}
-                {avoid.length > 12 && <button className="vt-link-btn vt-small" onClick={() => go('signals')}>and {avoid.length - 12} more</button>}
-              </div>
+              {showDown && (
+                <div className="vt-stack" style={{ gap: 6, marginTop: 10, fontSize: 14 }}>
+                  {todo.optional.map(a => <div key={a.key}><b>{a.symbol}</b> <span className="vt-muted">· {plainStep(a, dayWord).why}</span></div>)}
+                </div>
+              )}
             </div>
           )}
         </section>
+      )}
 
-        <aside className="vt-side vt-stack">
-          <h2 className="vt-eyebrow">Your book</h2>
-          <section className="vt-card vt-stack" style={{ gap: 16 }}>
-            {book?.exists ? (
-              <>
-                <div>
-                  <div className="vt-muted vt-small">Paper book value</div>
-                  <div className="vt-mono" style={{ fontSize: 28 }}>{rupees(book.value)}</div>
-                  <div className={`vt-small ${book.pnl >= 0 ? 'vt-up' : 'vt-down'}`}>{rupees(Math.abs(book.pnl))} {book.pnl >= 0 ? 'gain' : 'loss'} since the start ({signed(book.pnlPct)})</div>
-                </div>
-                {snapshot && (
-                  <div className="vt-grid-2" style={{ gap: 12 }}>
-                    <div>
-                      <div className="vt-stat-label">Since {shortDay(snapshot.startedOn)}, against NIFTY 500</div>
-                      <div className="vt-stat-value">{snapshot.againstIndexPct == null ? 'n/a' : signed(snapshot.againstIndexPct)}</div>
-                    </div>
-                    <div>
-                      <div className="vt-stat-label">Down from its high</div>
-                      <div className="vt-stat-value">{signed(snapshot.fromHighPct)}</div>
-                    </div>
-                  </div>
-                )}
-                <div className="vt-divider vt-stack" style={{ gap: 8 }}>
-                  <div className="vt-row"><span className="vt-muted">{data.plan?.book.mode ? `${data.plan.book.mode[0].toUpperCase()}${data.plan.book.mode.slice(1)} plan, ${stocks.length} stocks` : `${stocks.length} stocks`}</span><span className="vt-mono">{rupees(book.invested - fundValue)}</span></div>
-                  {fundValue > 0 && <div className="vt-row"><span className="vt-muted">Gold, bond and US funds</span><span className="vt-mono">{rupees(fundValue)}</span></div>}
-                  <div className="vt-row"><span className="vt-muted">Cash</span><span className="vt-mono">{rupees(book.cash)}</span></div>
-                  <div className="vt-row"><span className="vt-muted">Paper trades open in other rules</span><span className="vt-mono">{paperOpen}</span></div>
-                </div>
-              </>
-            ) : (
-              <div className="vt-soft">You have not started a book yet. Open the Monthly Plan to start one on paper.</div>
-            )}
-            <button className="vt-link-btn" style={{ textAlign: 'left' }} onClick={() => go('plan')}>Open My book</button>
-          </section>
+      <section className="vt-stack">
+        <h2 className="vt-eyebrow">Your money</h2>
+        <div className="vt-grid-2">
+          {zerodha ? (
+            <Money title="At Zerodha" note="Your real shares." value={zerodha.value} today={zerodha.today} overall={zerodha.overall} overallPct={zerodha.overallPct} overallLabel="Since you bought" />
+          ) : (
+            <section className="vt-card vt-stack" style={{ gap: 10 }}>
+              <div style={{ fontWeight: 600 }}>At Zerodha</div>
+              <div className="vt-soft">{data.brokerHoldings ? 'No shares in your Zerodha account.' : 'Connect Zerodha to see your real shares here.'}</div>
+              {!data.brokerHoldings && <div><a className="vt-btn" href={KITE_LOGIN}>Connect Zerodha</a></div>}
+            </section>
+          )}
+          {book?.exists && practiceToday ? (
+            <Money
+              title="Practice account" note={`Pretend money that follows the monthly list. ${book.holdings.length} stocks.`} value={book.value}
+              today={practiceToday.today} overall={book.value - book.startingCapital} overallPct={snapshot?.sinceStartPct ?? book.pnlPct} overallLabel="Since the start"
+            />
+          ) : (
+            <section className="vt-card vt-stack" style={{ gap: 10 }}>
+              <div style={{ fontWeight: 600 }}>Practice account</div>
+              <div className="vt-soft">Not started yet. It lets you follow the monthly list with pretend money.</div>
+              <div><button className="vt-btn" onClick={() => go('plan')}>Start it</button></div>
+            </section>
+          )}
+        </div>
+        <div><button className="vt-link-btn" onClick={() => go('plan')}>See all my stocks</button></div>
+      </section>
 
-          <section className="vt-card-dashed vt-stack" style={{ gap: 8 }}>
-            <h3 style={{ fontSize: 16, fontWeight: 600 }}>How to read this page</h3>
-            <div className="vt-small vt-soft"><span className="vt-tag vt-tag-live">LIVE RULE</span> A rule that passed testing. Its orders are meant to be placed with money.</div>
-            <div className="vt-small vt-soft"><span className="vt-tag vt-tag-paper">PAPER</span> A newer rule. The app tracks it without money until it has a record.</div>
-            <div className="vt-small vt-muted">The Look up pages are information. Nothing on them has been tested as a way to trade, so they never put a buy or sell here.</div>
-            <button className="vt-link-btn vt-small" style={{ textAlign: 'left' }} onClick={() => go('evidence')}>See how each rule tested</button>
-          </section>
-        </aside>
-      </div>
-
-      <div className="vt-split">
-        <section className="vt-wide vt-stack" aria-labelledby="today-news">
-          <h2 id="today-news" className="vt-eyebrow">News</h2>
-          <div className="vt-card vt-stack">
-            {data.brief ? (
-              <>
-                <div className="vt-stack" style={{ gap: 6 }}>
-                  <div className="vt-muted vt-small">The market on {shortDay(data.brief.asOf)}</div>
-                  {data.brief.summary.slice(0, 3).map((line, i) => <div key={i} className="vt-soft">{line}</div>)}
-                </div>
-                <div className="vt-divider vt-stack" style={{ gap: 12 }}>
-                  <div className="vt-muted vt-small">Company filings since the close{news.some(n => n.held) ? ', your stocks first' : ''}</div>
-                  {news.length ? news.map((n, i) => (
-                    <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
-                      <span style={{ fontWeight: 600, minWidth: 110 }}>{n.symbol}{n.held && <span className="vt-tag vt-tag-live" style={{ marginLeft: 6 }}>HELD</span>}</span>
-                      <span className="vt-soft" style={{ minWidth: 0 }}>
-                        {n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>{n.text}</a> : n.text}
-                        <span className="vt-muted vt-small"> · {n.category}</span>
-                      </span>
-                    </div>
-                  )) : <div className="vt-muted">{data.brief.filingsAvailable ? 'No material filings since the close.' : 'Filings are not being collected yet.'}</div>}
-                </div>
-                <button className="vt-link-btn" style={{ textAlign: 'left' }} onClick={() => go('brief')}>Open the full morning brief</button>
-              </>
-            ) : <div className="vt-muted">The brief is not ready yet.</div>}
+      <div className="vt-grid-2" style={{ alignItems: 'start' }}>
+        <section className="vt-stack">
+          <h2 className="vt-eyebrow">{mine.length ? 'News on your stocks' : 'Company news'}</h2>
+          <div className="vt-card vt-line-list">
+            {news.length ? news.map((n, i) => (
+              <div key={i}>
+                <b>{n.symbol}</b>{' '}
+                {n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>{n.text}</a> : <span className="vt-soft">{n.text}</span>}
+              </div>
+            )) : <div className="vt-muted">No company news since the market closed.</div>}
+            <div><button className="vt-link-btn" onClick={() => go('brief')}>More news</button></div>
           </div>
         </section>
 
-        <aside className="vt-side vt-stack" aria-labelledby="today-ideas">
-          <h2 id="today-ideas" className="vt-eyebrow">Ideas to look at</h2>
-          {ideas.length ? ideas.map(g => (
-            <section key={g.title} className="vt-card vt-stack" style={{ gap: 10 }}>
+        <section className="vt-stack">
+          <h2 className="vt-eyebrow">Good to know</h2>
+          <div className="vt-card vt-line-list">
+            {avoid.length > 0 && (
               <div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                  <h3 style={{ fontSize: 16, fontWeight: 600 }}>{g.title}</h3>
-                  {!g.tested && <span className="vt-tag vt-tag-off">NOT TESTED</span>}
-                </div>
-                <div className="vt-muted vt-small">{g.about}</div>
+                <div style={{ fontWeight: 600 }}>Do not buy these new listings this week</div>
+                <div className="vt-soft" style={{ fontSize: 14 }}>{avoid.slice(0, 8).map(l => l.symbol).join(', ')}{avoid.length > 8 ? ` and ${avoid.length - 8} more` : ''}</div>
+                <div className="vt-muted vt-small">Early investors can start selling soon. New shares often fall just before that.</div>
               </div>
-              {g.ideas.map(i => (
-                <div key={i.symbol} className="vt-row"><span style={{ fontWeight: 600 }}>{i.symbol}</span><span className="vt-muted" style={{ textAlign: 'right' }}>{i.note}</span></div>
-              ))}
-            </section>
-          )) : <div className="vt-card vt-muted">Nothing to show yet.</div>}
-          <div className="vt-muted vt-small">Ideas are not actions. A stock moves to the list on the left only when a tested rule calls for it.</div>
-        </aside>
+            )}
+            {nextInLine.length > 0 && (
+              <div>
+                <div style={{ fontWeight: 600 }}>Next in line for the monthly list</div>
+                <div className="vt-soft" style={{ fontSize: 14 }}>{nextInLine.map(i => i.symbol).join(', ')}</div>
+                <div className="vt-muted vt-small">Nothing to do now. One of these comes in when a stock drops out.</div>
+              </div>
+            )}
+            {!avoid.length && !nextInLine.length && <div className="vt-muted">Nothing to flag.</div>}
+            <div><button className="vt-link-btn" onClick={() => go('evidence')}>Why trust these steps?</button></div>
+          </div>
+        </section>
       </div>
     </div>
   )
@@ -270,15 +280,16 @@ export default function TodayTab() {
       mode = localStorage.getItem(MODE_KEY) ?? ''
     } catch { /* no storage */ }
     try {
-      // The signals are the page; the rest fills in as it arrives and may be missing
-      const [signals, plan, performance, brief] = await Promise.all([
+      // The steps are the page; the rest fills in as it arrives and may be missing
+      const [signals, plan, performance, brief, live] = await Promise.all([
         json('/api/signals'),
         json(`/api/model-portfolio/plan${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`).catch(() => null),
         json('/api/model-portfolio/performance').catch(() => null),
         json('/api/brief').catch(() => null),
+        json('/api/model-portfolio/live').catch(() => null),
       ])
-      if (!signals?.success) throw new Error(signals?.error || 'Could not load today\'s actions')
-      // The ideas need the ranking in the mode the book follows, which is only known once the plan is back
+      if (!signals?.success) throw new Error(signals?.error || 'Could not load today\'s steps')
+      // The list of who is next needs the ranking in the mode the book follows, which is only known once the plan is back
       let planData: MonthlyPlan | null = plan?.success ? plan.plan : null
       if (planData?.book.mode && planData.book.mode !== planData.mode) {
         const again = await json(`/api/model-portfolio/plan?mode=${planData.book.mode}`).catch(() => null)
@@ -292,6 +303,7 @@ export default function TodayTab() {
         plan: planData,
         performance: performance?.success ? performance : null,
         brief: brief?.success ? brief.brief : null,
+        brokerHoldings: live?.success ? live.brokerHoldings ?? null : null,
         perStock, perDayTrade,
       })
       setError(null)
@@ -301,6 +313,6 @@ export default function TodayTab() {
   useEffect(() => { load() }, [load])
 
   if (error && !data) return <div className="error">{error} <button className="vt-btn" style={{ marginLeft: 12 }} onClick={load}>Try again</button></div>
-  if (!data) return <div className="loading">Working out what there is to do today…</div>
+  if (!data) return <div className="loading">Checking what there is to do today…</div>
   return <TodayView data={data} go={setActiveTab} />
 }
