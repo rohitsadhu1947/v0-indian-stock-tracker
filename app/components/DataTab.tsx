@@ -7,209 +7,38 @@ import FinancialsViewer from './FinancialsViewer'
 import EarningsAnalyzer from './EarningsAnalyzer'
 
 /**
- * Data Tab
- * Central hub for:
- * - Earnings Calendar (upcoming corporate events)
- * - Financial Data Upload (quarterly/annual financials)
- * - View Uploaded Data (browse all uploaded financials)
- * - Earnings Analyzer (coming soon)
+ * Dates: company dates coming up, plus three small tools that work on
+ * company numbers the reader adds: look at them, add them, and a check of
+ * a stock before its results.
  */
+const SECTIONS = [
+  { id: 'calendar', label: 'Dates' },
+  { id: 'analyzer', label: 'Check before results' },
+  { id: 'view', label: 'Company numbers' },
+  { id: 'upload', label: 'Add numbers' },
+] as const
+
 export default function DataTab() {
   const [activeSection, setActiveSection] = useState<'calendar' | 'upload' | 'view' | 'analyzer'>('calendar')
 
   return (
-    <div style={{
-      minHeight: '600px',
-      background: 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
-      padding: '30px',
-      borderRadius: '20px'
-    }}>
-      {/* Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '24px'
-      }}>
-        <div>
-          <h2 style={{ margin: '0 0 8px 0', fontSize: '1.8em' }}>
-            📁 Data Hub
-          </h2>
-          <p style={{ margin: 0, opacity: 0.8, fontSize: '0.95em' }}>
-            Earnings calendar, financial data upload, and analysis tools
-          </p>
-        </div>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 4 }}>
+        <h1 className="vt-h1">Dates</h1>
+        <div className="vt-soft">Company dates coming up: results, dividends, splits.</div>
+        <div className="vt-muted vt-small">Info only. Do not trade on this.</div>
+      </section>
+
+      <div className="vt-chips" role="group" aria-label="Choose what to see">
+        {SECTIONS.map(s => (
+          <button key={s.id} className="vt-chip" aria-pressed={activeSection === s.id} onClick={() => setActiveSection(s.id)}>{s.label}</button>
+        ))}
       </div>
 
-      {/* Section Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '8px',
-        marginBottom: '24px',
-        flexWrap: 'wrap'
-      }}>
-        <SectionButton 
-          active={activeSection === 'calendar'}
-          onClick={() => setActiveSection('calendar')}
-          icon="📅"
-          label="Earnings Calendar"
-        />
-        <SectionButton 
-          active={activeSection === 'upload'}
-          onClick={() => setActiveSection('upload')}
-          icon="📤"
-          label="Upload Financials"
-        />
-        <SectionButton 
-          active={activeSection === 'view'}
-          onClick={() => setActiveSection('view')}
-          icon="👁️"
-          label="View Data"
-        />
-        <SectionButton 
-          active={activeSection === 'analyzer'}
-          onClick={() => setActiveSection('analyzer')}
-          icon="🔬"
-          label="Earnings Analyzer"
-        />
-      </div>
-
-      {/* Content */}
-      {activeSection === 'calendar' && (
-        <div>
-          <div style={{
-            background: 'rgba(0, 0, 0, 0.2)',
-            borderRadius: '16px',
-            padding: '20px',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 12px 0' }}>📅 Upcoming Corporate Events</h3>
-            <p style={{ margin: 0, opacity: 0.8, fontSize: '0.9em' }}>
-              Track earnings announcements, dividends, splits, and other corporate actions.
-              Use this to prioritize which stocks need financial data uploaded.
-            </p>
-          </div>
-          <EventCalendar />
-        </div>
-      )}
-
-      {activeSection === 'upload' && (
-        <div>
-          <div style={{
-            background: 'rgba(0, 0, 0, 0.2)',
-            borderRadius: '16px',
-            padding: '20px',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 12px 0' }}>📤 Upload Financial Data</h3>
-            <p style={{ margin: 0, opacity: 0.8, fontSize: '0.9em' }}>
-              Upload quarterly and annual financial data for stocks. This data is used 
-              for earnings analysis and historical comparison.
-            </p>
-            <div style={{
-              marginTop: '12px',
-              padding: '12px',
-              background: 'rgba(210, 153, 34, 0.15)',
-              borderRadius: '8px',
-              border: '1px solid rgba(210, 153, 34, 0.3)',
-              fontSize: '0.9em'
-            }}>
-              💡 <strong>Priority:</strong> Upload data for stocks with earnings this week first!
-              Check the Calendar tab to see upcoming announcements.
-            </div>
-          </div>
-          <FinancialsUpload />
-        </div>
-      )}
-
-      {activeSection === 'view' && (
-        <div>
-          <div style={{
-            background: 'rgba(0, 0, 0, 0.2)',
-            borderRadius: '16px',
-            padding: '20px',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 12px 0' }}>👁️ View Uploaded Data</h3>
-            <p style={{ margin: 0, opacity: 0.8, fontSize: '0.9em' }}>
-              Browse all uploaded financial data. Click on a stock to see quarterly trends,
-              growth metrics, and automatic analysis.
-            </p>
-          </div>
-          <FinancialsViewer />
-        </div>
-      )}
-
-      {activeSection === 'analyzer' && (
-        <div>
-          <div style={{
-            background: 'rgba(0, 0, 0, 0.2)',
-            borderRadius: '16px',
-            padding: '20px',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 12px 0' }}>🔬 Pre-Earnings Analyzer</h3>
-            <p style={{ margin: 0, opacity: 0.8, fontSize: '0.9em' }}>
-              Comprehensive analysis before earnings: price setup, financial trends, historical reactions, 
-              news sentiment, and trading verdict with entry/exit levels.
-            </p>
-          </div>
-          <EarningsAnalyzer />
-        </div>
-      )}
+      {activeSection === 'calendar' && <EventCalendar />}
+      {activeSection === 'upload' && <FinancialsUpload />}
+      {activeSection === 'view' && <FinancialsViewer />}
+      {activeSection === 'analyzer' && <EarningsAnalyzer />}
     </div>
   )
 }
-
-function SectionButton({ 
-  active, 
-  onClick, 
-  icon, 
-  label, 
-  badge 
-}: { 
-  active: boolean
-  onClick: () => void
-  icon: string
-  label: string
-  badge?: string
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        padding: '12px 20px',
-        background: active 
-          ? 'rgba(255, 255, 255, 0.2)' 
-          : 'rgba(0, 0, 0, 0.2)',
-        border: active 
-          ? '2px solid rgba(255, 255, 255, 0.4)' 
-          : '2px solid rgba(255, 255, 255, 0.1)',
-        borderRadius: '12px',
-        cursor: 'pointer',
-        fontSize: '1em',
-        fontWeight: active ? 'bold' : 'normal',
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        transition: 'all 0.2s ease'
-      }}
-    >
-      <span>{icon}</span>
-      <span>{label}</span>
-      {badge && (
-        <span style={{
-          fontSize: '0.7em',
-          padding: '2px 6px',
-          background: 'rgba(210, 153, 34, 0.3)',
-          borderRadius: '4px',
-          color: '#f2cc60'
-        }}>
-          {badge}
-        </span>
-      )}
-    </button>
-  )
-}
-

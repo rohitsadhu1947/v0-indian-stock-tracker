@@ -8,6 +8,7 @@ import React from 'react'
 import type { Action } from '@/lib/signals/actions'
 import type { Caution } from '@/lib/positional/caution'
 import CautionNote from './CautionNote'
+import type { Step } from '@/lib/today/plain'
 
 export const rupees = (n: number | null | undefined, digits = 2) => (n == null ? 'n/a' : `₹${n.toLocaleString('en-IN', { maximumFractionDigits: digits })}`)
 export const signedPct = (n: number, digits = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(digits)}%`
@@ -25,9 +26,9 @@ export function SideTag({ side, children }: { side: Action['side']; children?: R
   return <span className={SIDE[side].cls}>{children ?? SIDE[side].label}</span>
 }
 
-/** LIVE RULE for a rule meant for money, PAPER for one tracked without it. */
+/** REAL MONEY for a method that passed its tests, PRACTICE for one still being tried without money. */
 export function RuleTag({ paper, short }: { paper: boolean; short?: boolean }) {
-  return <span className={paper ? 'vt-tag vt-tag-paper' : 'vt-tag vt-tag-live'}>{paper ? 'PAPER' : short ? 'LIVE' : 'LIVE RULE'}</span>
+  return <span className={paper ? 'vt-tag vt-tag-paper' : 'vt-tag vt-tag-live'}>{paper ? 'PRACTICE' : short ? 'REAL' : 'REAL MONEY'}</span>
 }
 
 export function Stat({ label, value, tone, note }: { label: string; value: React.ReactNode; tone?: string; note?: React.ReactNode }) {
@@ -125,3 +126,29 @@ export function ActionCard({ a, caution, detail }: { a: Action; caution?: Cautio
     </article>
   )
 }
+
+/**
+ * One step on a list of things to do: buy or sell, the stock, how many, when, a Done tick,
+ * and one sentence of why on request. The same row on the dashboard and the buy and sell list.
+ */
+export function StepRow({ n, step, done, onDone }: { n: number; step: Step; done: boolean; onDone: (done: boolean) => void }) {
+  const [why, setWhy] = React.useState(false)
+  return (
+    <div className="vt-step" data-done={done}>
+      <div className="vt-step-n">{n}</div>
+      <div>
+        <span className={step.side === 'BUY' ? 'vt-tag vt-tag-buy' : 'vt-tag vt-tag-sell'}>{step.verb.toUpperCase()}</span>
+        <div className="vt-step-name">{step.symbol}</div>
+      </div>
+      <div><div className="vt-step-label">How many</div><div>{step.howMany}</div></div>
+      <div><div className="vt-step-label">When</div><div>{step.when}</div></div>
+      <label className="vt-done"><input type="checkbox" checked={done} onChange={e => onDone(e.target.checked)} /> Done</label>
+      <div className="vt-step-extra">
+        {step.then && <>{step.then}. </>}
+        <button className="vt-link-btn" style={{ fontSize: 14 }} onClick={() => setWhy(v => !v)} aria-expanded={why}>{why ? 'Hide' : 'Why?'}</button>
+        {why && <div style={{ marginTop: 4, color: 'var(--vt-text-2)' }}>{step.why}.</div>}
+      </div>
+    </div>
+  )
+}
+

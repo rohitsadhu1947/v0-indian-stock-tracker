@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { plainWords } from '@/lib/today/plain'
+import { Table } from './vt'
 
 interface CorporateEvent {
   id: string
@@ -51,10 +53,10 @@ export default function EventCalendar() {
       if (result.success) {
         setData(result)
       } else {
-        setError(result.error || 'Failed to fetch events')
+        setError(result.error || 'Could not load the dates. Please try again.')
       }
     } catch (err: any) {
-      setError(err.message || 'Network error')
+      setError(err.message || 'Could not load the dates. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -64,34 +66,20 @@ export default function EventCalendar() {
     fetchEvents()
   }, [])
 
-  const getEventEmoji = (type: string): string => {
-    const emojis: Record<string, string> = {
-      'EARNINGS': '📊',
-      'DIVIDEND': '💰',
-      'SPLIT': '✂️',
-      'BONUS': '🎁',
-      'AGM': '🏛️',
-      'EGM': '📋',
-      'RIGHTS': '📜',
-      'BUYBACK': '🔄',
-      'BOARD_MEETING': '👔'
+  /** The kind of event in everyday words. */
+  const eventWord = (type: string): string => {
+    const words: Record<string, string> = {
+      'EARNINGS': 'Results',
+      'DIVIDEND': 'Dividend',
+      'SPLIT': 'Share split',
+      'BONUS': 'Bonus shares',
+      'AGM': 'Yearly meeting',
+      'EGM': 'Special meeting',
+      'RIGHTS': 'Rights issue',
+      'BUYBACK': 'Buyback',
+      'BOARD_MEETING': 'Board meeting'
     }
-    return emojis[type] || '📅'
-  }
-
-  const getEventColor = (type: string): string => {
-    const colors: Record<string, string> = {
-      'EARNINGS': '#2f81f7',
-      'DIVIDEND': '#3fb950',
-      'SPLIT': '#2f81f7',
-      'BONUS': '#d29922',
-      'AGM': '#2f81f7',
-      'EGM': '#2f81f7',
-      'RIGHTS': '#2f81f7',
-      'BUYBACK': '#3fb950',
-      'BOARD_MEETING': '#8b949e'
-    }
-    return colors[type] || '#9da7b3'
+    return words[type] || type.replace(/_/g, ' ').toLowerCase()
   }
 
   const formatDate = (dateStr: string): string => {
@@ -109,238 +97,63 @@ export default function EventCalendar() {
     })
   }
 
-  if (loading && !data) {
-    return (
-      <div style={{
-        background: 'rgba(0, 0, 0, 0.3)',
-        borderRadius: '16px',
-        padding: '20px',
-        marginBottom: '20px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '1.5em' }}>📅</span>
-          <span style={{ color: 'rgba(255,255,255,0.7)' }}>Loading event calendar...</span>
-        </div>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div style={{
-        background: 'rgba(248, 81, 73, 0.15)',
-        borderRadius: '16px',
-        padding: '20px',
-        marginBottom: '20px'
-      }}>
-        <span style={{ color: '#f85149' }}>⚠️ {error}</span>
-      </div>
-    )
-  }
-
+  if (loading && !data) return <div className="loading">Loading…</div>
+  if (error) return <div className="error">{error}</div>
   if (!data) return null
 
   const renderEventList = (events: CorporateEvent[]) => {
-    if (events.length === 0) {
-      return (
-        <div style={{ 
-          textAlign: 'center', 
-          padding: '30px', 
-          opacity: 0.5 
-        }}>
-          No events found
-        </div>
-      )
-    }
-
+    if (events.length === 0) return <div className="vt-muted">Nothing coming up here.</div>
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        {events.slice(0, 10).map((event) => (
-          <div 
-            key={event.id}
-            style={{
-              background: 'rgba(0,0,0,0.2)',
-              borderRadius: '12px',
-              padding: '15px',
-              borderLeft: `4px solid ${event.color || getEventColor(event.eventType)}`,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start'
-            }}
-          >
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '5px' }}>
-                <span>{event.emoji || getEventEmoji(event.eventType)}</span>
-                <span style={{ fontWeight: 'bold' }}>{event.symbol}</span>
-                <span style={{
-                  background: `${event.color || getEventColor(event.eventType)}30`,
-                  color: event.color || getEventColor(event.eventType),
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  fontSize: '0.75em'
-                }}>
-                  {event.eventType.replace('_', ' ')}
-                </span>
-                {event.impact === 'HIGH' && (
-                  <span style={{
-                    background: 'rgba(248, 81, 73, 0.2)',
-                    color: '#f85149',
-                    padding: '2px 6px',
-                    borderRadius: '8px',
-                    fontSize: '0.7em'
-                  }}>
-                    HIGH IMPACT
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: '0.85em', opacity: 0.8 }}>
-                {event.companyName}
-              </div>
-              {event.details?.description && (
-                <div style={{ fontSize: '0.8em', opacity: 0.6, marginTop: '4px' }}>
-                  {event.details.description}
-                </div>
-              )}
-            </div>
-            <div style={{ 
-              textAlign: 'right',
-              minWidth: '80px'
-            }}>
-              <div style={{ 
-                fontWeight: 'bold',
-                color: formatDate(event.eventDate) === 'Today' ? '#d29922' : 'inherit'
-              }}>
-                {formatDate(event.eventDate)}
-              </div>
-              <div style={{ fontSize: '0.75em', opacity: 0.6 }}>
-                {event.source}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <Table
+        head={['Date', 'Company', 'What', 'Detail']}
+        keys={events.map(e => e.id)}
+        limit={10}
+        rows={events.map(event => [
+          <span key="d" style={{ fontWeight: formatDate(event.eventDate) === 'Today' ? 700 : undefined }}>{formatDate(event.eventDate)}</span>,
+          <span key="c"><b>{event.symbol}</b><div className="vt-muted" style={{ fontSize: 12, whiteSpace: 'normal' }}>{event.companyName}</div></span>,
+          eventWord(event.eventType),
+          <span key="x" className="vt-soft" style={{ display: 'inline-block', minWidth: 160, maxWidth: 360, whiteSpace: 'normal' }}>{event.details?.description ? plainWords(event.details.description) : ''}</span>,
+        ])}
+      />
     )
   }
 
   const tabs = [
-    { id: 'week', label: '📆 This Week', count: data.thisWeek.length },
-    { id: 'earnings', label: '📊 Earnings', count: data.upcomingEarnings.length },
-    { id: 'dividends', label: '💰 Dividends', count: data.upcomingDividends.length },
-    { id: 'actions', label: '🎁 Actions', count: data.upcomingActions.length },
+    { id: 'week', label: 'This week', count: data.thisWeek.length },
+    { id: 'earnings', label: 'Results', count: data.upcomingEarnings.length },
+    { id: 'dividends', label: 'Dividends', count: data.upcomingDividends.length },
+    { id: 'actions', label: 'Splits and bonuses', count: data.upcomingActions.length },
   ]
 
   return (
-    <div style={{
-      background: 'rgba(0, 0, 0, 0.3)',
-      borderRadius: '16px',
-      padding: '20px',
-      marginBottom: '20px'
-    }}>
-      {/* Header */}
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        marginBottom: '20px'
-      }}>
-        <div>
-          <h3 style={{ margin: 0, fontSize: '1.3em' }}>📅 Event Calendar</h3>
-          <div style={{ fontSize: '0.85em', opacity: 0.7 }}>
-            {data.stats.totalEvents} upcoming events • {data.stats.earningsThisWeek} earnings this week
-          </div>
-        </div>
-        <button
-          onClick={fetchEvents}
-          disabled={loading}
-          style={{
-            background: 'rgba(47, 129, 247, 0.2)',
-            border: '1px solid rgba(47, 129, 247, 0.5)',
-            borderRadius: '8px',
-            padding: '8px 16px',
-            color: '#2f81f7',
-            cursor: loading ? 'wait' : 'pointer',
-            opacity: loading ? 0.5 : 1
-          }}
-        >
-          🔄 Refresh
-        </button>
-      </div>
-
-      {/* Today Alerts */}
+    <div className="vt-stack">
       {data.todayAlerts.length > 0 && (
-        <div style={{
-          background: 'rgba(210, 153, 34, 0.15)',
-          border: '1px solid rgba(210, 153, 34, 0.3)',
-          borderRadius: '12px',
-          padding: '15px',
-          marginBottom: '20px'
-        }}>
-          <div style={{ fontWeight: 'bold', marginBottom: '10px', color: '#d29922' }}>
-            ⚡ TODAY'S EVENTS
-          </div>
+        <div className="vt-note vt-stack" style={{ gap: 4 }}>
+          <div style={{ fontWeight: 600 }}>Today</div>
           {data.todayAlerts.map(event => (
-            <div key={event.id} style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '10px',
-              marginBottom: '8px'
-            }}>
-              <span>{getEventEmoji(event.eventType)}</span>
-              <span style={{ fontWeight: 'bold' }}>{event.symbol}</span>
-              <span style={{ opacity: 0.8 }}>{event.details?.description || event.eventType}</span>
-            </div>
+            <div key={event.id}><b>{event.symbol}</b> <span className="vt-soft">{event.details?.description ? plainWords(event.details.description) : eventWord(event.eventType)}</span></div>
           ))}
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '5px', 
-        marginBottom: '15px',
-        overflowX: 'auto'
-      }}>
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            style={{
-              background: activeTab === tab.id ? 'rgba(47, 129, 247, 0.3)' : 'rgba(0,0,0,0.2)',
-              border: activeTab === tab.id ? '1px solid rgba(47, 129, 247, 0.5)' : '1px solid transparent',
-              borderRadius: '8px',
-              padding: '10px 15px',
-              color: activeTab === tab.id ? '#79c0ff' : 'rgba(255,255,255,0.7)',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              fontSize: '0.9em'
-            }}
-          >
-            {tab.label} ({tab.count})
-          </button>
-        ))}
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="vt-chips" role="group" aria-label="Choose the kind of date">
+          {tabs.map(tab => (
+            <button key={tab.id} className="vt-chip" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id as any)}>
+              {tab.label}<span className="vt-count">{tab.count}</span>
+            </button>
+          ))}
+        </div>
+        <button className="vt-btn" onClick={fetchEvents} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
       </div>
 
-      {/* Event List */}
-      <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+      <section className="vt-card vt-stack" style={{ gap: 10 }}>
         {activeTab === 'week' && renderEventList(data.thisWeek)}
         {activeTab === 'earnings' && renderEventList(data.upcomingEarnings)}
         {activeTab === 'dividends' && renderEventList(data.upcomingDividends)}
         {activeTab === 'actions' && renderEventList(data.upcomingActions)}
-      </div>
-
-      {/* Footer */}
-      <div style={{ 
-        marginTop: '15px',
-        paddingTop: '10px',
-        borderTop: '1px solid rgba(255,255,255,0.1)',
-        display: 'flex',
-        justifyContent: 'space-between',
-        fontSize: '0.75em',
-        opacity: 0.6
-      }}>
-        <span>Source: {data.dataSource}</span>
-        <span>{data.cached ? '📦 Cached' : '🔄 Fresh'}</span>
-      </div>
+        <div className="vt-muted vt-small">From {data.dataSource}.</div>
+      </section>
     </div>
   )
 }

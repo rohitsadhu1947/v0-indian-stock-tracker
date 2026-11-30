@@ -34,31 +34,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback
       return (
-        <div style={{
-          padding: '24px',
-          background: 'rgba(248, 81, 73, 0.1)',
-          border: '1px solid rgba(248, 81, 73, 0.4)',
-          borderRadius: '8px',
-          margin: '16px 0',
-        }}>
-          <strong style={{ color: '#f85149' }}>Something went wrong</strong>
-          <p style={{ marginTop: '8px', opacity: 0.8, fontSize: '0.9em' }}>
-            {this.state.error?.message ?? 'An unexpected error occurred.'}
-          </p>
-          <button
-            onClick={this.handleRetry}
-            style={{
-              marginTop: '12px',
-              padding: '6px 16px',
-              background: 'rgba(248, 81, 73, 0.2)',
-              border: '1px solid rgba(248, 81, 73, 0.4)',
-              borderRadius: '4px',
-              color: '#fff',
-              cursor: 'pointer',
-            }}
-          >
-            Retry
-          </button>
+        <div className="vt-card vt-stack" role="alert" style={{ gap: 12, alignItems: 'flex-start' }}>
+          <div>Something went wrong on this page.</div>
+          <button className="vt-btn" onClick={this.handleRetry}>Try again</button>
         </div>
       )
     }

@@ -3,6 +3,7 @@
  * a person can follow without knowing the app's terms. Pure functions.
  */
 import type { Action } from '@/lib/signals/actions'
+import type { Caution } from '@/lib/positional/caution'
 
 export interface Step {
   key: string
@@ -93,4 +94,31 @@ export function moneySummary(rows: ReadonlyArray<{ value: number; cost: number; 
   // Yesterday's value of each holding from today's percent move
   const today = rows.reduce((t, h) => t + (h.dayChangePct == null ? 0 : h.value - h.value / (1 + h.dayChangePct / 100)), 0)
   return { value, today, overall: value - cost, overallPct: cost > 0 ? (value / cost - 1) * 100 : null }
+}
+
+/** Text from the server in everyday words: `plainWords` plus the names the pages no longer use. */
+export function plainText(text: string): string {
+  return plainWords(text)
+    .replace(/\b[Rr]ank (\d+)/g, 'number $1 on the list')
+    .replace(/\b(the )?Monthly Plan\b/g, 'the monthly list')
+    .replace(/\bpaper book\b/g, 'practice account')
+    .replace(/\bpaper\b/g, 'practice')
+    .replace(/\brebalance\b/g, 'monthly update')
+    .replace(/\bRebalance\b/g, 'Monthly update')
+}
+
+const dayMonth = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** The warning that a share split or bonus is near, in two short sentences. */
+export function plainCaution(c: Caution): string {
+  const what = c.kind === 'split' ? 'Share split' : 'Bonus shares'
+  return c.phase === 'before'
+    ? `${what} on ${dayMonth(c.exDate)}. Shares often lag for about a month after one.`
+    : `${what} on ${dayMonth(c.exDate)}. Shares often lag after one, until about ${dayMonth(c.until)}.`
+}
+
+/** The monthly update as a few words: "Sell 3, buy 2 stocks". */
+export function monthlyWhat(sells: number, buys: number): string {
+  const parts = [sells ? `Sell ${sells}` : '', buys ? `${sells ? 'buy' : 'Buy'} ${buys}` : ''].filter(Boolean)
+  return `${parts.join(', ')} ${sells + buys === 1 ? 'stock' : 'stocks'}`
 }

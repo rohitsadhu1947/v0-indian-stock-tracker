@@ -1,6 +1,16 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { More, Stat, rupees, signedPct, toneOf } from './vt'
+
+const VIEW_WORDS: Record<string, string> = { BULLISH: 'Positive', NEUTRAL: 'Neutral', BEARISH: 'Negative' }
+const VIEW_TONE: Record<string, string> = { BULLISH: 'vt-up', BEARISH: 'vt-down' }
+const reportDay = (iso: string) => {
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+/** "STRONG_BUY" as "Strong buy". */
+const sentenceCase = (text: string) => { const t = text.replace(/_/g, ' ').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1) }
 
 interface AnalystReport {
   id: number
@@ -47,7 +57,7 @@ export default function ResearchTab(): JSX.Element {
       const response = await fetch('/api/reports/upload?limit=50')
       
       if (!response.ok) {
-        throw new Error('Failed to fetch reports')
+        throw new Error('Could not load your reports. Please try again.')
       }
 
       const data = await response.json()
@@ -63,12 +73,12 @@ export default function ResearchTab(): JSX.Element {
 
   async function uploadReport() {
     if (!useTextInput && !uploadFile) {
-      alert('Please select a PDF file')
+      alert('Pick a PDF file first.')
       return
     }
     
     if (useTextInput && !uploadText.trim()) {
-      alert('Please enter report text')
+      alert('Paste the report text first.')
       return
     }
 
@@ -95,11 +105,11 @@ export default function ResearchTab(): JSX.Element {
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || 'Upload failed')
+        throw new Error(errorData.error || 'Please try again.')
       }
 
       const data = await response.json()
-      console.log('✅ Upload result:', data)
+      console.log('Upload result:', data)
 
       // Reset form and refresh reports
       setUploadFile(null)
@@ -108,8 +118,8 @@ export default function ResearchTab(): JSX.Element {
       await fetchReports()
 
     } catch (err: any) {
-      console.error('❌ Upload error:', err)
-      alert(`Upload failed: ${err.message}`)
+      console.error('Upload error:', err)
+      alert(`The report was not added. ${err.message}`)
     } finally {
       setUploading(false)
     }
@@ -136,467 +146,125 @@ export default function ResearchTab(): JSX.Element {
     return acc
   }, {} as Record<string, AnalystReport[]>)
 
-  if (loading) {
-    return (
-      <div style={{ padding: '20px', textAlign: 'center' }}>
-        <div style={{ fontSize: '2em', marginBottom: '10px' }}>⏳</div>
-        <div>Loading analyst reports...</div>
-      </div>
-    )
-  }
+  if (loading) return <div className="loading">Loading…</div>
+
+  const filtered = !!filterSymbol || filterSentiment !== 'ALL'
+  const stockCount = Object.keys(reportsBySymbol).length
+  const cannotAdd = uploading || (!uploadFile && !uploadText.trim())
 
   return (
-    <div style={{ padding: '20px' }}>
-      {/* Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '20px'
-      }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: '1.8em' }}>📊 Research Hub</h2>
-          <p style={{ margin: '5px 0 0 0', opacity: 0.8, fontSize: '0.9em' }}>
-            Analyst reports powered by AI extraction
-          </p>
-        </div>
-        <button
-          onClick={() => setShowUploadForm(!showUploadForm)}
-          style={{
-            padding: '12px 24px',
-            background: 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
-            border: 'none',
-            borderRadius: '8px',
-            color: '#fff',
-            cursor: 'pointer',
-            fontWeight: 'bold',
-            fontSize: '1em'
-          }}
-        >
-          {showUploadForm ? '❌ Cancel' : '📤 Upload Report'}
-        </button>
-      </div>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 4 }}>
+        <h1 className="vt-h1">Analyst reports</h1>
+        <div className="vt-soft">Reports you saved from brokers.</div>
+        <div className="vt-muted vt-small">Info only. These are other people&apos;s opinions.</div>
+      </section>
 
-      {/* Upload Form */}
-      {showUploadForm && (
-        <div style={{
-          background: 'rgba(255, 255, 255, 0.05)',
-          borderRadius: '12px',
-          padding: '20px',
-          marginBottom: '20px',
-          border: '1px solid rgba(255, 255, 255, 0.1)'
-        }}>
-          <h3 style={{ marginTop: 0 }}>Upload New Report</h3>
-          
-          {/* Toggle between PDF and Text */}
-          <div style={{ marginBottom: '15px', display: 'flex', gap: '10px' }}>
-            <button
-              onClick={() => setUseTextInput(false)}
-              style={{
-                padding: '8px 16px',
-                background: !useTextInput ? 'rgba(63, 185, 80, 0.3)' : 'rgba(255, 255, 255, 0.1)',
-                border: `2px solid ${!useTextInput ? 'rgba(63, 185, 80, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
-                borderRadius: '6px',
-                color: '#fff',
-                cursor: 'pointer'
-              }}
-            >
-              📄 Upload PDF
-            </button>
-            <button
-              onClick={() => setUseTextInput(true)}
-              style={{
-                padding: '8px 16px',
-                background: useTextInput ? 'rgba(63, 185, 80, 0.3)' : 'rgba(255, 255, 255, 0.1)',
-                border: `2px solid ${useTextInput ? 'rgba(63, 185, 80, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
-                borderRadius: '6px',
-                color: '#fff',
-                cursor: 'pointer'
-              }}
-            >
-              ✏️ Paste Text
-            </button>
-          </div>
-
-          {!useTextInput ? (
-            <input
-              type="file"
-              accept=".pdf"
-              onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-              style={{
-                marginBottom: '15px',
-                padding: '10px',
-                background: 'rgba(255, 255, 255, 0.1)',
-                border: '2px solid rgba(255, 255, 255, 0.3)',
-                borderRadius: '6px',
-                color: '#fff',
-                width: '100%',
-                cursor: 'pointer'
-              }}
-            />
-          ) : (
-            <textarea
-              value={uploadText}
-              onChange={(e) => setUploadText(e.target.value)}
-              placeholder="Paste report text here..."
-              style={{
-                width: '100%',
-                minHeight: '200px',
-                padding: '15px',
-                background: 'rgba(0, 0, 0, 0.3)',
-                border: '2px solid rgba(255, 255, 255, 0.3)',
-                borderRadius: '6px',
-                color: '#fff',
-                fontSize: '0.9em',
-                fontFamily: 'monospace',
-                marginBottom: '15px',
-                resize: 'vertical'
-              }}
-            />
-          )}
-
-          <button
-            onClick={uploadReport}
-            disabled={uploading || (!uploadFile && !uploadText.trim())}
-            style={{
-              padding: '12px 24px',
-              background: uploading ? '#8b949e' : 'linear-gradient(135deg, #3fb950 0%, #3fb950 100%)',
-              border: 'none',
-              borderRadius: '8px',
-              color: '#fff',
-              cursor: uploading || (!uploadFile && !uploadText.trim()) ? 'not-allowed' : 'pointer',
-              fontWeight: 'bold',
-              opacity: uploading || (!uploadFile && !uploadText.trim()) ? 0.6 : 1
-            }}
-          >
-            {uploading ? '⏳ Uploading...' : '🚀 Upload & Parse'}
+      <section className="vt-card vt-stack">
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <label className="vt-field">Stock
+            <input type="text" placeholder="e.g. DABUR" value={filterSymbol} onChange={(e) => setFilterSymbol(e.target.value)} aria-label="Show one stock" />
+          </label>
+          <label className="vt-field">Their view
+            <select value={filterSentiment} onChange={(e) => setFilterSentiment(e.target.value)} aria-label="Their view">
+              <option value="ALL">All</option>
+              <option value="BULLISH">Positive</option>
+              <option value="NEUTRAL">Neutral</option>
+              <option value="BEARISH">Negative</option>
+            </select>
+          </label>
+          <button className="vt-btn" onClick={fetchReports}>Refresh</button>
+          <button className="vt-btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setShowUploadForm(!showUploadForm)} aria-expanded={showUploadForm}>
+            {showUploadForm ? 'Cancel' : 'Add a report'}
           </button>
         </div>
-      )}
 
-      {/* Filters */}
-      <div style={{
-        display: 'flex',
-        gap: '15px',
-        marginBottom: '20px',
-        flexWrap: 'wrap'
-      }}>
-        <input
-          type="text"
-          placeholder="Filter by symbol (e.g., DABUR)"
-          value={filterSymbol}
-          onChange={(e) => setFilterSymbol(e.target.value)}
-          style={{
-            flex: '1',
-            minWidth: '200px',
-            padding: '10px 15px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            border: '2px solid rgba(255, 255, 255, 0.3)',
-            borderRadius: '8px',
-            color: '#fff',
-            fontSize: '1em'
-          }}
-        />
-        <select
-          value={filterSentiment}
-          onChange={(e) => setFilterSentiment(e.target.value)}
-          style={{
-            padding: '10px 15px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            border: '2px solid rgba(255, 255, 255, 0.3)',
-            borderRadius: '8px',
-            color: '#fff',
-            fontSize: '1em',
-            cursor: 'pointer'
-          }}
-        >
-          <option value="ALL">All Sentiments</option>
-          <option value="BULLISH">🟢 Bullish</option>
-          <option value="NEUTRAL">⚪ Neutral</option>
-          <option value="BEARISH">🔴 Bearish</option>
-        </select>
-        <button
-          onClick={fetchReports}
-          style={{
-            padding: '10px 20px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            border: '2px solid rgba(255, 255, 255, 0.3)',
-            borderRadius: '8px',
-            color: '#fff',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
-        >
-          🔄 Refresh
-        </button>
-      </div>
+        {showUploadForm && (
+          <div className="vt-divider vt-stack" style={{ gap: 12 }}>
+            <div className="vt-chips" role="group" aria-label="How to add the report">
+              <button className="vt-chip" aria-pressed={!useTextInput} onClick={() => setUseTextInput(false)}>PDF file</button>
+              <button className="vt-chip" aria-pressed={useTextInput} onClick={() => setUseTextInput(true)}>Paste text</button>
+            </div>
+            {!useTextInput ? (
+              <label className="vt-field">Choose a PDF
+                <input type="file" accept=".pdf" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} style={{ width: '100%', maxWidth: 420 }} />
+              </label>
+            ) : (
+              <label className="vt-field">Report text
+                <textarea
+                  value={uploadText}
+                  onChange={(e) => setUploadText(e.target.value)}
+                  placeholder="Paste the report here"
+                  style={{ width: '100%', minHeight: 180, resize: 'vertical' }}
+                />
+              </label>
+            )}
+            <div>
+              <button className="vt-btn-primary" onClick={uploadReport} disabled={cannotAdd} style={{ opacity: cannotAdd ? 0.6 : 1 }}>
+                {uploading ? 'Adding…' : 'Add'}
+              </button>
+            </div>
+            <div className="vt-muted vt-small">The app reads the report and fills in the details. This can take a minute.</div>
+          </div>
+        )}
+      </section>
 
-      {/* Error Display */}
-      {error && (
-        <div style={{
-          padding: '15px',
-          background: 'rgba(248, 81, 73, 0.2)',
-          border: '2px solid rgba(248, 81, 73, 0.5)',
-          borderRadius: '8px',
-          marginBottom: '20px',
-          color: '#f85149'
-        }}>
-          ❌ Error: {error}
-        </div>
-      )}
+      {error && <div className="error">{error}</div>}
 
-      {/* Reports Display */}
       {filteredReports.length === 0 ? (
-        <div style={{
-          padding: '40px',
-          textAlign: 'center',
-          background: 'rgba(255, 255, 255, 0.05)',
-          borderRadius: '12px',
-          border: '2px dashed rgba(255, 255, 255, 0.2)'
-        }}>
-          <div style={{ fontSize: '3em', marginBottom: '10px' }}>📄</div>
-          <h3>No Reports Found</h3>
-          <p style={{ opacity: 0.8 }}>
-            {filterSymbol || filterSentiment !== 'ALL'
-              ? 'Try adjusting your filters'
-              : 'Upload your first analyst report to get started!'}
-          </p>
+        <div className="vt-card-dashed vt-muted">
+          {filtered ? 'No report matches. Try another filter.' : 'No reports yet. Add your first one.'}
         </div>
       ) : (
-        <div>
-          <div style={{
-            marginBottom: '15px',
-            padding: '10px',
-            background: 'rgba(255, 255, 255, 0.05)',
-            borderRadius: '8px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}>
-            <span>
-              <strong>{filteredReports.length}</strong> reports found
-              {Object.keys(reportsBySymbol).length > 1 && (
-                <span style={{ opacity: 0.7 }}>
-                  {' '}across {Object.keys(reportsBySymbol).length} stocks
-                </span>
-              )}
-            </span>
+        <section className="vt-stack">
+          <div className="vt-muted vt-small">
+            <span className="vt-mono">{filteredReports.length}</span> {filteredReports.length === 1 ? 'report' : 'reports'}
+            {stockCount > 1 && <> on <span className="vt-mono">{stockCount}</span> stocks</>}
           </div>
-
-          {/* Group by symbol */}
-          {Object.entries(reportsBySymbol).map(([symbol, symbolReports]) => (
-            <div key={symbol} style={{ marginBottom: '30px' }}>
-              <h3 style={{
-                marginBottom: '15px',
-                fontSize: '1.4em',
-                borderBottom: '2px solid rgba(255, 255, 255, 0.2)',
-                paddingBottom: '10px'
-              }}>
-                {symbol}
-                <span style={{
-                  marginLeft: '10px',
-                  fontSize: '0.7em',
-                  opacity: 0.7
-                }}>
-                  ({symbolReports.length} report{symbolReports.length > 1 ? 's' : ''})
-                </span>
-              </h3>
-
-              <div style={{ display: 'grid', gap: '15px' }}>
-                {symbolReports.map((report) => (
-                  <div
-                    key={report.id}
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      borderRadius: '12px',
-                      padding: '20px',
-                      border: '2px solid rgba(255, 255, 255, 0.1)',
-                      transition: 'all 0.3s ease'
-                    }}
-                  >
-                    {/* Header */}
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      marginBottom: '15px'
-                    }}>
-                      <div style={{ flex: 1 }}>
-                        <h4 style={{ margin: 0, fontSize: '1.2em' }}>{report.title}</h4>
-                        <div style={{
-                          fontSize: '0.85em',
-                          opacity: 0.7,
-                          marginTop: '5px'
-                        }}>
-                          {report.source} • {new Date(report.reportDate).toLocaleDateString()}
-                        </div>
-                      </div>
-
-                      {/* Sentiment Badge */}
-                      <div style={{
-                        padding: '8px 16px',
-                        borderRadius: '20px',
-                        fontWeight: 'bold',
-                        fontSize: '0.9em',
-                        background: report.sentiment === 'BULLISH'
-                          ? 'rgba(63, 185, 80, 0.2)'
-                          : report.sentiment === 'BEARISH'
-                            ? 'rgba(248, 81, 73, 0.2)'
-                            : 'rgba(255, 255, 255, 0.1)',
-                        border: `2px solid ${
-                          report.sentiment === 'BULLISH'
-                            ? 'rgba(63, 185, 80, 0.5)'
-                            : report.sentiment === 'BEARISH'
-                              ? 'rgba(248, 81, 73, 0.5)'
-                              : 'rgba(255, 255, 255, 0.3)'
-                        }`
-                      }}>
-                        {report.sentiment === 'BULLISH' ? '🟢' : report.sentiment === 'BEARISH' ? '🔴' : '⚪'}{' '}
-                        {report.sentiment}
-                      </div>
-                    </div>
-
-                    {/* Rating & Target */}
-                    {report.structuredData.rating && (
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                        gap: '10px',
-                        marginBottom: '15px'
-                      }}>
-                        <div style={{
-                          padding: '10px',
-                          background: 'rgba(0, 0, 0, 0.2)',
-                          borderRadius: '8px'
-                        }}>
-                          <div style={{ fontSize: '0.8em', opacity: 0.7 }}>Rating</div>
-                          <div style={{ fontSize: '1.2em', fontWeight: 'bold' }}>
-                            {report.structuredData.rating}
-                          </div>
-                        </div>
-
-                        {report.structuredData.targetPrice && (
-                          <div style={{
-                            padding: '10px',
-                            background: 'rgba(0, 0, 0, 0.2)',
-                            borderRadius: '8px'
-                          }}>
-                            <div style={{ fontSize: '0.8em', opacity: 0.7 }}>Target Price</div>
-                            <div style={{ fontSize: '1.2em', fontWeight: 'bold' }}>
-                              ₹{report.structuredData.targetPrice}
-                            </div>
-                          </div>
-                        )}
-
-                        {report.structuredData.currentPrice && (
-                          <div style={{
-                            padding: '10px',
-                            background: 'rgba(0, 0, 0, 0.2)',
-                            borderRadius: '8px'
-                          }}>
-                            <div style={{ fontSize: '0.8em', opacity: 0.7 }}>Current Price</div>
-                            <div style={{ fontSize: '1.2em', fontWeight: 'bold' }}>
-                              ₹{report.structuredData.currentPrice}
-                            </div>
-                          </div>
-                        )}
-
-                        {report.structuredData.upside && (
-                          <div style={{
-                            padding: '10px',
-                            background: 'rgba(0, 0, 0, 0.2)',
-                            borderRadius: '8px'
-                          }}>
-                            <div style={{ fontSize: '0.8em', opacity: 0.7 }}>Upside</div>
-                            <div style={{
-                              fontSize: '1.2em',
-                              fontWeight: 'bold',
-                              color: report.structuredData.upside > 0 ? '#3fb950' : '#f85149'
-                            }}>
-                              {report.structuredData.upside > 0 ? '+' : ''}{report.structuredData.upside.toFixed(1)}%
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Summary */}
-                    {report.summary && (
-                      <div style={{
-                        padding: '12px',
-                        background: 'rgba(0, 0, 0, 0.2)',
-                        borderRadius: '8px',
-                        marginBottom: '15px',
-                        fontSize: '0.95em',
-                        lineHeight: '1.5'
-                      }}>
-                        💡 {report.summary}
-                      </div>
-                    )}
-
-                    {/* Key Points */}
-                    {report.structuredData.keyPoints && report.structuredData.keyPoints.length > 0 && (
-                      <div style={{ marginBottom: '15px' }}>
-                        <div style={{
-                          fontSize: '0.9em',
-                          fontWeight: 'bold',
-                          marginBottom: '8px'
-                        }}>
-                          ✅ Key Points:
-                        </div>
-                        <div style={{
-                          fontSize: '0.85em',
-                          lineHeight: '1.6',
-                          opacity: 0.9
-                        }}>
-                          {report.structuredData.keyPoints.slice(0, 3).map((point, i) => (
-                            <div key={i} style={{ marginBottom: '5px' }}>
-                              • {point}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Actions */}
-                    <div style={{ display: 'flex', gap: '10px' }}>
-                      <a
-                        href={report.pdfPath}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          padding: '8px 16px',
-                          background: 'rgba(255, 255, 255, 0.1)',
-                          border: '1px solid rgba(255, 255, 255, 0.3)',
-                          borderRadius: '6px',
-                          color: '#fff',
-                          textDecoration: 'none',
-                          fontSize: '0.85em',
-                          fontWeight: 'bold'
-                        }}
-                      >
-                        📄 View PDF
-                      </a>
-                      {report.structuredData.analystName && (
-                        <div style={{
-                          padding: '8px 16px',
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          borderRadius: '6px',
-                          fontSize: '0.85em',
-                          opacity: 0.7
-                        }}>
-                          By {report.structuredData.analystName}
-                        </div>
-                      )}
-                    </div>
+          <div className="vt-cards">
+            {filteredReports.map(report => {
+              const d = report.structuredData ?? {}
+              const view = d.rating ? sentenceCase(d.rating) : VIEW_WORDS[report.sentiment] ?? sentenceCase(report.sentiment || 'Not said')
+              const hasMore = !!report.summary || !!d.keyPoints?.length || !!d.risks?.length
+              return (
+                <article key={report.id} className="vt-card vt-stack" style={{ gap: 12 }}>
+                  <div>
+                    <div className="vt-muted vt-small">{[report.source, d.analystName ? `by ${d.analystName}` : '', reportDay(report.reportDate)].filter(Boolean).join(' · ')}</div>
+                    <h3 className="vt-h3">{report.symbol || 'Stock not found'}</h3>
+                    <div className="vt-soft">{report.title}</div>
                   </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+                  <div className="vt-grid-2" style={{ gap: 8 }}>
+                    <Stat label="Their view" value={view} tone={VIEW_TONE[report.sentiment]} />
+                    {d.targetPrice ? <Stat label="Their target price" value={rupees(d.targetPrice)} /> : null}
+                    {d.currentPrice ? <Stat label="Price then" value={rupees(d.currentPrice)} /> : null}
+                    {d.upside ? <Stat label="Target vs price" value={signedPct(d.upside)} tone={toneOf(d.upside)} /> : null}
+                  </div>
+                  {hasMore && (
+                    <More summary="More">
+                      <div className="vt-stack" style={{ gap: 8 }}>
+                        {report.summary && <div>{report.summary}</div>}
+                        {d.keyPoints && d.keyPoints.length > 0 && (
+                          <div>
+                            <div style={{ fontWeight: 600 }}>Their main points</div>
+                            {d.keyPoints.slice(0, 3).map((point, i) => <div key={i}>· {point}</div>)}
+                          </div>
+                        )}
+                        {d.risks && d.risks.length > 0 && (
+                          <div>
+                            <div style={{ fontWeight: 600 }}>What could go wrong</div>
+                            {d.risks.slice(0, 3).map((risk, i) => <div key={i}>· {risk}</div>)}
+                          </div>
+                        )}
+                      </div>
+                    </More>
+                  )}
+                  <div><a className="vt-link-btn" href={report.pdfPath} target="_blank" rel="noopener noreferrer">Open the report</a></div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
       )}
     </div>
   )
 }
-

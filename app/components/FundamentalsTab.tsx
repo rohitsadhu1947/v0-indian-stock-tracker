@@ -1,15 +1,22 @@
 'use client'
 
+/**
+ * Company numbers: the main figures for one company, each with a few words
+ * on what it means, plus recent news. Info only.
+ */
 import React, { memo, useEffect, useState } from 'react'
 import { useUIStore } from '@/lib/stores/ui-store'
 import { useWatchlistStore } from '@/lib/stores/watchlist-store'
 import { useAuthStore } from '@/lib/stores/auth-store'
 import {
   calculateFundamentalScore,
-  formatLargeNumber,
   getCompanySize,
+  type FundamentalData,
 } from '@/lib/fundamentals-utils'
 import { More, Stat } from './vt'
+
+type View = 'price' | 'profit' | 'debt' | 'growth' | 'news'
+interface Fig { label: string; value: string; note: string; tone?: string }
 
 // The score's rating, said as a plain description of the numbers
 const RATING_WORDS: Record<string, string> = {
@@ -19,20 +26,75 @@ const RATING_WORDS: Record<string, string> = {
   POOR: 'weak numbers',
   'VERY POOR': 'very weak numbers',
 }
+const SIZE_WORDS: Record<string, string> = {
+  'Mega Cap': 'Very large company',
+  'Large Cap': 'Large company',
+  'Mid Cap': 'Mid-size company',
+  'Small Cap': 'Small company',
+  'Micro Cap': 'Very small company',
+}
 
-const moodWord = (mood: string) => (mood === 'POSITIVE' ? 'Positive' : mood === 'NEGATIVE' ? 'Negative' : 'Neutral')
-const moodTone = (mood: string) => (mood === 'POSITIVE' ? 'vt-up' : mood === 'NEGATIVE' ? 'vt-down' : undefined)
+const crore = (n: number) => `₹${(n / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 0 })} crore`
+const pct = (n: number) => `${(n * 100).toFixed(1)}%`
+const money = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+const growthTone = (n: number) => (n > 0.15 ? 'vt-up' : n < 0 ? 'vt-down' : undefined)
+
+/** Every figure the page can show, by group, each with a few words on what it means. */
+function figures(d: FundamentalData): Record<Exclude<View, 'news'>, Fig[]> & { extra: Fig[] } {
+  const f = (on: unknown, fig: Fig): Fig[] => (on ? [fig] : [])
+  return {
+    price: [
+      ...f(d.peRatio, { label: 'Price to earnings', value: d.peRatio?.toFixed(1) ?? '', note: (d.peRatio ?? 0) > 0 ? `You pay ₹${d.peRatio?.toFixed(0)} for each ₹1 of yearly profit.` : 'The company made a loss.' }),
+      ...f(d.pbRatio, { label: 'Price to book', value: d.pbRatio?.toFixed(1) ?? '', note: `You pay ₹${d.pbRatio?.toFixed(1)} for each ₹1 the company owns.` }),
+      ...f(d.dividendYield, { label: 'Dividend', value: pct(d.dividendYield ?? 0), note: 'Cash paid to you each year.' }),
+      ...f(d.marketCap, { label: 'Company value', value: crore(d.marketCap), note: `${SIZE_WORDS[getCompanySize(d.marketCap)] ?? 'All its shares added up'}.` }),
+    ],
+    profit: [
+      ...f(d.profitMargin, { label: 'Profit margin', value: pct(d.profitMargin ?? 0), note: `Keeps ₹${((d.profitMargin ?? 0) * 100).toFixed(0)} of each ₹100 sold.` }),
+      ...f(d.roe, { label: 'Return on equity', value: pct(d.roe ?? 0), note: 'Yearly profit on the owners\' money.', tone: (d.roe ?? 0) > 0.15 ? 'vt-up' : undefined }),
+      ...f(d.operatingMargin, { label: 'Operating margin', value: pct(d.operatingMargin ?? 0), note: 'Kept before interest and tax.' }),
+      ...f(d.eps, { label: 'Profit per share', value: money(d.eps ?? 0), note: 'Yearly profit for one share.' }),
+    ],
+    debt: [
+      ...f(d.debtToEquity !== undefined, { label: 'Debt to equity', value: d.debtToEquity?.toFixed(2) ?? '', note: 'Debt for each ₹1 of owners\' money.', tone: (d.debtToEquity ?? 1) < 0.5 ? 'vt-up' : (d.debtToEquity ?? 1) > 2 ? 'vt-down' : undefined }),
+      ...f(d.currentRatio, { label: 'Current ratio', value: d.currentRatio?.toFixed(2) ?? '', note: 'Cash coming soon for each ₹1 due soon.' }),
+      ...f(d.quickRatio, { label: 'Quick ratio', value: d.quickRatio?.toFixed(2) ?? '', note: 'The same, leaving out unsold goods.' }),
+    ],
+    growth: [
+      ...f(d.revenueGrowth, { label: 'Sales growth', value: pct(d.revenueGrowth ?? 0), note: 'Change in sales over a year.', tone: growthTone(d.revenueGrowth ?? 0) }),
+      ...f(d.earningsGrowth, { label: 'Profit growth', value: pct(d.earningsGrowth ?? 0), note: 'Change in profit over a year.', tone: growthTone(d.earningsGrowth ?? 0) }),
+    ],
+    extra: [
+      ...f(d.fiftyTwoWeekHigh, { label: '1-year high', value: money(d.fiftyTwoWeekHigh ?? 0), note: 'Top price this year.' }),
+      ...f(d.fiftyTwoWeekLow, { label: '1-year low', value: money(d.fiftyTwoWeekLow ?? 0), note: 'Lowest price this year.' }),
+      ...f(d.beta, { label: 'Beta', value: d.beta?.toFixed(2) ?? '', note: 'Above 1: swings more than the market.' }),
+      ...f(d.averageVolume, { label: 'Shares traded', value: `${((d.averageVolume ?? 0) / 100000).toFixed(1)} lakh`, note: 'On a normal day.' }),
+    ],
+  }
+}
+
+/** Why the score is what it is, with the short forms spelled out. */
+const plainReason = (text: string) => text
+  .replace(/P\/E ratio/g, 'price to earnings')
+  .replace(/P\/B ratio/g, 'price to book')
+  .replace(/\bROE\b/g, 'return on equity')
+  .replace(/liquidity position/g, 'cash position')
+  .replace(/liquidity/g, 'cash')
+  .replace(/ - /g, ': ')
+  .replace(/^./, c => c.toUpperCase())
+
+const moodWord = (mood: string) => (mood === 'POSITIVE' ? 'Good' : mood === 'NEGATIVE' ? 'Bad' : 'Neutral')
 
 function MoodTag({ mood }: { mood: string }) {
   const cls = mood === 'POSITIVE' ? 'vt-tag vt-tag-buy' : mood === 'NEGATIVE' ? 'vt-tag vt-tag-sell' : 'vt-tag vt-tag-off'
   return <span className={cls}>{moodWord(mood).toUpperCase()}</span>
 }
 
-function Row({ label, tone, children }: { label: string; tone?: string; children: React.ReactNode }) {
+function Figures({ items }: { items: Fig[] }) {
+  if (!items.length) return <div className="vt-muted">No numbers for this.</div>
   return (
-    <div className="vt-row">
-      <span className="vt-muted">{label}</span>
-      <span className={`vt-mono ${tone ?? ''}`}>{children}</span>
+    <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+      {items.slice(0, 4).map(x => <Stat key={x.label} label={x.label} value={x.value} tone={x.tone} note={x.note} />)}
     </div>
   )
 }
@@ -41,7 +103,7 @@ function Row({ label, tone, children }: { label: string; tone?: string; children
 function Headlines({ title, items }: { title: string; items: any[] }) {
   return (
     <div className="vt-stack" style={{ gap: 8 }}>
-      <h4 className="vt-sub">{title} <span className="vt-count">{items.length}</span></h4>
+      <h4 className="vt-sub">{title}</h4>
       {items.slice(0, 3).map((item: any, idx: number) => (
         <div key={idx} className="vt-small" style={{ paddingTop: 8, borderTop: '1px solid var(--vt-line-soft)' }}>
           <div className="vt-soft">{item.title.substring(0, 60)}...</div>
@@ -71,8 +133,8 @@ export default memo(function FundamentalsTab() {
 
   const { watchlist, stockData } = useWatchlistStore()
   const { authStatus } = useAuthStore()
-  // Which half of the result is on screen
-  const [view, setView] = useState<'numbers' | 'news'>('numbers')
+  // Which group of figures is on screen
+  const [view, setView] = useState<View>('price')
 
   // ─── Functions ─────────────────────────────────────────────────────────────
 
@@ -80,7 +142,7 @@ export default memo(function FundamentalsTab() {
     const targetSymbol = symbol || fundamentalSymbol.trim().toUpperCase()
 
     if (!targetSymbol) {
-      alert('Please enter a stock symbol first')
+      alert('Type a company name first.')
       return
     }
 
@@ -109,7 +171,7 @@ export default memo(function FundamentalsTab() {
 
     } catch (error: any) {
       console.error('❌ Error fetching multi-layer news:', error)
-      alert(`Could not load the news: ${error.message}`)
+      alert('Could not load the news. Try again.')
     } finally {
       setIsFetchingNews(false)
     }
@@ -119,7 +181,7 @@ export default memo(function FundamentalsTab() {
     const targetSymbol = symbol || fundamentalSymbol.trim().toUpperCase()
 
     if (!targetSymbol) {
-      alert('Please enter a stock symbol first')
+      alert('Type a company name first.')
       return
     }
 
@@ -145,7 +207,7 @@ export default memo(function FundamentalsTab() {
 
     } catch (error: any) {
       console.error('❌ Error fetching stock news:', error)
-      alert(`Could not load the news: ${error.message}`)
+      alert('Could not load the news. Try again.')
     } finally {
       setIsFetchingNews(false)
     }
@@ -174,7 +236,7 @@ export default memo(function FundamentalsTab() {
 
     } catch (error: any) {
       console.error('❌ Error fetching market news:', error)
-      alert(`Could not load the market news: ${error.message}`)
+      alert('Could not load the market news. Try again.')
     } finally {
       setIsFetchingNews(false)
     }
@@ -184,7 +246,7 @@ export default memo(function FundamentalsTab() {
     const symbol = fundamentalSymbol.trim().toUpperCase()
 
     if (!symbol) {
-      alert('Please enter a stock symbol')
+      alert('Type a company name first.')
       return
     }
 
@@ -222,11 +284,11 @@ export default memo(function FundamentalsTab() {
       console.error('❌ Error fetching fundamentals:', error)
 
       let errorMessage = error.message || 'Unknown error'
-      let suggestion = 'Try different exchange (NSE/BSE) or check symbol spelling.'
+      let suggestion = 'Check the spelling, or try the other exchange.'
 
       if (error.message.includes('Failed to fetch fundamental data')) {
-        errorMessage = `Could not fetch data for ${symbol}`
-        suggestion = 'This could be due to:\n• Invalid symbol name\n• Yahoo Finance API issue\n• Network connectivity\n• Symbol not available on selected exchange\n\nCheck browser console for detailed error logs.'
+        errorMessage = `Could not get numbers for ${symbol}.`
+        suggestion = 'Check the spelling, or try the other exchange.'
       }
 
       alert(`${errorMessage}\n\n${suggestion}`)
@@ -239,25 +301,28 @@ export default memo(function FundamentalsTab() {
 
   const scoreTone = (n: number) => (n >= 70 ? 'var(--vt-up)' : n >= 50 ? 'var(--vt-paper-text)' : 'var(--vt-down)')
   const newsList = newsTab === 'stock' ? stockNews : marketNews
+  const figs = fundamentalData ? figures(fundamentalData) : null
+  // The four to show first: one from each group where there is one
+  const headline = figs ? [figs.price[0], figs.profit[0], figs.debt[0], figs.growth[0], figs.profit[1], figs.price[3]].filter(Boolean).slice(0, 4) : []
+  const price = fundamentalData ? stockData[fundamentalData.symbol]?.current : undefined
+  const VIEWS: Array<[View, string]> = [['price', 'Price'], ['profit', 'Profit'], ['debt', 'Debt'], ['growth', 'Growth'], ['news', 'News']]
 
   return (
     <div className="vt-stack" style={{ gap: 24 }}>
       <section className="vt-stack" style={{ gap: 12 }}>
         <div className="vt-stack" style={{ gap: 4 }}>
-          <h1 className="vt-h1">Fundamentals</h1>
-          <div className="vt-muted">Company numbers and recent news for one stock.</div>
-        </div>
-        <div className="vt-note">
-          Information only. Nothing on this page is a tested trading rule, and nothing here tells you what to do with a stock.
+          <h1 className="vt-h1">Company numbers</h1>
+          <div className="vt-soft">Type a company. See its main numbers.</div>
+          <div className="vt-muted vt-small">Info only. Do not trade on this.</div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
-          <label className="vt-field" style={{ flex: '1 1 200px', maxWidth: 320 }}>Stock symbol
+          <label className="vt-field" style={{ flex: '1 1 200px', maxWidth: 320 }}>Company
             <input
               type="text"
               value={fundamentalSymbol}
               onChange={(e) => setFundamentalSymbol(e.target.value.toUpperCase())}
               onKeyPress={(e) => e.key === 'Enter' && fetchFundamentals()}
-              placeholder="For example RELIANCE or TCS"
+              placeholder="RELIANCE"
               style={{ width: '100%' }}
             />
           </label>
@@ -272,123 +337,67 @@ export default memo(function FundamentalsTab() {
             </select>
           </label>
           <button className="vt-btn-primary" onClick={fetchFundamentals} disabled={isFetchingFundamentals || !fundamentalSymbol}>
-            {isFetchingFundamentals ? 'Loading…' : 'Show the numbers'}
+            {isFetchingFundamentals ? 'Loading…' : 'Show'}
           </button>
         </div>
       </section>
 
-      {isFetchingFundamentals && <div className="loading">Loading the company numbers…</div>}
+      {isFetchingFundamentals && <div className="loading">Getting the numbers…</div>}
 
-      {fundamentalData && fundamentalScore && !isFetchingFundamentals && (
+      {fundamentalData && fundamentalScore && figs && !isFetchingFundamentals && (
         <>
-          {/* Company and score */}
-          <section className="vt-card vt-stack" style={{ gap: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+          <section className="vt-card vt-stack" style={{ gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h2 className="vt-h3">{fundamentalData.symbol}</h2>
-                <div className="vt-soft">{fundamentalData.companyName}</div>
-                {fundamentalData.sector && (
-                  <div className="vt-muted vt-small">{fundamentalData.sector} · {getCompanySize(fundamentalData.marketCap)}</div>
+                <h2 className="vt-h3">{fundamentalData.companyName}</h2>
+                <div className="vt-muted vt-small">{[fundamentalData.symbol, fundamentalData.sector].filter(Boolean).join(' · ')}</div>
+              </div>
+              {price != null && <div className="vt-big">{money(price)}</div>}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontWeight: 600 }}>
+                Overall: {RATING_WORDS[fundamentalScore.rating] ?? 'no description'} (<span className="vt-mono" style={{ color: scoreTone(fundamentalScore.overall) }}>{fundamentalScore.overall}</span> of 100)
+              </span>
+              <span className="vt-tag vt-tag-off">INFO ONLY</span>
+            </div>
+
+            <Figures items={headline} />
+
+            <More summary="More">
+              <div className="vt-stack" style={{ gap: 10 }}>
+                <div>The overall score adds up four parts, each out of 100. We never checked if it picks good stocks.</div>
+                <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+                  <Stat label="Price" value={fundamentalScore.valuation} />
+                  <Stat label="Profit" value={fundamentalScore.profitability} />
+                  <Stat label="Debt" value={fundamentalScore.financial_health} />
+                  <Stat label="Growth" value={fundamentalScore.growth} />
+                </div>
+                {fundamentalScore.reasons.length > 0 && (
+                  <ul style={{ lineHeight: 1.8 }}>
+                    {fundamentalScore.reasons.map((reason: string, idx: number) => (
+                      <li key={idx}>{plainReason(reason)}</li>
+                    ))}
+                  </ul>
                 )}
               </div>
-              <div className="vt-stack" style={{ gap: 4, alignItems: 'flex-start' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontWeight: 600 }}>
-                    Score <span className="vt-mono" style={{ color: scoreTone(fundamentalScore.overall), fontSize: 19 }}>{fundamentalScore.overall}</span> of 100: {RATING_WORDS[fundamentalScore.rating] ?? 'no description'}
-                  </span>
-                  <span className="vt-tag vt-tag-off">NOT TESTED</span>
-                </div>
-                <div className="vt-muted vt-small">The score has not been tested as a way to pick stocks.</div>
-              </div>
-            </div>
-
-            <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-              <Stat label="Valuation" value={`${fundamentalScore.valuation}/100`} note="P/E, P/B, dividend yield" />
-              <Stat label="Profitability" value={`${fundamentalScore.profitability}/100`} note="ROE, profit margins" />
-              <Stat label="Financial health" value={`${fundamentalScore.financial_health}/100`} note="Debt and cash ratios" />
-              <Stat label="Growth" value={`${fundamentalScore.growth}/100`} note="Revenue and earnings growth" />
-            </div>
-
-            {fundamentalScore.reasons.length > 0 && (
-              <More summary={`What moved the score (${fundamentalScore.reasons.length})`}>
-                <ul style={{ lineHeight: 1.8 }}>
-                  {fundamentalScore.reasons.map((reason: string, idx: number) => (
-                    <li key={idx}>{reason}</li>
-                  ))}
-                </ul>
-              </More>
-            )}
-            <More summary="What the score and the short names mean">
-              The score adds up points for each number below: more points for a low price against profit, high profit, low debt and
-              fast growth. Each of the four parts is out of 100 and the total is out of 100. <b>P/E</b> is the share price divided by
-              profit per share. <b>P/B</b> is the share price divided by the company&apos;s net assets per share. <b>EPS</b> is profit per
-              share. <b>ROE</b> is profit as a share of the owners&apos; money in the business. <b>Debt/Equity</b> is debt divided by the
-              owners&apos; money. <b>Current ratio</b> and <b>quick ratio</b> compare what the company can turn into cash soon with what
-              it must pay soon. <b>Beta</b> says how much the stock has moved when the market moved: above 1 means more than the market.
             </More>
           </section>
 
           <div className="vt-chips" role="group" aria-label="Choose what to see">
-            <button className="vt-chip" aria-pressed={view === 'numbers'} onClick={() => setView('numbers')}>Numbers</button>
-            <button className="vt-chip" aria-pressed={view === 'news'} onClick={() => setView('news')}>News</button>
+            {VIEWS.map(([id, label]) => (
+              <button key={id} className="vt-chip" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>
+            ))}
           </div>
 
-          {view === 'numbers' && (
-            <section className="vt-stack" style={{ gap: 16 }}>
-              <div className="vt-cards" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                <div className="vt-card vt-stack" style={{ gap: 8 }}>
-                  <h3 className="vt-sub">Valuation</h3>
-                  <Row label="Market cap">{formatLargeNumber(fundamentalData.marketCap)}</Row>
-                  {fundamentalData.peRatio && <Row label="P/E ratio">{fundamentalData.peRatio.toFixed(2)}</Row>}
-                  {fundamentalData.pbRatio && <Row label="P/B ratio">{fundamentalData.pbRatio.toFixed(2)}</Row>}
-                  {fundamentalData.dividendYield && <Row label="Dividend yield">{(fundamentalData.dividendYield * 100).toFixed(2)}%</Row>}
-                  {fundamentalData.eps && <Row label="EPS">₹{fundamentalData.eps.toFixed(2)}</Row>}
-                </div>
-
-                <div className="vt-card vt-stack" style={{ gap: 8 }}>
-                  <h3 className="vt-sub">Profitability</h3>
-                  {fundamentalData.roe && (
-                    <Row label="ROE" tone={fundamentalData.roe > 0.15 ? 'vt-up' : undefined}>{(fundamentalData.roe * 100).toFixed(2)}%</Row>
-                  )}
-                  {fundamentalData.profitMargin && <Row label="Profit margin">{(fundamentalData.profitMargin * 100).toFixed(2)}%</Row>}
-                  {fundamentalData.operatingMargin && <Row label="Operating margin">{(fundamentalData.operatingMargin * 100).toFixed(2)}%</Row>}
-                </div>
-
-                <div className="vt-card vt-stack" style={{ gap: 8 }}>
-                  <h3 className="vt-sub">Financial health</h3>
-                  {fundamentalData.debtToEquity !== undefined && (
-                    <Row label="Debt/Equity" tone={fundamentalData.debtToEquity < 0.5 ? 'vt-up' : fundamentalData.debtToEquity > 2 ? 'vt-down' : undefined}>
-                      {fundamentalData.debtToEquity.toFixed(2)}
-                    </Row>
-                  )}
-                  {fundamentalData.currentRatio && <Row label="Current ratio">{fundamentalData.currentRatio.toFixed(2)}</Row>}
-                  {fundamentalData.quickRatio && <Row label="Quick ratio">{fundamentalData.quickRatio.toFixed(2)}</Row>}
-                </div>
-
-                <div className="vt-card vt-stack" style={{ gap: 8 }}>
-                  <h3 className="vt-sub">Growth</h3>
-                  {fundamentalData.revenueGrowth && (
-                    <Row label="Revenue growth" tone={fundamentalData.revenueGrowth > 0.15 ? 'vt-up' : fundamentalData.revenueGrowth < 0 ? 'vt-down' : undefined}>
-                      {(fundamentalData.revenueGrowth * 100).toFixed(2)}%
-                    </Row>
-                  )}
-                  {fundamentalData.earningsGrowth && (
-                    <Row label="Earnings growth" tone={fundamentalData.earningsGrowth > 0.15 ? 'vt-up' : fundamentalData.earningsGrowth < 0 ? 'vt-down' : undefined}>
-                      {(fundamentalData.earningsGrowth * 100).toFixed(2)}%
-                    </Row>
-                  )}
-                </div>
-              </div>
-
-              <div className="vt-card vt-stack" style={{ gap: 12 }}>
-                <h3 className="vt-sub">Market data</h3>
-                <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-                  {fundamentalData.fiftyTwoWeekHigh && <Stat label="52-week high" value={`₹${fundamentalData.fiftyTwoWeekHigh.toFixed(2)}`} />}
-                  {fundamentalData.fiftyTwoWeekLow && <Stat label="52-week low" value={`₹${fundamentalData.fiftyTwoWeekLow.toFixed(2)}`} />}
-                  {fundamentalData.beta && <Stat label="Beta" value={fundamentalData.beta.toFixed(2)} />}
-                  {fundamentalData.averageVolume && <Stat label="Average volume" value={`${(fundamentalData.averageVolume / 1000000).toFixed(2)}M`} note="shares a day" />}
-                </div>
-              </div>
+          {view !== 'news' && (
+            <section className="vt-card vt-stack" style={{ gap: 12 }}>
+              <Figures items={figs[view]} />
+              {view === 'price' && figs.extra.length > 0 && (
+                <More summary="More">
+                  <Figures items={figs.extra} />
+                </More>
+              )}
             </section>
           )}
 
@@ -404,7 +413,7 @@ export default memo(function FundamentalsTab() {
                       if (!multiLayerNews) fetchMultiLayerNews()
                     }}
                   >
-                    Stock, sector and economy
+                    All
                   </button>
                   <button
                     className="vt-chip"
@@ -414,7 +423,7 @@ export default memo(function FundamentalsTab() {
                       if (stockNews.length === 0) fetchStockNews()
                     }}
                   >
-                    {fundamentalData.symbol} news
+                    {fundamentalData.symbol}
                   </button>
                   <button
                     className="vt-chip"
@@ -424,7 +433,7 @@ export default memo(function FundamentalsTab() {
                       if (marketNews.length === 0) fetchMarketNews()
                     }}
                   >
-                    Market news
+                    Market
                   </button>
                 </div>
                 <button
@@ -439,90 +448,44 @@ export default memo(function FundamentalsTab() {
                   {isFetchingNews ? 'Loading…' : 'Refresh'}
                 </button>
               </div>
-              <div className="vt-muted vt-small">
-                The mood of each headline is worked out by software from its words. It has not been tested as a signal.
-              </div>
+              <div className="vt-muted vt-small">Software guesses if each headline is good or bad. Do not trade on it.</div>
 
-              {isFetchingNews && <div className="loading">Loading the news…</div>}
+              {isFetchingNews && <div className="loading">Getting the news…</div>}
 
-              {/* Stock, sector and economy news together */}
+              {/* Company, industry and economy news together */}
               {!isFetchingNews && newsTab === 'multi' && !multiLayerNews && (
-                <div className="vt-muted">No news loaded yet. Press Refresh to load it.</div>
+                <div className="vt-muted">No news yet. Press Refresh.</div>
               )}
-              {!isFetchingNews && newsTab === 'multi' && multiLayerNews && (() => {
-                const combined = multiLayerNews.combinedSentiment
-
-                return (
-                  <div className="vt-stack" style={{ gap: 16 }}>
-                    <div className="vt-stack" style={{ gap: 6 }}>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                        <h3 className="vt-sub">News mood, all three together</h3>
-                        <MoodTag mood={combined.overall} />
-                      </div>
-                      <div className="vt-soft" style={{ fontSize: 14 }}>{combined.reasoning}</div>
-                    </div>
-
-                    <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-                      <Stat
-                        label="Stock news"
-                        value={moodWord(multiLayerNews.stockNews.sentiment.aggregate.overall)}
-                        tone={moodTone(multiLayerNews.stockNews.sentiment.aggregate.overall)}
-                        note={`Mood score ${combined.layers.stock.toFixed(2)}`}
-                      />
-                      {multiLayerNews.sectorNews && (
-                        <Stat
-                          label={`Sector news: ${multiLayerNews.sectorNews.sector} / ${multiLayerNews.sectorNews.industry}`}
-                          value={moodWord(multiLayerNews.sectorNews.sentiment.aggregate.overall)}
-                          tone={moodTone(multiLayerNews.sectorNews.sentiment.aggregate.overall)}
-                          note={`Mood score ${combined.layers.sector.toFixed(2)}`}
-                        />
-                      )}
-                      {multiLayerNews.macroNews && (
-                        <Stat
-                          label={`Economy news${multiLayerNews.macroNews.affectedFactors[0] ? `: ${multiLayerNews.macroNews.affectedFactors[0]}` : ''}`}
-                          value={moodWord(multiLayerNews.macroNews.sentiment.aggregate.overall)}
-                          tone={moodTone(multiLayerNews.macroNews.sentiment.aggregate.overall)}
-                          note={`Mood score ${combined.layers.macro.toFixed(2)}`}
-                        />
-                      )}
-                    </div>
-
-                    <div className="vt-cards" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-                      <Headlines title="Stock news" items={multiLayerNews.stockNews.news} />
-                      {multiLayerNews.sectorNews && <Headlines title="Sector news" items={multiLayerNews.sectorNews.news} />}
-                      {multiLayerNews.macroNews && <Headlines title="Economy news" items={multiLayerNews.macroNews.news} />}
-                    </div>
+              {!isFetchingNews && newsTab === 'multi' && multiLayerNews && (
+                <div className="vt-stack" style={{ gap: 16 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                    <h3 className="vt-sub">The news overall</h3>
+                    <MoodTag mood={multiLayerNews.combinedSentiment.overall} />
                   </div>
-                )
-              })()}
+                  <div className="vt-cards" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                    <Headlines title="Company" items={multiLayerNews.stockNews.news} />
+                    {multiLayerNews.sectorNews && <Headlines title="Its industry" items={multiLayerNews.sectorNews.news} />}
+                    {multiLayerNews.macroNews && <Headlines title="The economy" items={multiLayerNews.macroNews.news} />}
+                  </div>
+                </div>
+              )}
 
-              {/* Mood summary for the stock and market lists */}
+              {/* Good and bad count for the company and market lists */}
               {!isFetchingNews && newsTab !== 'multi' && (newsTab === 'stock' ? stockSentiment : marketSentiment) && newsList.length > 0 && (() => {
-                const sentiment = newsTab === 'stock' ? stockSentiment : marketSentiment
-                const aggregate = sentiment.aggregate
-
+                const aggregate = (newsTab === 'stock' ? stockSentiment : marketSentiment).aggregate
                 return (
-                  <div className="vt-stack" style={{ gap: 10 }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                      <h3 className="vt-sub">News mood</h3>
-                      <MoodTag mood={aggregate.overall} />
-                    </div>
-                    <div className="vt-grid-3" style={{ gap: 10 }}>
-                      <Stat label="Positive headlines" value={aggregate.positive} tone="vt-up" />
-                      <Stat label="Negative headlines" value={aggregate.negative} tone="vt-down" />
-                      <Stat label="Neutral headlines" value={aggregate.neutral} />
-                    </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                    <MoodTag mood={aggregate.overall} />
+                    <span className="vt-soft" style={{ fontSize: 14 }}>{aggregate.positive} good, {aggregate.negative} bad, {aggregate.neutral} neutral</span>
                   </div>
                 )
               })()}
 
-              {/* The stock or market headlines */}
+              {/* The company or market headlines */}
               {!isFetchingNews && newsTab !== 'multi' && (
                 <div className="vt-stack" style={{ gap: 0 }}>
                   {newsList.length === 0 ? (
-                    <div className="vt-muted">
-                      No news loaded yet. Press {newsTab === 'stock' ? `"${fundamentalData.symbol} news"` : '"Market news"'} or Refresh to load it.
-                    </div>
+                    <div className="vt-muted">No news yet. Press Refresh.</div>
                   ) : (
                     newsList.slice(0, 10).map((item: any, index: number) => (
                       <div
@@ -538,14 +501,7 @@ export default memo(function FundamentalsTab() {
                           <span style={{ flex: '1 1 240px', color: 'var(--vt-link)', fontWeight: 600 }}>{item.title}</span>
                           {item.sentiment && <MoodTag mood={item.sentiment.label} />}
                         </div>
-                        {item.snippet && <div className="vt-muted" style={{ fontSize: 14 }}>{item.snippet}</div>}
-                        <div className="vt-muted vt-small" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>
-                          <span>{item.source}</span>
-                          <span className="vt-mono">{new Date(item.pubDate).toLocaleDateString()} {new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                          {item.sentiment && item.sentiment.confidence > 0 && (
-                            <span>Mood confidence <span className="vt-mono">{item.sentiment.confidence}%</span></span>
-                          )}
-                        </div>
+                        <div className="vt-muted vt-small">{item.source} · {new Date(item.pubDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>
                       </div>
                     ))
                   )}
@@ -557,20 +513,7 @@ export default memo(function FundamentalsTab() {
       )}
 
       {!fundamentalData && !isFetchingFundamentals && (
-        <div className="vt-card-dashed vt-stack" style={{ gap: 8 }}>
-          <div style={{ fontWeight: 600 }}>No stock chosen yet</div>
-          <div className="vt-muted">Type a stock symbol above and press Show the numbers.</div>
-          <More summary="What you will see">
-            <ul style={{ lineHeight: 1.8 }}>
-              <li><b>Valuation:</b> market cap, P/E, P/B, dividend yield</li>
-              <li><b>Profitability:</b> ROE, profit margin, operating margin</li>
-              <li><b>Financial health:</b> debt/equity, current ratio, quick ratio</li>
-              <li><b>Growth:</b> revenue growth, earnings growth</li>
-              <li><b>Score:</b> 0 to 100, a summary of the numbers. Not tested as a way to pick stocks</li>
-              <li><b>News:</b> recent headlines for the stock, its sector and the market</li>
-            </ul>
-          </More>
-        </div>
+        <div className="vt-card-dashed vt-muted">Type a company name above to start.</div>
       )}
     </div>
   )

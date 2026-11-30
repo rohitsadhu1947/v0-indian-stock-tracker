@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { More } from './vt'
 
 export default function TelegramSettingsTab() {
   const [isLoading, setIsLoading] = useState(true)
@@ -37,7 +38,7 @@ export default function TelegramSettingsTab() {
         setChatId(data.preferences.chatId)
         setAlertPreferences(data.preferences.alertPreferences)
       } else {
-        setError('Failed to load settings')
+        setError('Could not load your Telegram settings.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -48,7 +49,7 @@ export default function TelegramSettingsTab() {
 
   const handleConnect = async () => {
     if (!botToken.trim()) {
-      setError('Please enter a bot token')
+      setError('Enter a bot token first.')
       return
     }
 
@@ -74,7 +75,7 @@ export default function TelegramSettingsTab() {
         setChatId(data.chatId)
         setSuccess(data.message)
       } else {
-        setError(data.error || 'Connection failed')
+        setError(data.error || 'Could not connect.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -84,7 +85,7 @@ export default function TelegramSettingsTab() {
   }
 
   const handleDisconnect = async () => {
-    if (!confirm('Are you sure you want to disconnect Telegram?')) {
+    if (!confirm('Disconnect Telegram?')) {
       return
     }
 
@@ -110,7 +111,7 @@ export default function TelegramSettingsTab() {
         setChatId('')
         setSuccess(data.message)
       } else {
-        setError(data.error || 'Disconnect failed')
+        setError(data.error || 'Could not disconnect.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -121,7 +122,7 @@ export default function TelegramSettingsTab() {
 
   const handleToggleEnabled = async () => {
     if (!connected) {
-      setError('Please connect your bot first')
+      setError('Connect your bot first.')
       return
     }
 
@@ -144,7 +145,7 @@ export default function TelegramSettingsTab() {
         setEnabled(data.enabled)
         setSuccess(data.message)
       } else {
-        setError(data.error || 'Toggle failed')
+        setError(data.error || 'Could not change alerts.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -173,7 +174,7 @@ export default function TelegramSettingsTab() {
       if (data.success) {
         setSuccess(data.message)
       } else {
-        setError(data.error || 'Update failed')
+        setError(data.error || 'Could not save.')
       }
     } catch (err: any) {
       setError(err.message)
@@ -182,270 +183,106 @@ export default function TelegramSettingsTab() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div style={{ padding: '40px', textAlign: 'center', color: '#fff' }}>
-        <div style={{ fontSize: '1.2em', opacity: 0.7 }}>⏳ Loading settings...</div>
-      </div>
-    )
+  const ALERTS: Record<keyof typeof alertPreferences, { label: string; desc: string }> = {
+    targetHits: { label: 'Price goal reached', desc: 'A stock reaches the price you aimed for.' },
+    stopLossHits: { label: 'Sell price reached', desc: 'A stock falls to the price where you planned to sell.' },
+    dailySummary: { label: 'Daily summary', desc: 'One message each evening with the day\'s gains and losses.' },
   }
 
+  if (isLoading) return <div className="loading">Loading Telegram alerts…</div>
+
   return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto', color: '#fff' }}>
-      <h1 style={{ fontSize: '2.5em', marginBottom: '10px' }}>⚙️ Telegram Settings</h1>
-      <p style={{ opacity: 0.7, marginBottom: '30px' }}>
-        Get real-time trading alerts via Telegram. Never miss a target hit or stop-loss!
-      </p>
+    <section className="vt-stack">
+      <h2 className="vt-eyebrow">Telegram alerts</h2>
 
-      {error && (
-        <div style={{
-          background: 'rgba(248, 81, 73, 0.2)',
-          border: '1px solid #f85149',
-          color: '#f85149',
-          padding: '15px',
-          borderRadius: '8px',
-          marginBottom: '20px'
-        }}>
-          ❌ {error}
+      {error && <div className="error">{error}</div>}
+      {success && <div className="vt-card vt-up">{success}</div>}
+
+      <div className="vt-card vt-stack">
+        <div>
+          <div style={{ fontWeight: 600 }}>{connected ? (enabled ? 'Connected. Alerts are on.' : 'Connected. Alerts are off.') : 'Not connected'}</div>
+          {connected
+            ? <div className="vt-muted vt-small">Chat ID: <span className="vt-mono">{chatId}</span></div>
+            : <div className="vt-muted vt-small">Connect a Telegram bot to get messages on your phone.</div>}
         </div>
-      )}
 
-      {success && (
-        <div style={{
-          background: 'rgba(63, 185, 80, 0.2)',
-          border: '1px solid #3fb950',
-          color: '#3fb950',
-          padding: '15px',
-          borderRadius: '8px',
-          marginBottom: '20px'
-        }}>
-          ✅ {success}
-        </div>
-      )}
-
-      {/* Connection Status */}
-      <div style={{
-        background: 'rgba(0, 0, 0, 0.4)',
-        borderRadius: '12px',
-        padding: '20px',
-        marginBottom: '30px',
-        border: connected ? '2px solid #3fb950' : '2px solid #8b949e'
-      }}>
-        <h2 style={{ fontSize: '1.5em', marginBottom: '15px' }}>
-          {connected ? '🟢 Connected' : '🔴 Not Connected'}
-        </h2>
-        
         {connected ? (
-          <div>
-            <p style={{ opacity: 0.8, marginBottom: '15px' }}>
-              Your Telegram bot is connected and ready to send alerts!
-            </p>
-            <p style={{ fontSize: '0.9em', opacity: 0.6, marginBottom: '15px' }}>
-              Chat ID: <code style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px' }}>{chatId}</code>
-            </p>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button
-                onClick={handleToggleEnabled}
-                disabled={isSaving}
-                style={{
-                  padding: '12px 20px',
-                  background: enabled ? 'rgba(248, 81, 73, 0.2)' : 'linear-gradient(135deg, #3fb950 0%, #238636 100%)',
-                  border: enabled ? '1px solid #f85149' : 'none',
-                  color: '#fff',
-                  borderRadius: '8px',
-                  cursor: isSaving ? 'not-allowed' : 'pointer',
-                  fontWeight: 'bold',
-                  opacity: isSaving ? 0.5 : 1
-                }}
-              >
-                {enabled ? '🔕 Disable Alerts' : '🔔 Enable Alerts'}
-              </button>
-              <button
-                onClick={handleDisconnect}
-                disabled={isSaving}
-                style={{
-                  padding: '12px 20px',
-                  background: 'rgba(248, 81, 73, 0.2)',
-                  border: '1px solid #f85149',
-                  color: '#fff',
-                  borderRadius: '8px',
-                  cursor: isSaving ? 'not-allowed' : 'pointer',
-                  opacity: isSaving ? 0.5 : 1
-                }}
-              >
-                🔌 Disconnect
-              </button>
-            </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button className="vt-btn" onClick={handleToggleEnabled} disabled={isSaving}>{enabled ? 'Turn alerts off' : 'Turn alerts on'}</button>
+            <button className="vt-btn" onClick={handleDisconnect} disabled={isSaving}>Disconnect</button>
           </div>
         ) : (
-          <div>
-            <p style={{ opacity: 0.8, marginBottom: '20px' }}>
-              Connect your Telegram bot to receive real-time trading alerts.
-            </p>
-            
-            {/* Setup Instructions */}
-            <div style={{
-              background: 'rgba(47, 129, 247, 0.1)',
-              border: '1px solid #2f81f7',
-              borderRadius: '8px',
-              padding: '15px',
-              marginBottom: '20px',
-              fontSize: '0.9em'
-            }}>
-              <h3 style={{ marginTop: 0, marginBottom: '10px', color: '#2f81f7' }}>📱 Setup Instructions:</h3>
-              <ol style={{ marginLeft: '20px', lineHeight: '1.6' }}>
-                <li>Open Telegram and search for <code style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px' }}>@BotFather</code></li>
-                <li>Send <code style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px' }}>/newbot</code> to create a new bot</li>
-                <li>Follow the instructions and copy your bot token</li>
-                <li>Start a chat with your new bot and send any message (like "/start")</li>
-                <li>Paste the bot token below and click "Connect"</li>
-              </ol>
-            </div>
-
-            <div style={{ marginBottom: '15px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-                Bot Token:
-              </label>
+          <>
+            <label className="vt-field">
+              Bot token
               <input
                 type="text"
                 value={botToken}
                 onChange={(e) => setBotToken(e.target.value)}
                 placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz"
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  background: 'rgba(0, 0, 0, 0.4)',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  borderRadius: '8px',
-                  color: '#fff',
-                  fontSize: '1em'
-                }}
+                style={{ width: '100%' }}
               />
+            </label>
+            <div>
+              <button className="vt-btn-primary" onClick={handleConnect} disabled={isSaving || !botToken.trim()}>
+                {isSaving ? 'Connecting…' : 'Connect Telegram'}
+              </button>
             </div>
-
-            <button
-              onClick={handleConnect}
-              disabled={isSaving || !botToken.trim()}
-              style={{
-                padding: '12px 24px',
-                background: botToken.trim() ? 'linear-gradient(135deg, #3fb950 0%, #238636 100%)' : 'rgba(107, 114, 128, 0.3)',
-                border: 'none',
-                color: '#fff',
-                borderRadius: '8px',
-                cursor: (isSaving || !botToken.trim()) ? 'not-allowed' : 'pointer',
-                fontWeight: 'bold',
-                fontSize: '1.1em',
-                opacity: (isSaving || !botToken.trim()) ? 0.5 : 1
-              }}
-            >
-              {isSaving ? '⏳ Connecting...' : '🔗 Connect Telegram'}
-            </button>
-          </div>
+            <More summary="How to get a token">
+              <ol>
+                <li>In Telegram, search for <span className="vt-mono">@BotFather</span>.</li>
+                <li>Send <span className="vt-mono">/newbot</span> and follow the steps.</li>
+                <li>Copy the bot token it gives you.</li>
+                <li>Open your new bot and send it any message.</li>
+                <li>Paste the token above and press Connect Telegram.</li>
+              </ol>
+            </More>
+          </>
         )}
       </div>
 
-      {/* Alert Preferences */}
       {connected && (
-        <div style={{
-          background: 'rgba(0, 0, 0, 0.4)',
-          borderRadius: '12px',
-          padding: '20px',
-          border: '1px solid rgba(255, 255, 255, 0.1)'
-        }}>
-          <h2 style={{ fontSize: '1.5em', marginBottom: '15px' }}>🔔 Alert Preferences</h2>
-          <p style={{ opacity: 0.7, marginBottom: '20px', fontSize: '0.9em' }}>
-            Choose which types of alerts you want to receive.
-          </p>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px' }}>
-            {Object.entries({
-              targetHits: { label: '✅ Target Hits', desc: 'Alert when your positions hit target prices' },
-              stopLossHits: { label: '❌ Stop-Loss Hits', desc: 'Alert when positions hit stop-loss (urgent!)' },
-              dailySummary: { label: '📊 Daily Summary', desc: 'End-of-day P&L report and statistics' }
-            }).map(([key, { label, desc }]) => (
-              <label
-                key={key}
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '12px',
-                  cursor: 'pointer',
-                  padding: '12px',
-                  background: alertPreferences[key as keyof typeof alertPreferences] ? 'rgba(63, 185, 80, 0.1)' : 'rgba(0, 0, 0, 0.2)',
-                  borderRadius: '8px',
-                  border: '1px solid ' + (alertPreferences[key as keyof typeof alertPreferences] ? '#3fb950' : 'rgba(255, 255, 255, 0.1)')
+        <div className="vt-card vt-stack">
+          <div style={{ fontWeight: 600 }}>What to send you</div>
+          {(Object.keys(ALERTS) as Array<keyof typeof alertPreferences>).map(key => (
+            <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={alertPreferences[key]}
+                onChange={(e) => setAlertPreferences({ ...alertPreferences, [key]: e.target.checked })}
+                style={{ marginTop: 4, width: 18, height: 18 }}
+              />
+              <span>
+                <span style={{ fontWeight: 600 }}>{ALERTS[key].label}</span>
+                <span className="vt-muted vt-small" style={{ display: 'block' }}>{ALERTS[key].desc}</span>
+              </span>
+            </label>
+          ))}
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button className="vt-btn-primary" onClick={handleUpdatePreferences} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</button>
+            {enabled && (
+              <button
+                className="vt-btn"
+                onClick={async () => {
+                  try {
+                    const response = await fetch('/api/reports/daily-summary')
+                    const data = await response.json()
+                    if (data.success && data.telegramSent) {
+                      setSuccess('Test message sent. Check Telegram.')
+                    } else {
+                      setError('Could not send the test message.')
+                    }
+                  } catch (err: any) {
+                    setError(err.message)
+                  }
                 }}
               >
-                <input
-                  type="checkbox"
-                  checked={alertPreferences[key as keyof typeof alertPreferences]}
-                  onChange={(e) => setAlertPreferences({ ...alertPreferences, [key]: e.target.checked })}
-                  style={{
-                    marginTop: '4px',
-                    width: '18px',
-                    height: '18px',
-                    cursor: 'pointer'
-                  }}
-                />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>{label}</div>
-                  <div style={{ fontSize: '0.85em', opacity: 0.7 }}>{desc}</div>
-                </div>
-              </label>
-            ))}
+                Send a test message
+              </button>
+            )}
           </div>
-
-          <button
-            onClick={handleUpdatePreferences}
-            disabled={isSaving}
-            style={{
-              padding: '12px 24px',
-              background: 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
-              border: 'none',
-              color: '#fff',
-              borderRadius: '8px',
-              cursor: isSaving ? 'not-allowed' : 'pointer',
-              fontWeight: 'bold',
-              opacity: isSaving ? 0.5 : 1
-            }}
-          >
-            {isSaving ? '⏳ Saving...' : '💾 Save Preferences'}
-          </button>
         </div>
       )}
-
-      {/* Test Alert Button */}
-      {connected && enabled && (
-        <div style={{ marginTop: '20px', textAlign: 'center' }}>
-          <button
-            onClick={async () => {
-              try {
-                const response = await fetch('/api/reports/daily-summary')
-                const data = await response.json()
-                if (data.success && data.telegramSent) {
-                  setSuccess('Test summary sent! Check your Telegram.')
-                } else {
-                  setError('Failed to send test summary')
-                }
-              } catch (err: any) {
-                setError(err.message)
-              }
-            }}
-            style={{
-              padding: '10px 20px',
-              background: 'rgba(168, 85, 247, 0.2)',
-              border: '1px solid #2f81f7',
-              color: '#fff',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '0.9em'
-            }}
-          >
-            📱 Send Test Summary
-          </button>
-        </div>
-      )}
-    </div>
+    </section>
   )
 }
-
