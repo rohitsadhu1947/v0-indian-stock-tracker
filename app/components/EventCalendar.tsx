@@ -110,7 +110,7 @@ export default function EventCalendar() {
         limit={10}
         rows={events.map(event => [
           <span key="d" style={{ fontWeight: formatDate(event.eventDate) === 'Today' ? 700 : undefined }}>{formatDate(event.eventDate)}</span>,
-          <span key="c"><b>{event.symbol}</b><div className="vt-muted" style={{ fontSize: 12, whiteSpace: 'normal' }}>{event.companyName}</div></span>,
+          <span key="c"><b>{event.symbol}</b>{event.companyName && event.companyName !== event.symbol && <div className="vt-muted" style={{ fontSize: 12, whiteSpace: 'normal' }}>{event.companyName}</div>}</span>,
           eventWord(event.eventType),
           <span key="x" className="vt-soft" style={{ display: 'inline-block', minWidth: 160, maxWidth: 360, whiteSpace: 'normal' }}>{event.details?.description ? plainWords(event.details.description) : ''}</span>,
         ])}
