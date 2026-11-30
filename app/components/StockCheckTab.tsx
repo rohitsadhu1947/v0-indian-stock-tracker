@@ -22,10 +22,10 @@ const input: React.CSSProperties = {
 }
 
 const SEVERITY: Record<Severity, { color: string; label: string; icon: string }> = {
-  warning: { color: '#f87171', label: 'Warning', icon: '⛔' },
-  caution: { color: '#fbbf24', label: 'Caution', icon: '⚠️' },
-  info: { color: '#93c5fd', label: 'Info', icon: 'ℹ️' },
-  positive: { color: '#34d399', label: 'Positive', icon: '✅' },
+  warning: { color: '#f85149', label: 'Warning', icon: '⛔' },
+  caution: { color: '#f2cc60', label: 'Caution', icon: '⚠️' },
+  info: { color: '#79c0ff', label: 'Info', icon: 'ℹ️' },
+  positive: { color: '#3fb950', label: 'Positive', icon: '✅' },
 }
 const EVIDENCE: Record<Evidence, string> = {
   strong: 'Strong evidence',
@@ -117,14 +117,14 @@ export default function StockCheckTab() {
           <button
             type="submit"
             disabled={loading || !symbol.trim()}
-            style={{ padding: '10px 20px', borderRadius: 8, border: 'none', fontWeight: 700, background: '#2563eb', color: '#fff', cursor: 'pointer' }}
+            style={{ padding: '10px 20px', borderRadius: 8, border: 'none', fontWeight: 700, background: '#2f81f7', color: '#fff', cursor: 'pointer' }}
           >
             {loading ? 'Checking…' : 'Check'}
           </button>
         </form>
       </div>
 
-      {error && <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>}
+      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
 
       {result && (
         <>
@@ -138,7 +138,7 @@ export default function StockCheckTab() {
                   {' · '}{source === 'broker' ? 'live from Kite' : 'stored prices'}
                 </div>
                 {result.context.inMomentumBook && (
-                  <div style={{ marginTop: 6, color: '#34d399', fontSize: '0.9em' }}>In this month&apos;s top 20 momentum ranking (Monthly Plan).</div>
+                  <div style={{ marginTop: 6, color: '#3fb950', fontSize: '0.9em' }}>In this month&apos;s top 20 momentum ranking (Monthly Plan).</div>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 14 }}>

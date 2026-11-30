@@ -63,12 +63,12 @@ export default memo(function MarketTab() {
 
   // Color helpers
   const sentimentColor = (s: string) =>
-    s?.includes('BULLISH') ? '#00ff64' : s?.includes('BEARISH') ? '#ff0064' : '#ffc107'
-  const changeColor = (v: number) => v >= 0 ? '#00ff64' : '#ff0064'
+    s?.includes('BULLISH') ? '#3fb950' : s?.includes('BEARISH') ? '#f85149' : '#d29922'
+  const changeColor = (v: number) => v >= 0 ? '#3fb950' : '#f85149'
   const callColor = (c: string) =>
-    c === 'BUY' ? '#00ff64' : c === 'TACTICAL' ? '#4ade80' : c === 'CAUTIOUS' ? '#ffc107' : '#ff0064'
+    c === 'BUY' ? '#3fb950' : c === 'TACTICAL' ? '#3fb950' : c === 'CAUTIOUS' ? '#d29922' : '#f85149'
   const riskBadgeColor = (r: string) =>
-    r === 'EXTREME' ? '#ff0064' : r === 'HIGH' ? '#f97316' : r === 'MODERATE' ? '#ffc107' : '#00ff64'
+    r === 'EXTREME' ? '#f85149' : r === 'HIGH' ? '#d29922' : r === 'MODERATE' ? '#d29922' : '#3fb950'
 
   return (
     <div>
@@ -86,7 +86,7 @@ export default memo(function MarketTab() {
             disabled={isFetchingMarketDashboard}
             style={{
               padding: '12px 30px', fontSize: '16px', fontWeight: 'bold',
-              background: isFetchingMarketDashboard ? 'rgba(255,255,255,0.2)' : 'linear-gradient(45deg, #667eea, #764ba2)',
+              background: isFetchingMarketDashboard ? 'rgba(255,255,255,0.2)' : 'linear-gradient(45deg, #2f81f7, #2f81f7)',
               cursor: isFetchingMarketDashboard ? 'not-allowed' : 'pointer',
             }}
           >
@@ -97,7 +97,7 @@ export default memo(function MarketTab() {
 
       {/* Loading */}
       {isFetchingMarketDashboard && (
-        <div style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(102,126,234,0.1)', borderRadius: '15px', border: '2px solid rgba(102,126,234,0.3)' }}>
+        <div style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(47, 129, 247,0.1)', borderRadius: '15px', border: '2px solid rgba(47, 129, 247,0.3)' }}>
           <div style={{ fontSize: '4em', marginBottom: '20px' }}>📊</div>
           <h3>Fetching Market Intelligence...</h3>
           <p style={{ opacity: 0.7, marginTop: '10px' }}>
@@ -149,7 +149,7 @@ export default memo(function MarketTab() {
                 {sentiment.signals && sentiment.signals.length > 0 && (
                   <div style={{ marginTop: '12px' }}>
                     {sentiment.signals.map((s: string, i: number) => (
-                      <div key={i} style={{ padding: '6px 12px', marginTop: '6px', background: 'rgba(255,0,100,0.15)', border: '1px solid rgba(255,0,100,0.4)', borderRadius: '6px', fontSize: '0.9em', color: '#ff6b9d' }}>
+                      <div key={i} style={{ padding: '6px 12px', marginTop: '6px', background: 'rgba(248, 81, 73,0.15)', border: '1px solid rgba(248, 81, 73,0.4)', borderRadius: '6px', fontSize: '0.9em', color: '#f85149' }}>
                         {s}
                       </div>
                     ))}
@@ -190,7 +190,7 @@ export default memo(function MarketTab() {
               <h4 style={{ marginBottom: '15px', fontSize: '1.3em' }}>Key Events & Drivers</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {mn.keyDrivers.drivers.map((d: string, i: number) => (
-                  <div key={i} style={{ padding: '10px 15px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', borderLeft: '3px solid #667eea', fontSize: '0.95em' }}>
+                  <div key={i} style={{ padding: '10px 15px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', borderLeft: '3px solid #2f81f7', fontSize: '0.95em' }}>
                     {d}
                   </div>
                 ))}
@@ -215,7 +215,7 @@ export default memo(function MarketTab() {
                     <span style={{ fontSize: '0.8em', opacity: 0.6, marginRight: '8px' }}>[{e.type}]</span>
                     <span>{e.title}</span>
                   </div>
-                  <span style={{ fontSize: '0.85em', color: e.sentimentImpact < 0 ? '#ff6b6b' : '#6bff6b' }}>
+                  <span style={{ fontSize: '0.85em', color: e.sentimentImpact < 0 ? '#f85149' : '#3fb950' }}>
                     Impact: {e.sentimentImpact > 0 ? '+' : ''}{e.sentimentImpact}
                   </span>
                 </div>
@@ -229,7 +229,7 @@ export default memo(function MarketTab() {
               <h4 style={{ marginBottom: '15px', fontSize: '1.3em' }}>Institutional Flows (FII/DII)</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '15px', marginBottom: '15px' }}>
                 {mn.institutionalFlows.fiiNet !== null && (
-                  <div className="card" style={{ padding: '20px', borderLeft: `4px solid ${mn.institutionalFlows.fiiNet >= 0 ? '#00ff64' : '#ff0064'}` }}>
+                  <div className="card" style={{ padding: '20px', borderLeft: `4px solid ${mn.institutionalFlows.fiiNet >= 0 ? '#3fb950' : '#f85149'}` }}>
                     <div style={{ fontSize: '0.85em', opacity: 0.7 }}>FII Net Today</div>
                     <div style={{ fontSize: '2em', fontWeight: 'bold', color: changeColor(mn.institutionalFlows.fiiNet) }}>
                       {mn.institutionalFlows.fiiNet >= 0 ? '+' : ''}{mn.institutionalFlows.fiiNet.toLocaleString()} Cr
@@ -240,7 +240,7 @@ export default memo(function MarketTab() {
                   </div>
                 )}
                 {mn.institutionalFlows.diiNet !== null && (
-                  <div className="card" style={{ padding: '20px', borderLeft: `4px solid ${mn.institutionalFlows.diiNet >= 0 ? '#00ff64' : '#ff0064'}` }}>
+                  <div className="card" style={{ padding: '20px', borderLeft: `4px solid ${mn.institutionalFlows.diiNet >= 0 ? '#3fb950' : '#f85149'}` }}>
                     <div style={{ fontSize: '0.85em', opacity: 0.7 }}>DII Net Today</div>
                     <div style={{ fontSize: '2em', fontWeight: 'bold', color: changeColor(mn.institutionalFlows.diiNet) }}>
                       {mn.institutionalFlows.diiNet >= 0 ? '+' : ''}{mn.institutionalFlows.diiNet.toLocaleString()} Cr
@@ -311,7 +311,7 @@ export default memo(function MarketTab() {
               <h4 style={{ marginBottom: '15px', fontSize: '1.3em' }}>Risk Scenarios</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '15px' }}>
                 {mn.riskScenarios.map((s: any, i: number) => {
-                  const scColor = s.label === 'Bull' ? '#00ff64' : s.label === 'Bear' ? '#ff0064' : '#ffc107'
+                  const scColor = s.label === 'Bull' ? '#3fb950' : s.label === 'Bear' ? '#f85149' : '#d29922'
                   return (
                     <div key={i} className="card" style={{ padding: '20px', borderTop: `4px solid ${scColor}` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
@@ -349,18 +349,18 @@ export default memo(function MarketTab() {
             <div className="screener-results" style={{ marginBottom: '25px' }}>
               <h4 style={{ marginBottom: '15px', fontSize: '1.3em' }}>Today's Playbook</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '20px' }}>
-                <div style={{ padding: '20px', background: 'rgba(0,255,100,0.08)', borderRadius: '12px', border: '1px solid rgba(0,255,100,0.3)' }}>
-                  <h4 style={{ margin: '0 0 12px 0', color: '#00ff64' }}>DO's</h4>
+                <div style={{ padding: '20px', background: 'rgba(63, 185, 80,0.08)', borderRadius: '12px', border: '1px solid rgba(63, 185, 80,0.3)' }}>
+                  <h4 style={{ margin: '0 0 12px 0', color: '#3fb950' }}>DO's</h4>
                   {mn.playbook.dos.map((d: string, i: number) => (
-                    <div key={i} style={{ padding: '8px 12px', marginBottom: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', fontSize: '0.95em', borderLeft: '3px solid #00ff64' }}>
+                    <div key={i} style={{ padding: '8px 12px', marginBottom: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', fontSize: '0.95em', borderLeft: '3px solid #3fb950' }}>
                       {d}
                     </div>
                   ))}
                 </div>
-                <div style={{ padding: '20px', background: 'rgba(255,0,100,0.08)', borderRadius: '12px', border: '1px solid rgba(255,0,100,0.3)' }}>
-                  <h4 style={{ margin: '0 0 12px 0', color: '#ff0064' }}>DON'Ts</h4>
+                <div style={{ padding: '20px', background: 'rgba(248, 81, 73,0.08)', borderRadius: '12px', border: '1px solid rgba(248, 81, 73,0.3)' }}>
+                  <h4 style={{ margin: '0 0 12px 0', color: '#f85149' }}>DON'Ts</h4>
                   {mn.playbook.donts.map((d: string, i: number) => (
-                    <div key={i} style={{ padding: '8px 12px', marginBottom: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', fontSize: '0.95em', borderLeft: '3px solid #ff0064' }}>
+                    <div key={i} style={{ padding: '8px 12px', marginBottom: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', fontSize: '0.95em', borderLeft: '3px solid #f85149' }}>
                       {d}
                     </div>
                   ))}
@@ -379,8 +379,8 @@ export default memo(function MarketTab() {
                 {macro && (
                   <span style={{
                     padding: '4px 12px', borderRadius: '6px', fontSize: '0.8em', fontWeight: 'bold',
-                    background: macro.overallSentiment.includes('RISK_ON') ? 'rgba(0,255,100,0.15)' : macro.overallSentiment.includes('RISK_OFF') ? 'rgba(255,0,100,0.15)' : 'rgba(255,255,255,0.1)',
-                    color: macro.overallSentiment.includes('RISK_ON') ? '#00ff64' : macro.overallSentiment.includes('RISK_OFF') ? '#ff0064' : '#ffc107',
+                    background: macro.overallSentiment.includes('RISK_ON') ? 'rgba(63, 185, 80,0.15)' : macro.overallSentiment.includes('RISK_OFF') ? 'rgba(248, 81, 73,0.15)' : 'rgba(255,255,255,0.1)',
+                    color: macro.overallSentiment.includes('RISK_ON') ? '#3fb950' : macro.overallSentiment.includes('RISK_OFF') ? '#f85149' : '#d29922',
                   }}>
                     {macro.overallSentiment.replace(/_/g, ' ')} ({macro.sentimentScore > 0 ? '+' : ''}{macro.sentimentScore})
                   </span>
@@ -417,11 +417,11 @@ export default memo(function MarketTab() {
                       {Object.entries(macro.sectorImpacts).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([sector, impact]) => (
                         <div key={sector} style={{
                           padding: '8px', borderRadius: '8px', textAlign: 'center',
-                          background: impact > 10 ? 'rgba(0,255,100,0.08)' : impact < -10 ? 'rgba(255,0,100,0.08)' : 'rgba(255,255,255,0.03)',
-                          border: `1px solid ${impact > 10 ? 'rgba(0,255,100,0.2)' : impact < -10 ? 'rgba(255,0,100,0.2)' : 'rgba(255,255,255,0.08)'}`,
+                          background: impact > 10 ? 'rgba(63, 185, 80,0.08)' : impact < -10 ? 'rgba(248, 81, 73,0.08)' : 'rgba(255,255,255,0.03)',
+                          border: `1px solid ${impact > 10 ? 'rgba(63, 185, 80,0.2)' : impact < -10 ? 'rgba(248, 81, 73,0.2)' : 'rgba(255,255,255,0.08)'}`,
                         }}>
                           <div style={{ fontSize: '0.75em', opacity: 0.6 }}>{sector}</div>
-                          <div style={{ fontSize: '1.1em', fontWeight: 700, color: impact > 10 ? '#00ff64' : impact < -10 ? '#ff0064' : '#ffc107' }}>
+                          <div style={{ fontSize: '1.1em', fontWeight: 700, color: impact > 10 ? '#3fb950' : impact < -10 ? '#f85149' : '#d29922' }}>
                             {impact > 0 ? '+' : ''}{impact}
                           </div>
                         </div>
@@ -433,17 +433,17 @@ export default memo(function MarketTab() {
                 {/* Key takeaways */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {Math.abs(macro.usMarket.sp500Change) > 1 && (
-                    <div style={{ padding: '8px 12px', borderRadius: '6px', background: macro.usMarket.sp500Change > 0 ? 'rgba(0,255,100,0.05)' : 'rgba(255,0,100,0.05)', borderLeft: `3px solid ${macro.usMarket.sp500Change > 0 ? '#00ff64' : '#ff0064'}`, fontSize: '0.88em' }}>
+                    <div style={{ padding: '8px 12px', borderRadius: '6px', background: macro.usMarket.sp500Change > 0 ? 'rgba(63, 185, 80,0.05)' : 'rgba(248, 81, 73,0.05)', borderLeft: `3px solid ${macro.usMarket.sp500Change > 0 ? '#3fb950' : '#f85149'}`, fontSize: '0.88em' }}>
                       🇺🇸 US markets {macro.usMarket.sp500Change > 0 ? 'up' : 'down'} {Math.abs(macro.usMarket.sp500Change).toFixed(1)}% — {macro.usMarket.sp500Change > 1 ? 'Positive FII sentiment likely' : 'Expect FII selling pressure'}
                     </div>
                   )}
                   {Math.abs(macro.commodities.crudeChange) > 2 && (
-                    <div style={{ padding: '8px 12px', borderRadius: '6px', background: macro.commodities.crudeChange > 0 ? 'rgba(255,0,100,0.05)' : 'rgba(0,255,100,0.05)', borderLeft: `3px solid ${macro.commodities.crudeChange > 0 ? '#ff0064' : '#00ff64'}`, fontSize: '0.88em' }}>
+                    <div style={{ padding: '8px 12px', borderRadius: '6px', background: macro.commodities.crudeChange > 0 ? 'rgba(248, 81, 73,0.05)' : 'rgba(63, 185, 80,0.05)', borderLeft: `3px solid ${macro.commodities.crudeChange > 0 ? '#f85149' : '#3fb950'}`, fontSize: '0.88em' }}>
                       🛢️ Crude {macro.commodities.crudeChange > 0 ? 'up' : 'down'} {Math.abs(macro.commodities.crudeChange).toFixed(1)}% — {macro.commodities.crudeChange > 0 ? 'Negative for OMCs, airlines' : 'Positive for OMCs, airlines'}
                     </div>
                   )}
                   {macro.volatility.indiaVix > 20 && (
-                    <div style={{ padding: '8px 12px', borderRadius: '6px', background: 'rgba(255,165,0,0.05)', borderLeft: '3px solid #F97316', fontSize: '0.88em' }}>
+                    <div style={{ padding: '8px 12px', borderRadius: '6px', background: 'rgba(255,165,0,0.05)', borderLeft: '3px solid #d29922', fontSize: '0.88em' }}>
                       🌊 VIX at {macro.volatility.indiaVix.toFixed(1)} — {macro.volatility.indiaVix > 25 ? 'Extreme volatility! Reduce position sizes.' : 'Elevated. Consider smaller positions.'}
                     </div>
                   )}
@@ -485,13 +485,13 @@ export default memo(function MarketTab() {
             <div className="screener-results" style={{ marginBottom: '25px' }}>
               <h4 style={{ marginBottom: '15px' }}>Market Breadth (NIFTY 50)</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
-                <div className="card" style={{ padding: '20px', background: 'rgba(0,255,100,0.1)', border: '2px solid rgba(0,255,100,0.3)' }}>
+                <div className="card" style={{ padding: '20px', background: 'rgba(63, 185, 80,0.1)', border: '2px solid rgba(63, 185, 80,0.3)' }}>
                   <div style={{ fontSize: '0.9em', opacity: 0.7, marginBottom: '5px' }}>Advancers</div>
-                  <div style={{ fontSize: '3em', fontWeight: 'bold', color: '#00ff64' }}>{marketDashboard.marketBreadth.advancers}</div>
+                  <div style={{ fontSize: '3em', fontWeight: 'bold', color: '#3fb950' }}>{marketDashboard.marketBreadth.advancers}</div>
                 </div>
-                <div className="card" style={{ padding: '20px', background: 'rgba(255,0,100,0.1)', border: '2px solid rgba(255,0,100,0.3)' }}>
+                <div className="card" style={{ padding: '20px', background: 'rgba(248, 81, 73,0.1)', border: '2px solid rgba(248, 81, 73,0.3)' }}>
                   <div style={{ fontSize: '0.9em', opacity: 0.7, marginBottom: '5px' }}>Decliners</div>
-                  <div style={{ fontSize: '3em', fontWeight: 'bold', color: '#ff0064' }}>{marketDashboard.marketBreadth.decliners}</div>
+                  <div style={{ fontSize: '3em', fontWeight: 'bold', color: '#f85149' }}>{marketDashboard.marketBreadth.decliners}</div>
                 </div>
                 <div className="card" style={{ padding: '20px' }}>
                   <div style={{ fontSize: '0.9em', opacity: 0.7, marginBottom: '5px' }}>A/D Ratio</div>
@@ -510,7 +510,7 @@ export default memo(function MarketTab() {
               <h4 style={{ marginBottom: '15px', fontSize: '1.3em' }}>Stock Spotlight</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 {marketDashboard.stockSpotlight.map((stock: any, idx: number) => {
-                  const sigColor = stock.signal === 'STRONG_BUY' ? '#00ff64' : stock.signal === 'MOMENTUM_BUY' ? '#4ade80' : stock.signal === 'BUY' ? '#a3e635' : stock.signal === 'SHORT' ? '#ff0064' : stock.signal === 'SELL' ? '#f87171' : '#ffc107'
+                  const sigColor = stock.signal === 'STRONG_BUY' ? '#3fb950' : stock.signal === 'MOMENTUM_BUY' ? '#3fb950' : stock.signal === 'BUY' ? '#3fb950' : stock.signal === 'SHORT' ? '#f85149' : stock.signal === 'SELL' ? '#f85149' : '#d29922'
                   return (
                     <div key={idx} style={{ padding: '20px', background: `${sigColor}08`, border: `1px solid ${sigColor}30`, borderRadius: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '15px' }}>
@@ -586,7 +586,7 @@ export default memo(function MarketTab() {
 
       {/* Empty State */}
       {!marketDashboard && !isFetchingMarketDashboard && (
-        <div style={{ marginTop: '30px', padding: '60px 20px', textAlign: 'center', background: 'rgba(102,126,234,0.05)', border: '2px dashed rgba(102,126,234,0.3)', borderRadius: '15px' }}>
+        <div style={{ marginTop: '30px', padding: '60px 20px', textAlign: 'center', background: 'rgba(47, 129, 247,0.05)', border: '2px dashed rgba(47, 129, 247,0.3)', borderRadius: '15px' }}>
           <div style={{ fontSize: '4em', marginBottom: '15px' }}>📋</div>
           <h3 style={{ marginBottom: '10px' }}>Morning Note Ready</h3>
           <p style={{ fontSize: '1.1em', opacity: 0.8, marginBottom: '20px' }}>
@@ -617,7 +617,7 @@ function MacroChip({ label, value, change }: { label: string; value: string; cha
     <div style={{ padding: '8px 16px', background: 'rgba(255,255,255,0.08)', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
       <span style={{ fontSize: '0.85em', opacity: 0.7 }}>{label}:</span>
       <span style={{ fontWeight: 'bold' }}>{value}</span>
-      <span style={{ fontSize: '0.85em', color: change >= 0 ? '#4ade80' : '#f87171', fontWeight: 'bold' }}>
+      <span style={{ fontSize: '0.85em', color: change >= 0 ? '#3fb950' : '#f85149', fontWeight: 'bold' }}>
         {change >= 0 ? '+' : ''}{change.toFixed(1)}%
       </span>
     </div>
@@ -625,7 +625,7 @@ function MacroChip({ label, value, change }: { label: string; value: string; cha
 }
 
 function GlobalCard({ emoji, label, value, change, subtitle }: { emoji: string; label: string; value: string; change: number; subtitle?: string }) {
-  const color = change > 0.3 ? '#00ff64' : change < -0.3 ? '#ff0064' : 'rgba(255,255,255,0.7)'
+  const color = change > 0.3 ? '#3fb950' : change < -0.3 ? '#f85149' : 'rgba(255,255,255,0.7)'
   return (
     <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: '10px', padding: '14px', border: '1px solid rgba(255,255,255,0.08)' }}>
       <div style={{ fontSize: '0.78em', opacity: 0.6, marginBottom: '6px' }}>{emoji} {label}</div>
@@ -646,7 +646,7 @@ function LevelsCard({ title, supports, resistances }: { title: string; supports:
       <h4 style={{ margin: '0 0 15px 0', fontSize: '1.1em' }}>{title}</h4>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
         <div>
-          <div style={{ fontSize: '0.85em', fontWeight: 'bold', color: '#00ff64', marginBottom: '8px' }}>SUPPORT</div>
+          <div style={{ fontSize: '0.85em', fontWeight: 'bold', color: '#3fb950', marginBottom: '8px' }}>SUPPORT</div>
           {supports.map((s: any, i: number) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.1)', fontSize: '0.9em' }}>
               <span style={{ opacity: 0.7 }}>{s.label}</span>
@@ -655,7 +655,7 @@ function LevelsCard({ title, supports, resistances }: { title: string; supports:
           ))}
         </div>
         <div>
-          <div style={{ fontSize: '0.85em', fontWeight: 'bold', color: '#ff6b6b', marginBottom: '8px' }}>RESISTANCE</div>
+          <div style={{ fontSize: '0.85em', fontWeight: 'bold', color: '#f85149', marginBottom: '8px' }}>RESISTANCE</div>
           {resistances.map((r: any, i: number) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.1)', fontSize: '0.9em' }}>
               <span style={{ opacity: 0.7 }}>{r.label}</span>

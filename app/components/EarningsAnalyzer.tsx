@@ -83,15 +83,15 @@ export default function EarningsAnalyzer() {
   }
 
   const getRecommendationColor = (rec: string) => {
-    if (rec.includes('BUY')) return '#10B981'
-    if (rec.includes('SELL')) return '#EF4444'
-    return '#F59E0B'
+    if (rec.includes('BUY')) return '#3fb950'
+    if (rec.includes('SELL')) return '#f85149'
+    return '#d29922'
   }
 
   const getScoreColor = (score: number) => {
-    if (score >= 30) return '#10B981'
-    if (score >= 0) return '#F59E0B'
-    return '#EF4444'
+    if (score >= 30) return '#3fb950'
+    if (score >= 0) return '#d29922'
+    return '#f85149'
   }
 
   return (
@@ -134,10 +134,10 @@ export default function EarningsAnalyzer() {
                 style={{
                   padding: '12px 20px',
                   background: selectedStock === stock.symbol 
-                    ? 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)'
+                    ? 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)'
                     : 'rgba(0, 0, 0, 0.3)',
                   border: selectedStock === stock.symbol
-                    ? '2px solid rgba(59, 130, 246, 0.5)'
+                    ? '2px solid rgba(47, 129, 247, 0.5)'
                     : '1px solid rgba(255, 255, 255, 0.1)',
                   borderRadius: '10px',
                   cursor: analyzing ? 'wait' : 'pointer',
@@ -172,11 +172,11 @@ export default function EarningsAnalyzer() {
           {/* Error */}
           {error && (
             <div style={{
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              background: 'rgba(248, 81, 73, 0.1)',
+              border: '1px solid rgba(248, 81, 73, 0.3)',
               borderRadius: '12px',
               padding: '16px',
-              color: '#EF4444'
+              color: '#f85149'
             }}>
               ❌ {error}
             </div>
@@ -224,15 +224,15 @@ export default function EarningsAnalyzer() {
               {analysis.verdict.tradePlan && (
                 <div style={{
                   background: analysis.verdict.tradePlan.action === 'WAIT' 
-                    ? 'rgba(251, 191, 36, 0.1)' 
+                    ? 'rgba(210, 153, 34, 0.1)' 
                     : analysis.verdict.tradePlan.action === 'LONG'
-                    ? 'rgba(16, 185, 129, 0.1)'
-                    : 'rgba(239, 68, 68, 0.1)',
+                    ? 'rgba(63, 185, 80, 0.1)'
+                    : 'rgba(248, 81, 73, 0.1)',
                   border: `1px solid ${analysis.verdict.tradePlan.action === 'WAIT' 
-                    ? 'rgba(251, 191, 36, 0.3)' 
+                    ? 'rgba(210, 153, 34, 0.3)' 
                     : analysis.verdict.tradePlan.action === 'LONG'
-                    ? 'rgba(16, 185, 129, 0.3)'
-                    : 'rgba(239, 68, 68, 0.3)'}`,
+                    ? 'rgba(63, 185, 80, 0.3)'
+                    : 'rgba(248, 81, 73, 0.3)'}`,
                   borderRadius: '12px',
                   padding: '20px'
                 }}>
@@ -241,10 +241,10 @@ export default function EarningsAnalyzer() {
                     <span style={{
                       padding: '4px 10px',
                       background: analysis.verdict.tradePlan.action === 'LONG' 
-                        ? 'rgba(16, 185, 129, 0.3)' 
+                        ? 'rgba(63, 185, 80, 0.3)' 
                         : analysis.verdict.tradePlan.action === 'SHORT'
-                        ? 'rgba(239, 68, 68, 0.3)'
-                        : 'rgba(251, 191, 36, 0.3)',
+                        ? 'rgba(248, 81, 73, 0.3)'
+                        : 'rgba(210, 153, 34, 0.3)',
                       borderRadius: '4px',
                       fontSize: '0.8em'
                     }}>
@@ -253,7 +253,7 @@ export default function EarningsAnalyzer() {
                     {analysis.verdict.tradePlan.expectedMove && (
                       <span style={{
                         padding: '4px 10px',
-                        background: 'rgba(59, 130, 246, 0.3)',
+                        background: 'rgba(47, 129, 247, 0.3)',
                         borderRadius: '4px',
                         fontSize: '0.8em'
                       }}>
@@ -281,33 +281,33 @@ export default function EarningsAnalyzer() {
                         </div>
                         <div>
                           <div style={{ fontSize: '0.8em', opacity: 0.6 }}>Stop Loss</div>
-                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#EF4444' }}>
+                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#f85149' }}>
                             ₹{analysis.verdict.tradePlan.stopLoss}
                           </div>
                           {analysis.verdict.tradePlan.stopLossPercent && (
-                            <div style={{ fontSize: '0.8em', color: '#EF4444' }}>
+                            <div style={{ fontSize: '0.8em', color: '#f85149' }}>
                               {analysis.verdict.tradePlan.stopLossPercent}
                             </div>
                           )}
                         </div>
                         <div>
                           <div style={{ fontSize: '0.8em', opacity: 0.6 }}>Target 1</div>
-                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#10B981' }}>
+                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#3fb950' }}>
                             ₹{analysis.verdict.tradePlan.target1}
                           </div>
                           {analysis.verdict.tradePlan.target1Percent && (
-                            <div style={{ fontSize: '0.8em', color: '#10B981' }}>
+                            <div style={{ fontSize: '0.8em', color: '#3fb950' }}>
                               {analysis.verdict.tradePlan.target1Percent}
                             </div>
                           )}
                         </div>
                         <div>
                           <div style={{ fontSize: '0.8em', opacity: 0.6 }}>Target 2</div>
-                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#10B981' }}>
+                          <div style={{ fontSize: '1.3em', fontWeight: 'bold', color: '#3fb950' }}>
                             ₹{analysis.verdict.tradePlan.target2}
                           </div>
                           {analysis.verdict.tradePlan.target2Percent && (
-                            <div style={{ fontSize: '0.8em', color: '#10B981' }}>
+                            <div style={{ fontSize: '0.8em', color: '#3fb950' }}>
                               {analysis.verdict.tradePlan.target2Percent}
                             </div>
                           )}
@@ -392,14 +392,14 @@ export default function EarningsAnalyzer() {
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ opacity: 0.7 }}>Trend</span>
-                        <strong style={{ color: analysis.priceSetup.trend === 'UPTREND' ? '#10B981' : analysis.priceSetup.trend === 'DOWNTREND' ? '#EF4444' : '#F59E0B' }}>
+                        <strong style={{ color: analysis.priceSetup.trend === 'UPTREND' ? '#3fb950' : analysis.priceSetup.trend === 'DOWNTREND' ? '#f85149' : '#d29922' }}>
                           {analysis.priceSetup.trend}
                         </strong>
                       </div>
                       {analysis.priceSetup.momentum?.thirtyDay != null && (
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <span style={{ opacity: 0.7 }}>30D Momentum</span>
-                          <strong style={{ color: analysis.priceSetup.momentum.thirtyDay > 0 ? '#10B981' : '#EF4444' }}>
+                          <strong style={{ color: analysis.priceSetup.momentum.thirtyDay > 0 ? '#3fb950' : '#f85149' }}>
                             {analysis.priceSetup.momentum.thirtyDay > 0 ? '+' : ''}{analysis.priceSetup.momentum.thirtyDay}%
                           </strong>
                         </div>
@@ -426,7 +426,7 @@ export default function EarningsAnalyzer() {
                         <div style={{ 
                           marginTop: '8px', 
                           padding: '8px', 
-                          background: 'rgba(251, 191, 36, 0.1)',
+                          background: 'rgba(210, 153, 34, 0.1)',
                           borderRadius: '6px',
                           fontSize: '0.85em',
                           opacity: 0.8
@@ -461,13 +461,13 @@ export default function EarningsAnalyzer() {
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ opacity: 0.7 }}>YoY Profit Growth</span>
-                        <strong style={{ color: (analysis.financialTrend.growth.yoyProfit || 0) > 0 ? '#10B981' : '#EF4444' }}>
+                        <strong style={{ color: (analysis.financialTrend.growth.yoyProfit || 0) > 0 ? '#3fb950' : '#f85149' }}>
                           {analysis.financialTrend.growth.yoyProfit ? `${analysis.financialTrend.growth.yoyProfit > 0 ? '+' : ''}${analysis.financialTrend.growth.yoyProfit}%` : 'N/A'}
                         </strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ opacity: 0.7 }}>Margin Trend</span>
-                        <strong style={{ color: analysis.financialTrend.marginTrend === 'EXPANDING' ? '#10B981' : '#EF4444' }}>
+                        <strong style={{ color: analysis.financialTrend.marginTrend === 'EXPANDING' ? '#3fb950' : '#f85149' }}>
                           {analysis.financialTrend.marginTrend}
                         </strong>
                       </div>
@@ -494,11 +494,11 @@ export default function EarningsAnalyzer() {
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                         <span style={{ opacity: 0.7 }}>Positive Reactions</span>
-                        <strong style={{ color: '#10B981' }}>{analysis.earningsReactions.summary.positiveReactions}</strong>
+                        <strong style={{ color: '#3fb950' }}>{analysis.earningsReactions.summary.positiveReactions}</strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                         <span style={{ opacity: 0.7 }}>Negative Reactions</span>
-                        <strong style={{ color: '#EF4444' }}>{analysis.earningsReactions.summary.negativeReactions}</strong>
+                        <strong style={{ color: '#f85149' }}>{analysis.earningsReactions.summary.negativeReactions}</strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ opacity: 0.7 }}>Pattern</span>
@@ -515,7 +515,7 @@ export default function EarningsAnalyzer() {
                             borderBottom: '1px solid rgba(255,255,255,0.05)'
                           }}>
                             <span>{r.quarter}</span>
-                            <span style={{ color: r.oneDayMove > 0 ? '#10B981' : '#EF4444' }}>
+                            <span style={{ color: r.oneDayMove > 0 ? '#3fb950' : '#f85149' }}>
                               {r.oneDayMove > 0 ? '+' : ''}{r.oneDayMove}%
                             </span>
                           </div>
@@ -581,12 +581,12 @@ export default function EarningsAnalyzer() {
               {/* Risk Factors */}
               {analysis.verdict.riskFactors.length > 0 && (
                 <div style={{
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  background: 'rgba(248, 81, 73, 0.1)',
+                  border: '1px solid rgba(248, 81, 73, 0.3)',
                   borderRadius: '12px',
                   padding: '20px'
                 }}>
-                  <h4 style={{ margin: '0 0 12px 0', color: '#EF4444' }}>⚠️ Risk Factors</h4>
+                  <h4 style={{ margin: '0 0 12px 0', color: '#f85149' }}>⚠️ Risk Factors</h4>
                   <ul style={{ margin: 0, paddingLeft: '20px' }}>
                     {analysis.verdict.riskFactors.map((risk, i) => (
                       <li key={i} style={{ marginBottom: '8px' }}>{risk}</li>
@@ -618,8 +618,8 @@ export default function EarningsAnalyzer() {
                         <div style={{ 
                           fontSize: '1.1em', 
                           fontWeight: 'bold',
-                          color: analysis.options.sentiment?.includes('BULLISH') ? '#10B981' : 
-                                 analysis.options.sentiment?.includes('BEARISH') ? '#EF4444' : '#F59E0B'
+                          color: analysis.options.sentiment?.includes('BULLISH') ? '#3fb950' : 
+                                 analysis.options.sentiment?.includes('BEARISH') ? '#f85149' : '#d29922'
                         }}>
                           {analysis.options.sentiment?.replace('_', ' ')}
                         </div>
@@ -649,13 +649,13 @@ export default function EarningsAnalyzer() {
                       marginBottom: '12px'
                     }}>
                       <div>
-                        <div style={{ color: '#10B981', fontWeight: 'bold', marginBottom: '4px' }}>📈 CALLS</div>
+                        <div style={{ color: '#3fb950', fontWeight: 'bold', marginBottom: '4px' }}>📈 CALLS</div>
                         <div>OI: {analysis.options.openInterest?.calls?.toLocaleString() || 0}</div>
                         <div>Volume: {analysis.options.volume?.calls?.toLocaleString() || 0}</div>
                         <div style={{ opacity: 0.7 }}>Contracts: {analysis.options.callsWithOI || 0}</div>
                       </div>
                       <div>
-                        <div style={{ color: '#EF4444', fontWeight: 'bold', marginBottom: '4px' }}>📉 PUTS</div>
+                        <div style={{ color: '#f85149', fontWeight: 'bold', marginBottom: '4px' }}>📉 PUTS</div>
                         <div>OI: {analysis.options.openInterest?.puts?.toLocaleString() || 0}</div>
                         <div>Volume: {analysis.options.volume?.puts?.toLocaleString() || 0}</div>
                         <div style={{ opacity: 0.7 }}>Contracts: {analysis.options.putsWithOI || 0}</div>
@@ -671,8 +671,8 @@ export default function EarningsAnalyzer() {
                     {analysis.options.interpretation && (
                       <div style={{ 
                         padding: '10px 14px', 
-                        background: 'rgba(59, 130, 246, 0.1)', 
-                        border: '1px solid rgba(59, 130, 246, 0.3)',
+                        background: 'rgba(47, 129, 247, 0.1)', 
+                        border: '1px solid rgba(47, 129, 247, 0.3)',
                         borderRadius: '8px',
                         fontSize: '0.9em'
                       }}>
@@ -683,7 +683,7 @@ export default function EarningsAnalyzer() {
                 ) : (
                   <div style={{ 
                     padding: '16px', 
-                    background: 'rgba(251, 191, 36, 0.1)', 
+                    background: 'rgba(210, 153, 34, 0.1)', 
                     borderRadius: '8px',
                     fontSize: '0.9em'
                   }}>

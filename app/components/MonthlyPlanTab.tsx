@@ -93,7 +93,7 @@ const LIVE_POLL_MS = 15000
 const KITE_LOGIN = '/api/auth/kite/login'
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false })
 const price = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const gain = (n: number): React.CSSProperties => ({ color: n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined })
+const gain = (n: number): React.CSSProperties => ({ color: n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined })
 const smallButton: React.CSSProperties = {
   padding: '4px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.25)', background: 'transparent',
   color: '#fff', cursor: 'pointer', fontSize: '0.85em', marginRight: 6, whiteSpace: 'nowrap',
@@ -253,13 +253,13 @@ export default function MonthlyPlanTab() {
             aria-pressed={mode === m}
             style={{
               flex: '1 1 200px', padding: 12, borderRadius: 10, cursor: 'pointer', textAlign: 'left', color: '#fff',
-              border: mode === m ? '2px solid #60a5fa' : '1px solid rgba(255,255,255,0.15)',
+              border: mode === m ? '2px solid #79c0ff' : '1px solid rgba(255,255,255,0.15)',
               background: mode === m ? 'rgba(96,165,250,0.15)' : 'rgba(0,0,0,0.2)',
             }}
           >
             <div style={{ fontWeight: 700 }}>
               {MODES[m].label}{m === DEFAULT_MODE ? ' (default)' : ''}
-              {plan?.book.mode === m && <span style={{ marginLeft: 8, fontSize: '0.75em', padding: '2px 8px', borderRadius: 10, background: '#2563eb' }}>your book</span>}
+              {plan?.book.mode === m && <span style={{ marginLeft: 8, fontSize: '0.75em', padding: '2px 8px', borderRadius: 10, background: '#2f81f7' }}>your book</span>}
             </div>
             <div style={{ fontSize: '0.8em', marginTop: 4, opacity: 0.85 }}>{MODES[m].description}</div>
           </button>
@@ -327,8 +327,8 @@ export default function MonthlyPlanTab() {
               onClick={() => chooseView(v.id)}
               style={{
                 padding: '8px 16px', borderRadius: 20, cursor: 'pointer', color: '#fff', fontWeight: 600,
-                border: view === v.id ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.15)',
-                background: view === v.id ? '#2563eb' : 'transparent',
+                border: view === v.id ? '1px solid #79c0ff' : '1px solid rgba(255,255,255,0.15)',
+                background: view === v.id ? '#2f81f7' : 'transparent',
               }}
             >
               {v.label}
@@ -338,8 +338,8 @@ export default function MonthlyPlanTab() {
       </div>
 
       {loading && <div style={card}>Building this month&apos;s plan…</div>}
-      {error && <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>}
-      {message && <div style={{ ...card, borderColor: '#60a5fa' }}>{message}</div>}
+      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
+      {message && <div style={{ ...card, borderColor: '#79c0ff' }}>{message}</div>}
 
       {ready && view === 'book' && (
         <>
@@ -357,7 +357,7 @@ export default function MonthlyPlanTab() {
               <div style={muted}>Market trend (NIFTY 200 vs 200-day average)</div>
               {plan.regime ? (
                 <>
-                  <div style={{ fontSize: '1.4em', fontWeight: 700, marginTop: 6, color: plan.regime.invested ? '#34d399' : '#f87171' }}>
+                  <div style={{ fontSize: '1.4em', fontWeight: 700, marginTop: 6, color: plan.regime.invested ? '#3fb950' : '#f85149' }}>
                     {plan.regime.invested ? 'Uptrend' : 'Downtrend'} ({pct(plan.regime.distancePct)})
                   </div>
                   <div style={muted}>
@@ -375,9 +375,9 @@ export default function MonthlyPlanTab() {
               <div style={muted}>{plan.exposure.reason} Decided on prices at {plan.asOf}, the last session of last month.</div>
             </div>
 
-            <div style={{ ...card, borderColor: plan.freshness.ok ? 'rgba(255,255,255,0.1)' : '#f59e0b' }}>
+            <div style={{ ...card, borderColor: plan.freshness.ok ? 'rgba(255,255,255,0.1)' : '#d29922' }}>
               <div style={muted}>Nightly NSE data (used for the ranking)</div>
-              <div style={{ fontWeight: 700, marginTop: 6, color: plan.freshness.ok ? '#34d399' : '#fbbf24' }}>
+              <div style={{ fontWeight: 700, marginTop: 6, color: plan.freshness.ok ? '#3fb950' : '#f2cc60' }}>
                 {plan.freshness.ok ? 'Current' : 'Stale'}
               </div>
               <div style={muted}>{plan.freshness.message}</div>
@@ -508,9 +508,9 @@ function PriceStatus({ plan, live }: { plan: MonthlyPlan; live: LiveView | null 
   const onClose = (live?.lastCloseFor ?? plan.prices.lastCloseFor).filter(s => plan.book.holdings.some(h => h.symbol === s))
   const warn = plan.marketOpen && !isLive
   return (
-    <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderColor: warn ? '#f59e0b' : 'rgba(255,255,255,0.1)' }}>
+    <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderColor: warn ? '#d29922' : 'rgba(255,255,255,0.1)' }}>
       <div>
-        <strong style={{ color: isLive ? '#34d399' : warn ? '#fbbf24' : undefined }}>
+        <strong style={{ color: isLive ? '#3fb950' : warn ? '#f2cc60' : undefined }}>
           {isLive ? `Live prices from Zerodha, updated ${timeOf(at)}` : 'Prices are the last close'}
         </strong>
         <div style={muted}>
@@ -523,7 +523,7 @@ function PriceStatus({ plan, live }: { plan: MonthlyPlan; live: LiveView | null 
         </div>
       </div>
       {!plan.brokerConnected && (
-        <a href={KITE_LOGIN} style={{ padding: '8px 16px', borderRadius: 8, background: '#eab308', color: '#000', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+        <a href={KITE_LOGIN} style={{ padding: '8px 16px', borderRadius: 8, background: '#d29922', color: '#000', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
           Connect Zerodha
         </a>
       )}
@@ -601,7 +601,7 @@ function HoldingsCard({ plan, live, busy, onTrade }: {
                   <td style={td}>{inr(h.value)}</td>
                   <td style={{ ...td, ...gain(h.pnl), whiteSpace: 'nowrap' }}>{h.pnl >= 0 ? '+' : '-'}{inr(Math.abs(h.pnl))} ({pct(h.pnlPct)})</td>
                   <td style={td}>{isPlanFund(h.symbol) ? 'Fund' : h.rank ?? 'Not ranked'}</td>
-                  <td style={td}>{h.keep ? 'Keep' : <span style={{ color: '#fbbf24' }}>Sell. {h.note}</span>}</td>
+                  <td style={td}>{h.keep ? 'Keep' : <span style={{ color: '#f2cc60' }}>Sell. {h.note}</span>}</td>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>
                     <button style={smallButton} disabled={busy} onClick={() => onTrade(h.symbol, 'SELL', h.qty)}>Exit</button>
                     <button style={smallButton} disabled={busy} onClick={() => onTrade(h.symbol, 'BUY', h.qty)}>Buy more</button>
@@ -721,10 +721,10 @@ function ActionCard({ plan, busy, onRun }: { plan: MonthlyPlan; busy: boolean; o
   const sells = action.orders.filter(o => o.side === 'SELL').length
 
   return (
-    <div style={{ ...card, borderColor: action.kind === 'switch' ? '#f59e0b' : 'rgba(255,255,255,0.1)' }}>
+    <div style={{ ...card, borderColor: action.kind === 'switch' ? '#d29922' : 'rgba(255,255,255,0.1)' }}>
       <h3 style={{ marginTop: 0 }}>{title}</h3>
       <p style={muted}>{intro}</p>
-      {action.notes.map(n => <p key={n} style={{ ...muted, color: '#fbbf24' }}>{n}</p>)}
+      {action.notes.map(n => <p key={n} style={{ ...muted, color: '#f2cc60' }}>{n}</p>)}
       {action.blocked && (
         <p style={{ fontWeight: 600 }}>
           Not available now: {action.blocked}
@@ -746,7 +746,7 @@ function ActionCard({ plan, busy, onRun }: { plan: MonthlyPlan; busy: boolean; o
               <tbody>
                 {action.orders.map(o => (
                   <tr key={o.side + o.symbol}>
-                    <td style={{ ...td, color: o.side === 'BUY' ? '#34d399' : '#f87171', fontWeight: 700 }}>{o.side === 'BUY' ? 'Buy' : 'Sell'}</td>
+                    <td style={{ ...td, color: o.side === 'BUY' ? '#3fb950' : '#f85149', fontWeight: 700 }}>{o.side === 'BUY' ? 'Buy' : 'Sell'}</td>
                     <td style={{ ...td, fontWeight: 600 }}>{o.symbol}<CautionNote caution={cautions[o.symbol]} /></td>
                     <td style={td}>{o.qty}</td>
                     <td style={td}>{price(o.price)}</td>
@@ -766,7 +766,7 @@ function ActionCard({ plan, busy, onRun }: { plan: MonthlyPlan; busy: boolean; o
           disabled={busy}
           style={{
             marginTop: 14, padding: '10px 18px', borderRadius: 8, border: 'none', fontWeight: 700,
-            cursor: busy ? 'not-allowed' : 'pointer', background: '#2563eb', color: '#fff',
+            cursor: busy ? 'not-allowed' : 'pointer', background: '#2f81f7', color: '#fff',
           }}
         >
           {busy ? 'Recording…' : button}
@@ -789,7 +789,7 @@ function BrokerHoldingsCard({ plan, live }: { plan: MonthlyPlan; live: LiveView 
       {!plan.brokerConnected ? (
         <p style={{ ...muted, marginBottom: 0 }}>
           Connect Zerodha to see the shares you really own here, with current price, profit and where each one ranks in the three
-          modes. This only reads your holdings. <a href={KITE_LOGIN} style={{ color: '#60a5fa' }}>Connect Zerodha</a>
+          modes. This only reads your holdings. <a href={KITE_LOGIN} style={{ color: '#79c0ff' }}>Connect Zerodha</a>
         </p>
       ) : !live ? (
         <p style={{ ...muted, marginBottom: 0 }}>Loading your holdings…</p>
@@ -827,7 +827,7 @@ function BrokerHoldingsCard({ plan, live }: { plan: MonthlyPlan; live: LiveView 
                       const rank = plan.modeRanks[h.symbol]?.[m]
                       const pick = plan.modePicks[m].includes(h.symbol)
                       return (
-                        <td key={m} style={{ ...td, color: pick ? '#34d399' : undefined, fontWeight: pick ? 700 : undefined, opacity: rank ? 1 : 0.6 }}>
+                        <td key={m} style={{ ...td, color: pick ? '#3fb950' : undefined, fontWeight: pick ? 700 : undefined, opacity: rank ? 1 : 0.6 }}>
                           {rank ? `${rank}${pick ? ' · Pick' : ''}` : 'Not ranked'}
                         </td>
                       )
@@ -897,7 +897,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
             {rows.map(([name, ret, fall], i) => (
               <tr key={name} style={{ fontWeight: i === 0 ? 700 : 400 }}>
                 <td style={td}>{name}</td>
-                <td style={{ ...td, color: ret == null ? undefined : ret >= 0 ? '#34d399' : '#f87171' }}>{ret == null ? 'no data' : pct(ret, 2)}</td>
+                <td style={{ ...td, color: ret == null ? undefined : ret >= 0 ? '#3fb950' : '#f85149' }}>{ret == null ? 'no data' : pct(ret, 2)}</td>
                 <td style={td}>{fall == null ? '' : `${(Math.abs(fall) < 0.05 ? 0 : fall).toFixed(1)}%`}</td>
               </tr>
             ))}
@@ -931,7 +931,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
                   <td style={td}>{p.rank}</td>
                   <td style={td}>{p.entryPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
                   <td style={td}>{p.lastPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-                  <td style={{ ...td, color: p.returnPct >= 0 ? '#34d399' : '#f87171' }}>{pct(p.returnPct)}</td>
+                  <td style={{ ...td, color: p.returnPct >= 0 ? '#3fb950' : '#f85149' }}>{pct(p.returnPct)}</td>
                   <td style={td}>{p.benchmarkPct == null ? '' : pct(p.benchmarkPct)}</td>
                   <td style={td}>{p.exitDate ? `sold ${dayOf(p.exitDate)}` : 'held'}</td>
                 </tr>

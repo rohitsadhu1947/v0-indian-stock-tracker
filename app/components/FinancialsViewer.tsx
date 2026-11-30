@@ -139,10 +139,10 @@ export default function FinancialsViewer() {
                   onClick={() => fetchStockDetails(stock.symbol)}
                   style={{
                     background: selectedStock === stock.symbol 
-                      ? 'rgba(59, 130, 246, 0.2)' 
+                      ? 'rgba(47, 129, 247, 0.2)' 
                       : 'rgba(0, 0, 0, 0.2)',
                     border: selectedStock === stock.symbol
-                      ? '2px solid rgba(59, 130, 246, 0.5)'
+                      ? '2px solid rgba(47, 129, 247, 0.5)'
                       : '1px solid rgba(255, 255, 255, 0.1)',
                     borderRadius: '8px',
                     padding: '12px',
@@ -164,7 +164,7 @@ export default function FinancialsViewer() {
                       deleteStock(stock.symbol)
                     }}
                     style={{
-                      background: 'rgba(239, 68, 68, 0.2)',
+                      background: 'rgba(248, 81, 73, 0.2)',
                       border: 'none',
                       borderRadius: '4px',
                       padding: '4px 8px',
@@ -211,11 +211,11 @@ export default function FinancialsViewer() {
                       borderRadius: '20px',
                       fontSize: '0.85em',
                       fontWeight: 'bold',
-                      background: stockDetails.analysis.verdict === 'STRONG' ? 'rgba(16, 185, 129, 0.3)' :
-                                  stockDetails.analysis.verdict === 'GOOD' ? 'rgba(59, 130, 246, 0.3)' :
+                      background: stockDetails.analysis.verdict === 'STRONG' ? 'rgba(63, 185, 80, 0.3)' :
+                                  stockDetails.analysis.verdict === 'GOOD' ? 'rgba(47, 129, 247, 0.3)' :
                                   stockDetails.analysis.verdict === 'NEUTRAL' ? 'rgba(107, 114, 128, 0.3)' :
-                                  stockDetails.analysis.verdict === 'WEAK' ? 'rgba(251, 191, 36, 0.3)' :
-                                  'rgba(239, 68, 68, 0.3)'
+                                  stockDetails.analysis.verdict === 'WEAK' ? 'rgba(210, 153, 34, 0.3)' :
+                                  'rgba(248, 81, 73, 0.3)'
                     }}>
                       {stockDetails.analysis.verdict}
                     </span>
@@ -225,8 +225,8 @@ export default function FinancialsViewer() {
                 {/* Analysis Summary */}
                 {stockDetails.analysis?.signals?.length > 0 && (
                   <div style={{
-                    background: 'rgba(59, 130, 246, 0.1)',
-                    border: '1px solid rgba(59, 130, 246, 0.3)',
+                    background: 'rgba(47, 129, 247, 0.1)',
+                    border: '1px solid rgba(47, 129, 247, 0.3)',
                     borderRadius: '8px',
                     padding: '12px',
                     marginBottom: '16px',
@@ -236,9 +236,9 @@ export default function FinancialsViewer() {
                     {stockDetails.analysis.signals.map((signal: { type: string, message: string }, i: number) => (
                       <div key={i} style={{ 
                         marginBottom: '4px',
-                        color: signal.type === 'positive' ? '#10B981' : 
-                               signal.type === 'negative' ? '#EF4444' : 
-                               signal.type === 'warning' ? '#F59E0B' : 'inherit'
+                        color: signal.type === 'positive' ? '#3fb950' : 
+                               signal.type === 'negative' ? '#f85149' : 
+                               signal.type === 'warning' ? '#d29922' : 'inherit'
                       }}>
                         {signal.type === 'positive' ? '✅' : signal.type === 'negative' ? '❌' : '⚠️'} {signal.message}
                       </div>
@@ -275,7 +275,7 @@ export default function FinancialsViewer() {
                           <tr 
                             key={`${q.quarter}-${q.fiscalYear}`}
                             style={{ 
-                              background: idx === 0 ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
+                              background: idx === 0 ? 'rgba(47, 129, 247, 0.1)' : 'transparent',
                               borderBottom: '1px solid rgba(255,255,255,0.05)'
                             }}
                           >
@@ -290,14 +290,14 @@ export default function FinancialsViewer() {
                             <td style={{ 
                               padding: '10px', 
                               textAlign: 'right',
-                              color: qoqGrowth === null ? 'inherit' : qoqGrowth >= 0 ? '#10B981' : '#EF4444'
+                              color: qoqGrowth === null ? 'inherit' : qoqGrowth >= 0 ? '#3fb950' : '#f85149'
                             }}>
                               {qoqGrowth === null ? '-' : `${qoqGrowth >= 0 ? '+' : ''}${qoqGrowth.toFixed(1)}%`}
                             </td>
                             <td style={{ 
                               padding: '10px', 
                               textAlign: 'right',
-                              color: yoyGrowth === null ? 'inherit' : yoyGrowth >= 0 ? '#10B981' : '#EF4444'
+                              color: yoyGrowth === null ? 'inherit' : yoyGrowth >= 0 ? '#3fb950' : '#f85149'
                             }}>
                               {yoyGrowth === null ? '-' : `${yoyGrowth >= 0 ? '+' : ''}${yoyGrowth.toFixed(1)}%`}
                             </td>

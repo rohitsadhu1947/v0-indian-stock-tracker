@@ -23,12 +23,12 @@ const th: React.CSSProperties = {
 const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em', whiteSpace: 'nowrap' }
 const chip = (on: boolean): React.CSSProperties => ({
   padding: '6px 14px', borderRadius: 20, cursor: 'pointer', color: '#fff', fontSize: '0.9em',
-  border: on ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.15)', background: on ? '#2563eb' : 'transparent',
+  border: on ? '1px solid #79c0ff' : '1px solid rgba(255,255,255,0.15)', background: on ? '#2f81f7' : 'transparent',
 })
 const input: React.CSSProperties = {
   padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(0,0,0,0.25)', color: '#fff',
 }
-const gain = (n: number | null): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined })
+const gain = (n: number | null): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#3fb950' : n < 0 ? '#f85149' : undefined })
 const signed = (n: number | null, d = 1) => (n == null ? '' : `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`)
 
 type View = 'prices' | 'results'
@@ -50,7 +50,7 @@ const FILTERS: Array<{ id: string; view?: View; label: string; test: (r: ScreenR
 ]
 
 const TREND_WORDS = { up: 'Up', mixed: 'Mixed', down: 'Down' } as const
-const TREND_COLOR = { up: '#34d399', mixed: '#fbbf24', down: '#f87171' } as const
+const TREND_COLOR = { up: '#3fb950', mixed: '#f2cc60', down: '#f85149' } as const
 
 const crore = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString('en-IN', { maximumFractionDigits: 0 }))
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
@@ -108,7 +108,7 @@ const COLUMNS: Record<View, Column[]> = {
       cell: r => r.ranks[m] ?? 'n/a',
       style: r => {
         const rank = r.ranks[m]
-        return { fontWeight: rank && rank <= 20 ? 700 : undefined, color: rank && rank <= 20 ? '#34d399' : undefined, opacity: rank ? 1 : 0.5 }
+        return { fontWeight: rank && rank <= 20 ? 700 : undefined, color: rank && rank <= 20 ? '#3fb950' : undefined, opacity: rank ? 1 : 0.5 }
       },
     })),
   ],
@@ -121,7 +121,7 @@ const COLUMNS: Record<View, Column[]> = {
     },
     {
       key: 'profitCr', label: 'Profit', hint: 'Profit after tax in the quarter, rupees crore', value: r => r.results?.profitCr ?? null,
-      cell: r => crore(r.results?.profitCr), style: r => ({ color: (r.results?.profitCr ?? 0) < 0 ? '#f87171' : undefined }),
+      cell: r => crore(r.results?.profitCr), style: r => ({ color: (r.results?.profitCr ?? 0) < 0 ? '#f85149' : undefined }),
     },
     {
       key: 'profitYoyPct', label: 'Profit growth', value: r => r.results?.profitYoyPct ?? null,
@@ -242,7 +242,7 @@ export default function ScreenerTab() {
         </div>
       </div>
 
-      {error && <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>}
+      {error && <div style={{ ...card, borderColor: '#f85149', color: '#ffa198' }}>⚠️ {error}</div>}
       {!screen && !error && <div style={card}>Loading the screen…</div>}
 
       {screen && (

@@ -164,7 +164,7 @@ export default function ResearchTab(): JSX.Element {
           onClick={() => setShowUploadForm(!showUploadForm)}
           style={{
             padding: '12px 24px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #2f81f7 0%, #2f81f7 100%)',
             border: 'none',
             borderRadius: '8px',
             color: '#fff',
@@ -194,8 +194,8 @@ export default function ResearchTab(): JSX.Element {
               onClick={() => setUseTextInput(false)}
               style={{
                 padding: '8px 16px',
-                background: !useTextInput ? 'rgba(0, 255, 100, 0.3)' : 'rgba(255, 255, 255, 0.1)',
-                border: `2px solid ${!useTextInput ? 'rgba(0, 255, 100, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
+                background: !useTextInput ? 'rgba(63, 185, 80, 0.3)' : 'rgba(255, 255, 255, 0.1)',
+                border: `2px solid ${!useTextInput ? 'rgba(63, 185, 80, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
                 borderRadius: '6px',
                 color: '#fff',
                 cursor: 'pointer'
@@ -207,8 +207,8 @@ export default function ResearchTab(): JSX.Element {
               onClick={() => setUseTextInput(true)}
               style={{
                 padding: '8px 16px',
-                background: useTextInput ? 'rgba(0, 255, 100, 0.3)' : 'rgba(255, 255, 255, 0.1)',
-                border: `2px solid ${useTextInput ? 'rgba(0, 255, 100, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
+                background: useTextInput ? 'rgba(63, 185, 80, 0.3)' : 'rgba(255, 255, 255, 0.1)',
+                border: `2px solid ${useTextInput ? 'rgba(63, 185, 80, 0.5)' : 'rgba(255, 255, 255, 0.3)'}`,
                 borderRadius: '6px',
                 color: '#fff',
                 cursor: 'pointer'
@@ -260,7 +260,7 @@ export default function ResearchTab(): JSX.Element {
             disabled={uploading || (!uploadFile && !uploadText.trim())}
             style={{
               padding: '12px 24px',
-              background: uploading ? '#666' : 'linear-gradient(135deg, #00ff64 0%, #00b894 100%)',
+              background: uploading ? '#8b949e' : 'linear-gradient(135deg, #3fb950 0%, #3fb950 100%)',
               border: 'none',
               borderRadius: '8px',
               color: '#fff',
@@ -335,11 +335,11 @@ export default function ResearchTab(): JSX.Element {
       {error && (
         <div style={{
           padding: '15px',
-          background: 'rgba(255, 0, 100, 0.2)',
-          border: '2px solid rgba(255, 0, 100, 0.5)',
+          background: 'rgba(248, 81, 73, 0.2)',
+          border: '2px solid rgba(248, 81, 73, 0.5)',
           borderRadius: '8px',
           marginBottom: '20px',
-          color: '#ff0064'
+          color: '#f85149'
         }}>
           ❌ Error: {error}
         </div>
@@ -439,15 +439,15 @@ export default function ResearchTab(): JSX.Element {
                         fontWeight: 'bold',
                         fontSize: '0.9em',
                         background: report.sentiment === 'BULLISH'
-                          ? 'rgba(0, 255, 100, 0.2)'
+                          ? 'rgba(63, 185, 80, 0.2)'
                           : report.sentiment === 'BEARISH'
-                            ? 'rgba(255, 0, 100, 0.2)'
+                            ? 'rgba(248, 81, 73, 0.2)'
                             : 'rgba(255, 255, 255, 0.1)',
                         border: `2px solid ${
                           report.sentiment === 'BULLISH'
-                            ? 'rgba(0, 255, 100, 0.5)'
+                            ? 'rgba(63, 185, 80, 0.5)'
                             : report.sentiment === 'BEARISH'
-                              ? 'rgba(255, 0, 100, 0.5)'
+                              ? 'rgba(248, 81, 73, 0.5)'
                               : 'rgba(255, 255, 255, 0.3)'
                         }`
                       }}>
@@ -511,7 +511,7 @@ export default function ResearchTab(): JSX.Element {
                             <div style={{
                               fontSize: '1.2em',
                               fontWeight: 'bold',
-                              color: report.structuredData.upside > 0 ? '#00ff64' : '#ff0064'
+                              color: report.structuredData.upside > 0 ? '#3fb950' : '#f85149'
                             }}>
                               {report.structuredData.upside > 0 ? '+' : ''}{report.structuredData.upside.toFixed(1)}%
                             </div>
