@@ -157,7 +157,7 @@ export default memo(function MarketTab() {
                     keys={['sp', 'nikkei', 'oil', 'usd', 'nasdaq', 'dow', 'hk', 'gold', 'us10']}
                     rows={[
                       ['US (S&P 500)', macro.usMarket.sp500.toLocaleString(undefined, { maximumFractionDigits: 0 }), <Move key="m" pct={macro.usMarket.sp500Change} digits={2} />],
-                      ['Japan (Nikkei)', '', <Move key="m" pct={macro.asianMarkets.nikkeiChange} digits={2} />],
+                      ['Japan (Nikkei)', 'n/a', <Move key="m" pct={macro.asianMarkets.nikkeiChange} digits={2} />],
                       [`Oil (${macro.commodities.crudeLabel || 'Brent'})`, `$${macro.commodities.crudePrice.toFixed(2)}`, <Move key="m" pct={macro.commodities.crudeChange} digits={2} />],
                       ['US dollar', `₹${macro.currency.usdInr.toFixed(2)}`, <Move key="m" pct={macro.currency.usdInrChange} digits={2} />],
                       ['US (Nasdaq)', macro.usMarket.nasdaq.toLocaleString(undefined, { maximumFractionDigits: 0 }), <Move key="m" pct={macro.usMarket.nasdaqChange} digits={2} />],
@@ -180,7 +180,7 @@ export default memo(function MarketTab() {
           {section === 'flows' && (
             <section className="vt-card vt-stack">
               <h2 className="vt-h3">Big investors</h2>
-              {!flows || (flows.fiiNet === null && flows.diiNet === null) ? <div className="vt-muted">No numbers for big investors in this update.</div> : (
+              {!flows || (flows.fiiNet === null && flows.diiNet === null) ? <div className="vt-muted">No numbers today. The exchange did not share them with the app.</div> : (
                 <>
                   <div className="vt-grid-2">
                     {flows.fiiNet !== null && (

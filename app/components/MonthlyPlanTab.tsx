@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import type { MonthlyPlan, BrokerHoldingRow } from '@/lib/portfolio/service'
 import { holdingValue } from '@/lib/portfolio/plan-core'
 import CautionNote from './CautionNote'
-import { More, Move, SideTag, Stat, Table, toneOf } from './vt'
+import { More, Move, SideTag, Stat, Table, shortDay, toneOf } from './vt'
 import { plainWords } from '@/lib/today/plain'
 import { planGuide } from '@/lib/signals/price-guide'
 import type { TrackRecord } from '@/lib/portfolio/signals'
@@ -136,8 +136,6 @@ export default function MonthlyPlanTab() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(MODE_KEY)
-      if (saved && (MODE_IDS as string[]).includes(saved)) setMode(saved as Mode)
       setTrendFilter(localStorage.getItem(TREND_KEY) === '1')
       const savedView = localStorage.getItem(VIEW_KEY)
       if (VIEWS.some(v => v.id === savedView)) setView(savedView as View)
@@ -177,14 +175,15 @@ export default function MonthlyPlanTab() {
 
   useEffect(() => { load(mode, trendFilter, fundShare) }, [mode, trendFilter, fundShare, load])
 
-  // With no mode chosen before, look at the mode the book follows rather than the default
+  // Open on the style the account follows. A style looked at earlier is only remembered when there is no account yet.
   const followedBook = useRef(false)
   useEffect(() => {
     if (followedBook.current || !plan) return
     followedBook.current = true
     let saved: string | null = null
     try { saved = localStorage.getItem(MODE_KEY) } catch { /* storage unavailable */ }
-    if (!saved && plan.book.mode && plan.book.mode !== mode) setMode(plan.book.mode)
+    const open = plan.book.mode ?? (saved && (MODE_IDS as string[]).includes(saved) ? (saved as Mode) : null)
+    if (open && open !== mode) setMode(open)
   }, [plan, mode])
 
   const loadLive = useCallback(async () => {
@@ -377,7 +376,7 @@ export default function MonthlyPlanTab() {
               <div className="vt-stat-label">This month</div>
               <div style={{ fontSize: 19, fontWeight: 600 }}>{plan.exposure.invested ? 'In stocks' : 'In cash'}</div>
               <div className="vt-muted vt-small">
-                {plan.exposure.invested ? `The list uses prices from ${plan.asOf}.`
+                {plan.exposure.invested ? `The list uses prices from ${shortDay(plan.asOf)}.`
                   : plan.regime ? 'The market is falling, so the cash rule holds cash.'
                   : 'No market data yet, so the cash rule holds cash.'}
               </div>
@@ -385,7 +384,7 @@ export default function MonthlyPlanTab() {
             <div className="vt-card" style={{ padding: 16, borderColor: plan.freshness.ok ? undefined : 'var(--vt-paper-line)' }}>
               <div className="vt-stat-label">Prices</div>
               <div className={plan.freshness.ok ? 'vt-up' : ''} style={{ fontSize: 19, fontWeight: 600, color: plan.freshness.ok ? undefined : 'var(--vt-paper-text)' }}>{plan.freshness.ok ? 'Up to date' : 'Old'}</div>
-              <div className="vt-muted vt-small">{plan.freshness.latestDate ? `Last prices are from ${plan.freshness.latestDate}.` : 'No prices yet.'}</div>
+              <div className="vt-muted vt-small">{plan.freshness.latestDate ? `Last prices are from ${shortDay(plan.freshness.latestDate)}.` : 'No prices yet.'}</div>
             </div>
           </div>
 
@@ -614,7 +613,7 @@ function PicksCard({ plan }: { plan: MonthlyPlan }) {
       <div>
         <h3 className="vt-h3">The {label} list this month</h3>
         <div className="vt-muted" style={{ fontSize: 14 }}>
-          Chosen on prices from {plan.asOf}.{plan.book.exists && ` You hold ${heldCount} of these ${plan.picks.length}.`}
+          Chosen on prices from {shortDay(plan.asOf)}.{plan.book.exists && ` You hold ${heldCount} of these ${plan.picks.length}.`}
         </div>
       </div>
       {plan.action.skippedUnaffordable.length > 0 && (
@@ -636,13 +635,15 @@ function PicksCard({ plan }: { plan: MonthlyPlan }) {
   )
 }
 
+const dayMonth = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
 function RankingTable({ rows, numbered, mode, wide }: { rows: MonthlyPlan['ranking']; numbered?: boolean; mode?: Mode; wide: boolean }) {
   const guide = (close: number, horizon: 'sixMonths' | 'twelveMonths') => {
     const g = mode ? planGuide(close, mode, horizon) : null
     return g ? <>{price(g.typical)} <span className="vt-muted vt-small">({price(g.good)} / {price(g.bad)})</span></> : ''
   }
   const head = [
-    ...(numbered ? ['No.'] : []), 'Stock', 'Industry', '12-month rise', 'Price', 'On the list', 'You hold it',
+    ...(numbered ? ['No.'] : []), 'Stock', 'Industry', '12-month rise', rows[0]?.lastDate ? `Price on ${dayMonth(rows[0].lastDate)}` : 'Price', 'On the list', 'You hold it',
     ...(wide ? ['Price swings', 'Score', 'Traded a day'] : []),
     ...(wide && mode ? ['6 months later', '12 months later'] : []),
   ]
@@ -786,7 +787,7 @@ function BrokerHoldingsCard({ plan, live }: { plan: MonthlyPlan; live: LiveView 
               ...(wide ? [<Move pct={h.dayChangePct} digits={2} />] : []),
             ])}
           />
-          <div className="vt-muted vt-small">The list was chosen on prices from {plan.asOf}.</div>
+          <div className="vt-muted vt-small">The list was chosen on prices from {shortDay(plan.asOf)}.</div>
         </>
       )}
     </section>
@@ -824,7 +825,7 @@ function LiveRecordCard({ record, mode }: { record: TrackRecord | null; mode: Mo
   return (
     <section className="vt-card vt-stack">
       <div>
-        <h3 className="vt-h3">The {label} list since {dayOf(live.started)}</h3>
+        <h3 className="vt-h3">The {label} list since {shortDay(dayOf(live.started))}</h3>
         <div className="vt-muted" style={{ fontSize: 14 }}>
           {live.signals} {live.signals === 1 ? 'month' : 'months'} so far. Too short to judge: it needs a year or more.
         </div>
@@ -886,7 +887,7 @@ function PerformanceCard({ perf }: { perf: Performance | null }) {
     <section className="vt-card vt-stack">
       <div>
         <h3 className="vt-h3">Your practice account against NIFTY 500</h3>
-        <div className="vt-muted" style={{ fontSize: 14 }}>{MODES[book.mode]?.label ?? book.mode} list, since {first.date}.</div>
+        <div className="vt-muted" style={{ fontSize: 14 }}>{MODES[book.mode]?.label ?? book.mode} list, since {shortDay(first.date)}.</div>
       </div>
       <div style={statGrid}>
         <Stat label="Worth now" value={inr(last.value)} />

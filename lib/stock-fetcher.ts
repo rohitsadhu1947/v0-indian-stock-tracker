@@ -35,14 +35,15 @@ export async function fetchStockQuote(symbol: string): Promise<StockData | null>
     }
 
     // Fetch historical data for technical indicators
-    const historicalRes = await fetch(
-      `/api/market-data/historical?instrument_token=${quote.instrument_token}&interval=day`
-    )
+    // No token, no history: the call would only fail
+    const historicalRes = quote.instrument_token
+      ? await fetch(`/api/market-data/historical?instrument_token=${quote.instrument_token}&interval=day`)
+      : null
 
     let prices: number[] = []
     let volumes: number[] = []
 
-    if (historicalRes.ok) {
+    if (historicalRes?.ok) {
       const histData = await historicalRes.json()
       const candles: any[] = histData.candles || histData.data || []
       if (candles.length > 0) {
