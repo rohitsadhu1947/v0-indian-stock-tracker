@@ -206,7 +206,7 @@ export default memo(function PaperTradesTab() {
                 rows={filteredPositions.map(position => {
                   const pnl = position.pnl || 0
                   const pnlPercent = position.pnlPercent || 0
-                  const short = position.positionType !== 'BUY'
+                  const short = /SELL|SHORT/i.test(String(position.positionType))
                   return [
                     <div key="s">
                       <b>{position.symbol}</b>{short && <span className="vt-tag vt-tag-sell" style={{ marginLeft: 6 }}>SOLD SHORT</span>}

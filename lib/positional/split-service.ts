@@ -12,6 +12,7 @@ import { parseCorporateActionsFile } from '@/lib/market-data/nse-parse'
 import { dataFreshness, liveUniverse } from '@/lib/portfolio/data'
 import { liveQuotes } from '@/lib/portfolio/live'
 import { sendTelegramMessage } from '@/lib/telegram-alerts'
+import { entryNow, priceChanges } from './entry'
 import { netPct } from './core'
 import { addDays, adminTelegram, firstLine, sessionsSince } from './service'
 import { enoughTime, isSellDay, nextWeekday, SPLIT_SIGNAL, SPLIT_UNIVERSE, splitListings, splitText, weekdayBefore } from './splits'
@@ -164,12 +165,15 @@ export async function splitView(client: BrokerClient | null): Promise<SplitView 
       .orderBy(desc(positionalTrades.signalDate), asc(positionalTrades.symbol))
     const live = rows.filter(r => r.status !== 'closed')
     const quotes = live.length ? await liveQuotes([...new Set(live.map(r => r.symbol))], client) : null
+    const changes = await priceChanges(live)
     const row = (r: typeof rows[number]): SplitRow => {
       const d = detailOf(r), lastPrice = quotes?.quotes[r.symbol]?.price ?? null
+      // A bonus or split since the buy rescales the buy price
+      const entryPrice = r.status === 'open' ? entryNow(r, changes) : r.entryPrice
       return {
         symbol: r.symbol, status: r.status, signalDate: r.signalDate, exDate: d.exDate, split: splitText(d.from, d.to), signalClose: d.signalClose ?? null,
-        sellOn: weekdayBefore(d.exDate), entryDate: r.entryDate, entryPrice: r.entryPrice, lastPrice,
-        movePct: r.status === 'open' && r.entryPrice && lastPrice ? (lastPrice / r.entryPrice - 1) * 100 : null,
+        sellOn: weekdayBefore(d.exDate), entryDate: r.entryDate, entryPrice, lastPrice,
+        movePct: r.status === 'open' && entryPrice && lastPrice ? (lastPrice / entryPrice - 1) * 100 : null,
         exitDate: r.exitDate, exitPrice: r.exitPrice, netPct: r.netPct,
       }
     }
