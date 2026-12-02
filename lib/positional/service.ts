@@ -13,6 +13,7 @@ import { INDEX_INSTRUMENTS } from '@/lib/portfolio/config'
 import { dataFreshness, liveUniverse } from '@/lib/portfolio/data'
 import { liveQuotes } from '@/lib/portfolio/live'
 import { sendTelegramMessage } from '@/lib/telegram-alerts'
+import { entryNow, factorSince, priceChanges } from './entry'
 import { averagePrice, HOLD_SESSIONS, UNIVERSE_SIZE, isWeak, netPct, resultsJump, roughDateAfter, sessionsHeld, SIGNAL, strengthLabel, strengthRank, yearReturn, type Bar } from './core'
 
 export const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
@@ -144,6 +145,7 @@ export async function runPositionalWatch(opts: { asOf?: string; notify?: boolean
       const prices = await db.select().from(dailyBars)
         .where(and(inArray(dailyBars.symbol, [...new Set(live.map(t => t.symbol))]), gte(dailyBars.date, earliest), lte(dailyBars.date, asOf)))
       const priceOn = new Map(prices.map(p => [`${p.symbol}|${p.date}`, p]))
+      const changes = await priceChanges(live)
       for (const t of live) {
         if (t.status === 'new') {
           const entryDate = sessions.find(d => d > t.signalDate)
@@ -162,8 +164,10 @@ export async function runPositionalWatch(opts: { asOf?: string; notify?: boolean
           const exitDate = sessions.filter(d => d >= t.entryDate!)[HOLD_SESSIONS - 1]
           const bar = priceOn.get(`${t.symbol}|${exitDate}`) ?? prices.filter(p => p.symbol === t.symbol && String(p.date) <= exitDate).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop()
           if (!bar) continue
+          // The price table is rescaled after a bonus or split; put the sale on the scale of the saved buy price
+          const sold = exitPrice(bar, exitDate) / factorSince(t, changes)
           await db.update(positionalTrades)
-            .set({ status: 'closed', exitDate, exitPrice: exitPrice(bar, exitDate), netPct: netPct(t.entryPrice!, exitPrice(bar, exitDate)) })
+            .set({ status: 'closed', exitDate, exitPrice: sold, netPct: netPct(t.entryPrice!, sold) })
             .where(eq(positionalTrades.id, t.id))
           run.closed.push(t.symbol)
         } else if (held === HOLD_SESSIONS - 1) {
@@ -236,14 +240,17 @@ export async function positionalView(client: BrokerClient | null): Promise<Posit
     const quotes = live.length ? await liveQuotes([...new Set(live.map(r => r.symbol))], client) : null
     const earliest = live.filter(r => r.entryDate).map(r => r.entryDate!).sort()[0]
     const sessions = earliest && latestDate ? await sessionsSince(earliest, latestDate) : []
+    const changes = await priceChanges(live)
     const row = (r: typeof rows[number]): PositionalRow => {
       const d = (r.detail ?? {}) as Record<string, number>
       const lastPrice = quotes?.quotes[r.symbol]?.price ?? null
+      // A bonus or split since the buy rescales the buy price
+      const entryPrice = r.status === 'open' ? entryNow(r, changes) : r.entryPrice
       const held = r.status === 'open' && latestDate ? sessionsHeld(sessions, r.entryDate!, latestDate) : null
       return {
         symbol: r.symbol, status: r.status, signalDate: r.signalDate, jumpPct: d.jumpPct ?? null, turnoverRatio: d.turnoverRatio ?? null, signalClose: d.signalClose ?? null, strengthRank: d.strengthRank ?? null,
-        entryDate: r.entryDate, entryPrice: r.entryPrice, lastPrice,
-        movePct: r.status === 'open' && r.entryPrice && lastPrice ? (lastPrice / r.entryPrice - 1) * 100 : null,
+        entryDate: r.entryDate, entryPrice, lastPrice,
+        movePct: r.status === 'open' && entryPrice && lastPrice ? (lastPrice / entryPrice - 1) * 100 : null,
         sessionsHeld: held,
         exitAbout: r.status === 'open' && held != null && latestDate ? roughDateAfter(latestDate, Math.max(0, HOLD_SESSIONS - held)) : r.status === 'new' ? roughDateAfter(r.signalDate, HOLD_SESSIONS) : null,
         exitDate: r.exitDate, exitPrice: r.exitPrice, netPct: r.netPct,

@@ -11,6 +11,7 @@ import { fetchArchiveFile, LISTED_SHARES_URL } from '@/lib/market-data/nse-archi
 import { dataFreshness } from '@/lib/portfolio/data'
 import { liveQuotes } from '@/lib/portfolio/live'
 import { sendTelegramMessage } from '@/lib/telegram-alerts'
+import { entryNow, priceChanges } from './entry'
 import { netPct, roughDateAfter } from './core'
 import {
   BOUNCE_HOLD_SESSIONS, bounceExitDate, bounceSessionsHeld, bounceSignalDate, LISTING_RECORD, LISTING_SIGNAL, listingWarning, lockInDate, LOCK_IN_DAYS,
@@ -222,12 +223,15 @@ export async function listingView(client: BrokerClient | null, today: string = i
     const quotes = live.length ? await liveQuotes([...new Set(live.map(r => r.symbol))], client) : null
     const earliest = live.map(r => r.entryDate).filter(Boolean).sort()[0]
     const sessions = earliest && latestDate ? await sessionsSince(earliest, latestDate) : []
+    const changes = await priceChanges(live)
     const row = (r: typeof rows[number]): ListingRow => {
       const d = detailOf(r), lastPrice = quotes?.quotes[r.symbol]?.price ?? null
+      // A bonus or split since the buy rescales the buy price
+      const entryPrice = r.status === 'open' ? entryNow(r, changes) : r.entryPrice
       return {
         symbol: r.symbol, name: d.name ?? null, status: r.status, signalDate: r.signalDate, listedOn: d.listedOn, lockDate: d.lockDate, signalClose: d.signalClose ?? null,
-        entryDate: r.entryDate, entryPrice: r.entryPrice, lastPrice,
-        movePct: r.status === 'open' && r.entryPrice && lastPrice ? (lastPrice / r.entryPrice - 1) * 100 : null,
+        entryDate: r.entryDate, entryPrice, lastPrice,
+        movePct: r.status === 'open' && entryPrice && lastPrice ? (lastPrice / entryPrice - 1) * 100 : null,
         sessionsHeld: r.status === 'open' && r.entryDate && latestDate ? bounceSessionsHeld(sessions, r.entryDate, latestDate) : null,
         sellAbout: roughDateAfter(r.entryDate ?? nextWeekday(r.signalDate), BOUNCE_HOLD_SESSIONS),
         exitDate: r.exitDate, exitPrice: r.exitPrice, netPct: r.netPct,

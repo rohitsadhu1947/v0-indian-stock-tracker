@@ -106,3 +106,24 @@ export function roughDateAfter(from: string, sessions: number): string {
   }
   return d.toISOString().slice(0, 10)
 }
+
+// A trade's buy price as it stands today: see lib/positional/entry.ts
+export interface Bought { symbol: string; entryDate: string | null; entryPrice: number | null }
+export interface PriceChange { symbol: string; exDate: string; priceFactor: number }
+
+/**
+ * How much bonuses and splits since the buy have rescaled the price: 0.5 after
+ * a 1:1 bonus, 1 when there were none. An action on the buy date itself is
+ * already in the price paid.
+ */
+export function factorSince(trade: Bought, changes: readonly PriceChange[]): number {
+  if (!trade.entryDate) return 1
+  return changes
+    .filter(c => c.symbol === trade.symbol && c.exDate > trade.entryDate! && c.priceFactor > 0)
+    .reduce((f, c) => f * c.priceFactor, 1)
+}
+
+/** The buy price to compare today's price with. */
+export function entryNow(trade: Bought, changes: readonly PriceChange[]): number | null {
+  return trade.entryPrice == null ? null : trade.entryPrice * factorSince(trade, changes)
+}
