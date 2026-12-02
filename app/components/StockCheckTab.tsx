@@ -10,7 +10,7 @@ import React, { useState } from 'react'
 import type { StockCheckResult, CheckItem } from '@/lib/stock-check'
 import { UNIVERSE_SYMBOLS } from '@/lib/portfolio/universe'
 import { plainWords } from '@/lib/today/plain'
-import { More, Stat } from './vt'
+import { More, Stat, shortDay } from './vt'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
@@ -157,7 +157,7 @@ export default function StockCheckTab() {
               {result.context.inMomentumBook && <div className="vt-muted vt-small">It is on this month&apos;s monthly list.</div>}
             </div>
             <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-              <Stat label="Price" value={`₹${result.lastClose.toLocaleString('en-IN')}`} note={`on ${result.asOf}`} />
+              <Stat label="Price" value={`₹${result.lastClose.toLocaleString('en-IN')}`} note={`on ${shortDay(result.asOf)}`} />
               <Stat label="How much it swings" value={z.typicalMonthMovePct != null ? `${z.typicalMonthMovePct.toFixed(0)}%` : 'n/a'} note="up or down in a normal month" />
               <Stat label="Biggest drop this year" value={drop != null ? `${Math.abs(drop).toFixed(0)}%` : 'n/a'} tone={drop != null ? 'vt-down' : undefined} />
               <Stat label="Most to put in" value={z.maxPositionValue != null ? inr(z.maxPositionValue) : 'n/a'} note={z.maxPositionValue != null ? `to lose at most ${inr(z.maxLossAmount)}` : undefined} />

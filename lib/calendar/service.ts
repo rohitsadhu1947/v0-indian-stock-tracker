@@ -46,6 +46,6 @@ export async function loadCompanyDates(today: string = istDate()): Promise<Compa
   // The meetings file carries full names; the stored list fills in the rest
   const nameOf = new Map<string, string>([...names.filter(n => n.name).map(n => [n.symbol, n.name as string] as [string, string]), ...(bundle?.names ?? [])])
   const events = upcomingEvents({ actions, meetings, names: nameOf, today })
-  const source = bundle ? `NSE daily file of ${bundle.date}` : events.length ? 'dates saved by the nightly update' : null
+  const source = bundle ? `NSE daily file of ${new Date(bundle.date + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : events.length ? 'dates saved by the nightly update' : null
   return { events, source }
 }

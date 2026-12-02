@@ -229,8 +229,8 @@ export default function ResearchTab(): JSX.Element {
               return (
                 <article key={report.id} className="vt-card vt-stack" style={{ gap: 12 }}>
                   <div>
-                    <div className="vt-muted vt-small">{[report.source, d.analystName ? `by ${d.analystName}` : '', reportDay(report.reportDate)].filter(Boolean).join(' · ')}</div>
-                    <h3 className="vt-h3">{report.symbol || 'Stock not found'}</h3>
+                    <div className="vt-muted vt-small">{[report.source, d.analystName && !/^(n\/?a|unknown)$/i.test(String(d.analystName).trim()) ? `by ${d.analystName}` : '', reportDay(report.reportDate)].filter(Boolean).join(' · ')}</div>
+                    <h3 className="vt-h3">{report.symbol && !/not found/i.test(report.symbol) ? report.symbol : 'Stock not named'}</h3>
                     <div className="vt-soft">{report.title}</div>
                   </div>
                   <div className="vt-grid-2" style={{ gap: 8 }}>
