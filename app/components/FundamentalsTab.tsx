@@ -135,6 +135,7 @@ export default memo(function FundamentalsTab() {
   const { authStatus } = useAuthStore()
   // Which group of figures is on screen
   const [view, setView] = useState<View>('price')
+  const [problem, setProblem] = useState('')
 
   // ─── Functions ─────────────────────────────────────────────────────────────
 
@@ -246,9 +247,10 @@ export default memo(function FundamentalsTab() {
     const symbol = fundamentalSymbol.trim().toUpperCase()
 
     if (!symbol) {
-      alert('Type a company name first.')
+      setProblem('Type a company name first.')
       return
     }
+    setProblem('')
 
     setIsFetchingFundamentals(true)
     setFundamentalData(null)
@@ -260,8 +262,8 @@ export default memo(function FundamentalsTab() {
       const response = await fetch(`/api/fundamentals/quote?symbol=${symbol}&exchange=${fundamentalExchange}`)
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to fetch fundamentals')
+        const errorData = await response.json().catch(() => null)
+        throw new Error(errorData?.error || `Could not get numbers for ${symbol}.`)
       }
 
       const result = await response.json()
@@ -283,15 +285,8 @@ export default memo(function FundamentalsTab() {
     } catch (error: any) {
       console.error('❌ Error fetching fundamentals:', error)
 
-      let errorMessage = error.message || 'Unknown error'
-      let suggestion = 'Check the spelling, or try the other exchange.'
-
-      if (error.message.includes('Failed to fetch fundamental data')) {
-        errorMessage = `Could not get numbers for ${symbol}.`
-        suggestion = 'Check the spelling, or try the other exchange.'
-      }
-
-      alert(`${errorMessage}\n\n${suggestion}`)
+      const message = /No data received|Failed to fetch/.test(error.message || '') ? `Could not get numbers for ${symbol}.` : error.message
+      setProblem(`${message} Check the spelling, try the other exchange, or try again later.`)
     } finally {
       setIsFetchingFundamentals(false)
     }
@@ -512,7 +507,9 @@ export default memo(function FundamentalsTab() {
         </>
       )}
 
-      {!fundamentalData && !isFetchingFundamentals && (
+      {problem && !isFetchingFundamentals && <div className="vt-note" role="alert">{problem}</div>}
+
+      {!fundamentalData && !isFetchingFundamentals && !problem && (
         <div className="vt-card-dashed vt-muted">Type a company name above to start.</div>
       )}
     </div>
