@@ -1,0 +1,15 @@
+[Unit]
+Description=trade.aarvion.ai app
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=app
+WorkingDirectory=/home/app/app
+EnvironmentFile=/etc/trade-aarvion.env
+ExecStart=/home/app/app/node_modules/.bin/next start -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
