@@ -1,0 +1,1794 @@
+{
+  "note": "Growth picks are the 20 stocks the Monthly Plan holds in Growth mode, decided at each month-end. Signal at the close, bought at the next close. Costs 0.45% a round trip. Excess is against the average top-500 stock over the same days.",
+  "dips": {
+    "any day, held 5": {
+      "trades": 78026,
+      "winRatePct": 48,
+      "avgReturnPct": 0.05,
+      "medianReturnPct": -0.22,
+      "worstTenthPct": -6.86,
+      "avgExcessPct": 0.23,
+      "tStat": 8.1,
+      "periods": {
+        "2011-2019": {
+          "trades": 44043,
+          "winRatePct": 47.49,
+          "avgReturnPct": -0.09,
+          "medianReturnPct": -0.26,
+          "worstTenthPct": -6.43,
+          "avgExcessPct": 0.22,
+          "tStat": 5.93
+        },
+        "2020-2022": {
+          "trades": 14943,
+          "winRatePct": 48.31,
+          "avgReturnPct": 0.24,
+          "medianReturnPct": -0.21,
+          "worstTenthPct": -7.5,
+          "avgExcessPct": 0.18,
+          "tStat": 2.82
+        },
+        "2023-now": {
+          "trades": 19040,
+          "winRatePct": 48.96,
+          "avgReturnPct": 0.23,
+          "medianReturnPct": -0.12,
+          "worstTenthPct": -7.25,
+          "avgExcessPct": 0.28,
+          "tStat": 4.87
+        }
+      }
+    },
+    "any day, held 10": {
+      "trades": 77911,
+      "winRatePct": 50.6,
+      "avgReturnPct": 0.56,
+      "medianReturnPct": 0.11,
+      "worstTenthPct": -9.21,
+      "avgExcessPct": 0.46,
+      "tStat": 11.2,
+      "periods": {
+        "2011-2019": {
+          "trades": 44033,
+          "winRatePct": 50.12,
+          "avgReturnPct": 0.29,
+          "medianReturnPct": 0.02,
+          "worstTenthPct": -8.57,
+          "avgExcessPct": 0.45,
+          "tStat": 8.22
+        },
+        "2020-2022": {
+          "trades": 14938,
+          "winRatePct": 51.24,
+          "avgReturnPct": 0.95,
+          "medianReturnPct": 0.24,
+          "worstTenthPct": -10.45,
+          "avgExcessPct": 0.37,
+          "tStat": 3.85
+        },
+        "2023-now": {
+          "trades": 18940,
+          "winRatePct": 51.21,
+          "avgReturnPct": 0.9,
+          "medianReturnPct": 0.24,
+          "worstTenthPct": -9.75,
+          "avgExcessPct": 0.58,
+          "tStat": 6.77
+        }
+      }
+    },
+    "any day, held 20": {
+      "trades": 77680,
+      "winRatePct": 53.09,
+      "avgReturnPct": 1.56,
+      "medianReturnPct": 0.78,
+      "worstTenthPct": -12.38,
+      "avgExcessPct": 0.9,
+      "tStat": 14.58,
+      "periods": {
+        "2011-2019": {
+          "trades": 44013,
+          "winRatePct": 52.77,
+          "avgReturnPct": 0.98,
+          "medianReturnPct": 0.61,
+          "worstTenthPct": -11.75,
+          "avgExcessPct": 0.82,
+          "tStat": 10.07
+        },
+        "2020-2022": {
+          "trades": 14928,
+          "winRatePct": 52.25,
+          "avgReturnPct": 2.34,
+          "medianReturnPct": 0.64,
+          "worstTenthPct": -14.15,
+          "avgExcessPct": 0.77,
+          "tStat": 5.15
+        },
+        "2023-now": {
+          "trades": 18739,
+          "winRatePct": 54.53,
+          "avgReturnPct": 2.31,
+          "medianReturnPct": 1.33,
+          "worstTenthPct": -12.54,
+          "avgExcessPct": 1.2,
+          "tStat": 9.86
+        }
+      }
+    },
+    "pick: down 5% or more in 5 sessions, held 5": {
+      "trades": 3846,
+      "winRatePct": 50.39,
+      "avgReturnPct": 0.23,
+      "medianReturnPct": 0.04,
+      "worstTenthPct": -7.85,
+      "avgExcessPct": 0.29,
+      "tStat": 0.87,
+      "periods": {
+        "2011-2019": {
+          "trades": 1982,
+          "winRatePct": 51.56,
+          "avgReturnPct": 0.34,
+          "medianReturnPct": 0.19,
+          "worstTenthPct": -7.35,
+          "avgExcessPct": 0.52,
+          "tStat": 1.44
+        },
+        "2020-2022": {
+          "trades": 819,
+          "winRatePct": 48.84,
+          "avgReturnPct": 0.07,
+          "medianReturnPct": -0.16,
+          "worstTenthPct": -8.91,
+          "avgExcessPct": 0.22,
+          "tStat": 0.13
+        },
+        "2023-now": {
+          "trades": 1045,
+          "winRatePct": 49.38,
+          "avgReturnPct": 0.15,
+          "medianReturnPct": -0.05,
+          "worstTenthPct": -7.86,
+          "avgExcessPct": -0.09,
+          "tStat": -0.33
+        }
+      }
+    },
+    "pick: down 5% or more in 5 sessions, held 10": {
+      "trades": 3063,
+      "winRatePct": 52.6,
+      "avgReturnPct": 0.73,
+      "medianReturnPct": 0.66,
+      "worstTenthPct": -10.1,
+      "avgExcessPct": 0.5,
+      "tStat": 1.26,
+      "periods": {
+        "2011-2019": {
+          "trades": 1608,
+          "winRatePct": 52.55,
+          "avgReturnPct": 0.67,
+          "medianReturnPct": 0.56,
+          "worstTenthPct": -9.46,
+          "avgExcessPct": 0.76,
+          "tStat": 1.94
+        },
+        "2020-2022": {
+          "trades": 640,
+          "winRatePct": 54.06,
+          "avgReturnPct": 0.61,
+          "medianReturnPct": 0.96,
+          "worstTenthPct": -12.26,
+          "avgExcessPct": 0.17,
+          "tStat": -0.78
+        },
+        "2023-now": {
+          "trades": 815,
+          "winRatePct": 51.53,
+          "avgReturnPct": 0.96,
+          "medianReturnPct": 0.48,
+          "worstTenthPct": -10.1,
+          "avgExcessPct": 0.25,
+          "tStat": 0.48
+        }
+      }
+    },
+    "pick: down 5% or more in 5 sessions, held 20": {
+      "trades": 2168,
+      "winRatePct": 53.83,
+      "avgReturnPct": 1.48,
+      "medianReturnPct": 0.92,
+      "worstTenthPct": -13.75,
+      "avgExcessPct": 0.76,
+      "tStat": 1.22,
+      "periods": {
+        "2011-2019": {
+          "trades": 1148,
+          "winRatePct": 54.36,
+          "avgReturnPct": 1.28,
+          "medianReturnPct": 0.96,
+          "worstTenthPct": -12.17,
+          "avgExcessPct": 0.96,
+          "tStat": 1.01
+        },
+        "2020-2022": {
+          "trades": 454,
+          "winRatePct": 52.42,
+          "avgReturnPct": 1.23,
+          "medianReturnPct": 0.55,
+          "worstTenthPct": -15.85,
+          "avgExcessPct": 0.23,
+          "tStat": -0.77
+        },
+        "2023-now": {
+          "trades": 566,
+          "winRatePct": 53.89,
+          "avgReturnPct": 2.08,
+          "medianReturnPct": 1.09,
+          "worstTenthPct": -14.2,
+          "avgExcessPct": 0.79,
+          "tStat": 1.49
+        }
+      }
+    },
+    "pick: down 8% or more in 5 sessions, held 5": {
+      "trades": 1935,
+      "winRatePct": 51.63,
+      "avgReturnPct": 0.44,
+      "medianReturnPct": 0.18,
+      "worstTenthPct": -8.55,
+      "avgExcessPct": 0.42,
+      "tStat": 0.78,
+      "periods": {
+        "2011-2019": {
+          "trades": 958,
+          "winRatePct": 52.61,
+          "avgReturnPct": 0.5,
+          "medianReturnPct": 0.34,
+          "worstTenthPct": -8.24,
+          "avgExcessPct": 0.63,
+          "tStat": 0.73
+        },
+        "2020-2022": {
+          "trades": 448,
+          "winRatePct": 50.22,
+          "avgReturnPct": 0.3,
+          "medianReturnPct": 0.03,
+          "worstTenthPct": -10.15,
+          "avgExcessPct": 0.44,
+          "tStat": 0.17
+        },
+        "2023-now": {
+          "trades": 529,
+          "winRatePct": 51.04,
+          "avgReturnPct": 0.43,
+          "medianReturnPct": 0.14,
+          "worstTenthPct": -8.03,
+          "avgExcessPct": 0.03,
+          "tStat": 0.37
+        }
+      }
+    },
+    "pick: down 8% or more in 5 sessions, held 10": {
+      "trades": 1678,
+      "winRatePct": 53.93,
+      "avgReturnPct": 0.85,
+      "medianReturnPct": 0.74,
+      "worstTenthPct": -11.22,
+      "avgExcessPct": 0.63,
+      "tStat": 1.64,
+      "periods": {
+        "2011-2019": {
+          "trades": 832,
+          "winRatePct": 53.97,
+          "avgReturnPct": 0.74,
+          "medianReturnPct": 0.72,
+          "worstTenthPct": -10.93,
+          "avgExcessPct": 0.83,
+          "tStat": 1.27
+        },
+        "2020-2022": {
+          "trades": 378,
+          "winRatePct": 52.91,
+          "avgReturnPct": 0.33,
+          "medianReturnPct": 0.72,
+          "worstTenthPct": -13.9,
+          "avgExcessPct": 0.29,
+          "tStat": -0.26
+        },
+        "2023-now": {
+          "trades": 468,
+          "winRatePct": 54.7,
+          "avgReturnPct": 1.47,
+          "medianReturnPct": 0.87,
+          "worstTenthPct": -10.92,
+          "avgExcessPct": 0.57,
+          "tStat": 1.83
+        }
+      }
+    },
+    "pick: down 8% or more in 5 sessions, held 20": {
+      "trades": 1326,
+      "winRatePct": 54.83,
+      "avgReturnPct": 1.62,
+      "medianReturnPct": 1.18,
+      "worstTenthPct": -14.14,
+      "avgExcessPct": 0.83,
+      "tStat": 1.38,
+      "periods": {
+        "2011-2019": {
+          "trades": 665,
+          "winRatePct": 55.19,
+          "avgReturnPct": 1.4,
+          "medianReturnPct": 1.04,
+          "worstTenthPct": -13.66,
+          "avgExcessPct": 1.04,
+          "tStat": 0.78
+        },
+        "2020-2022": {
+          "trades": 296,
+          "winRatePct": 53.04,
+          "avgReturnPct": 1.55,
+          "medianReturnPct": 0.71,
+          "worstTenthPct": -16.28,
+          "avgExcessPct": 0.7,
+          "tStat": 0.39
+        },
+        "2023-now": {
+          "trades": 365,
+          "winRatePct": 55.62,
+          "avgReturnPct": 2.07,
+          "medianReturnPct": 1.45,
+          "worstTenthPct": -13.9,
+          "avgExcessPct": 0.54,
+          "tStat": 1.23
+        }
+      }
+    },
+    "pick: down 12% or more in 5 sessions, held 5": {
+      "trades": 753,
+      "winRatePct": 52.32,
+      "avgReturnPct": 0.48,
+      "medianReturnPct": 0.35,
+      "worstTenthPct": -10.8,
+      "avgExcessPct": 0.45,
+      "tStat": 0.01,
+      "periods": {
+        "2011-2019": {
+          "trades": 368,
+          "winRatePct": 52.17,
+          "avgReturnPct": 1,
+          "medianReturnPct": 0.34,
+          "worstTenthPct": -9.27,
+          "avgExcessPct": 0.97,
+          "tStat": 0.84
+        },
+        "2020-2022": {
+          "trades": 186,
+          "winRatePct": 49.46,
+          "avgReturnPct": -0.52,
+          "medianReturnPct": -0.13,
+          "worstTenthPct": -11.51,
+          "avgExcessPct": 0.12,
+          "tStat": -1.05
+        },
+        "2023-now": {
+          "trades": 199,
+          "winRatePct": 55.28,
+          "avgReturnPct": 0.46,
+          "medianReturnPct": 0.86,
+          "worstTenthPct": -9.09,
+          "avgExcessPct": -0.22,
+          "tStat": -0.29
+        }
+      }
+    },
+    "pick: down 12% or more in 5 sessions, held 10": {
+      "trades": 676,
+      "winRatePct": 53.85,
+      "avgReturnPct": 0.72,
+      "medianReturnPct": 0.66,
+      "worstTenthPct": -12.62,
+      "avgExcessPct": 0.74,
+      "tStat": 0.55,
+      "periods": {
+        "2011-2019": {
+          "trades": 338,
+          "winRatePct": 53.85,
+          "avgReturnPct": 1.16,
+          "medianReturnPct": 0.44,
+          "worstTenthPct": -11.86,
+          "avgExcessPct": 1.3,
+          "tStat": 1.17
+        },
+        "2020-2022": {
+          "trades": 164,
+          "winRatePct": 49.39,
+          "avgReturnPct": -0.6,
+          "medianReturnPct": -0.03,
+          "worstTenthPct": -17.54,
+          "avgExcessPct": 0.31,
+          "tStat": -0.71
+        },
+        "2023-now": {
+          "trades": 174,
+          "winRatePct": 58.05,
+          "avgReturnPct": 1.12,
+          "medianReturnPct": 2.79,
+          "worstTenthPct": -12.34,
+          "avgExcessPct": 0.06,
+          "tStat": -0.06
+        }
+      }
+    },
+    "pick: down 12% or more in 5 sessions, held 20": {
+      "trades": 588,
+      "winRatePct": 54.42,
+      "avgReturnPct": 1.58,
+      "medianReturnPct": 1.44,
+      "worstTenthPct": -14.44,
+      "avgExcessPct": 0.6,
+      "tStat": 0.52,
+      "periods": {
+        "2011-2019": {
+          "trades": 300,
+          "winRatePct": 53.33,
+          "avgReturnPct": 1.75,
+          "medianReturnPct": 1.02,
+          "worstTenthPct": -13.41,
+          "avgExcessPct": 1.26,
+          "tStat": 0.94
+        },
+        "2020-2022": {
+          "trades": 139,
+          "winRatePct": 54.68,
+          "avgReturnPct": 0.69,
+          "medianReturnPct": 2.03,
+          "worstTenthPct": -19.33,
+          "avgExcessPct": -0.3,
+          "tStat": -0.72
+        },
+        "2023-now": {
+          "trades": 149,
+          "winRatePct": 56.38,
+          "avgReturnPct": 2.06,
+          "medianReturnPct": 1.82,
+          "worstTenthPct": -15.02,
+          "avgExcessPct": 0.11,
+          "tStat": 0.38
+        }
+      }
+    },
+    "pick: 15% or more below its 20-session high, held 5": {
+      "trades": 1865,
+      "winRatePct": 50.88,
+      "avgReturnPct": 0.14,
+      "medianReturnPct": 0.12,
+      "worstTenthPct": -9.64,
+      "avgExcessPct": 0.22,
+      "tStat": 0.71,
+      "periods": {
+        "2011-2019": {
+          "trades": 893,
+          "winRatePct": 49.72,
+          "avgReturnPct": -0.11,
+          "medianReturnPct": -0.02,
+          "worstTenthPct": -10.28,
+          "avgExcessPct": 0.16,
+          "tStat": -0.17
+        },
+        "2020-2022": {
+          "trades": 454,
+          "winRatePct": 51.54,
+          "avgReturnPct": 0.35,
+          "medianReturnPct": 0.29,
+          "worstTenthPct": -9.74,
+          "avgExcessPct": 0.47,
+          "tStat": 0.8
+        },
+        "2023-now": {
+          "trades": 518,
+          "winRatePct": 52.32,
+          "avgReturnPct": 0.4,
+          "medianReturnPct": 0.37,
+          "worstTenthPct": -8.36,
+          "avgExcessPct": 0.09,
+          "tStat": 0.84
+        }
+      }
+    },
+    "pick: 15% or more below its 20-session high, held 10": {
+      "trades": 1293,
+      "winRatePct": 50.89,
+      "avgReturnPct": 0.59,
+      "medianReturnPct": 0.18,
+      "worstTenthPct": -11.13,
+      "avgExcessPct": 0.4,
+      "tStat": 0.83,
+      "periods": {
+        "2011-2019": {
+          "trades": 612,
+          "winRatePct": 49.84,
+          "avgReturnPct": 0.2,
+          "medianReturnPct": -0.01,
+          "worstTenthPct": -11.28,
+          "avgExcessPct": 0.34,
+          "tStat": -0.35
+        },
+        "2020-2022": {
+          "trades": 315,
+          "winRatePct": 51.75,
+          "avgReturnPct": 0.64,
+          "medianReturnPct": 0.6,
+          "worstTenthPct": -13.96,
+          "avgExcessPct": 0.71,
+          "tStat": 1.18
+        },
+        "2023-now": {
+          "trades": 366,
+          "winRatePct": 51.91,
+          "avgReturnPct": 1.19,
+          "medianReturnPct": 0.66,
+          "worstTenthPct": -10.13,
+          "avgExcessPct": 0.24,
+          "tStat": 0.94
+        }
+      }
+    },
+    "pick: 15% or more below its 20-session high, held 20": {
+      "trades": 908,
+      "winRatePct": 53.52,
+      "avgReturnPct": 1.21,
+      "medianReturnPct": 0.89,
+      "worstTenthPct": -14.25,
+      "avgExcessPct": 0.34,
+      "tStat": 0.24,
+      "periods": {
+        "2011-2019": {
+          "trades": 432,
+          "winRatePct": 53.94,
+          "avgReturnPct": 0.87,
+          "medianReturnPct": 1.04,
+          "worstTenthPct": -14.13,
+          "avgExcessPct": 0.5,
+          "tStat": -0.1
+        },
+        "2020-2022": {
+          "trades": 216,
+          "winRatePct": 50,
+          "avgReturnPct": 1.03,
+          "medianReturnPct": 0.18,
+          "worstTenthPct": -16.66,
+          "avgExcessPct": 0.39,
+          "tStat": -0.06
+        },
+        "2023-now": {
+          "trades": 260,
+          "winRatePct": 55.77,
+          "avgReturnPct": 1.93,
+          "medianReturnPct": 1.26,
+          "worstTenthPct": -12.89,
+          "avgExcessPct": 0.04,
+          "tStat": 0.64
+        }
+      }
+    },
+    "pick, not near results: down 5% or more in 5 sessions, held 5": {
+      "trades": 3505,
+      "winRatePct": 51.18,
+      "avgReturnPct": 0.35,
+      "medianReturnPct": 0.12,
+      "worstTenthPct": -7.85,
+      "avgExcessPct": 0.38,
+      "tStat": 1.66,
+      "periods": {
+        "2011-2019": {
+          "trades": 1777,
+          "winRatePct": 52.56,
+          "avgReturnPct": 0.47,
+          "medianReturnPct": 0.34,
+          "worstTenthPct": -7.15,
+          "avgExcessPct": 0.59,
+          "tStat": 1.8
+        },
+        "2020-2022": {
+          "trades": 770,
+          "winRatePct": 49.22,
+          "avgReturnPct": 0.14,
+          "medianReturnPct": -0.09,
+          "worstTenthPct": -8.92,
+          "avgExcessPct": 0.36,
+          "tStat": 0.74
+        },
+        "2023-now": {
+          "trades": 958,
+          "winRatePct": 50.21,
+          "avgReturnPct": 0.31,
+          "medianReturnPct": 0.02,
+          "worstTenthPct": -7.87,
+          "avgExcessPct": 0.02,
+          "tStat": 0.1
+        }
+      }
+    },
+    "pick, not near results: down 5% or more in 5 sessions, held 10": {
+      "trades": 2769,
+      "winRatePct": 52.69,
+      "avgReturnPct": 0.82,
+      "medianReturnPct": 0.67,
+      "worstTenthPct": -10.27,
+      "avgExcessPct": 0.57,
+      "tStat": 1.44,
+      "periods": {
+        "2011-2019": {
+          "trades": 1424,
+          "winRatePct": 53.02,
+          "avgReturnPct": 0.82,
+          "medianReturnPct": 0.71,
+          "worstTenthPct": -9.38,
+          "avgExcessPct": 0.83,
+          "tStat": 1.95
+        },
+        "2020-2022": {
+          "trades": 601,
+          "winRatePct": 53.58,
+          "avgReturnPct": 0.58,
+          "medianReturnPct": 0.95,
+          "worstTenthPct": -12.34,
+          "avgExcessPct": 0.29,
+          "tStat": -0.45
+        },
+        "2023-now": {
+          "trades": 744,
+          "winRatePct": 51.34,
+          "avgReturnPct": 1.01,
+          "medianReturnPct": 0.33,
+          "worstTenthPct": -10.32,
+          "avgExcessPct": 0.31,
+          "tStat": 0.56
+        }
+      }
+    },
+    "pick, not near results: down 5% or more in 5 sessions, held 20": {
+      "trades": 1969,
+      "winRatePct": 54.34,
+      "avgReturnPct": 1.65,
+      "medianReturnPct": 0.99,
+      "worstTenthPct": -13.85,
+      "avgExcessPct": 0.93,
+      "tStat": 1.73,
+      "periods": {
+        "2011-2019": {
+          "trades": 1021,
+          "winRatePct": 55.73,
+          "avgReturnPct": 1.62,
+          "medianReturnPct": 1.22,
+          "worstTenthPct": -11.96,
+          "avgExcessPct": 1.27,
+          "tStat": 1.78
+        },
+        "2020-2022": {
+          "trades": 427,
+          "winRatePct": 52.22,
+          "avgReturnPct": 1.29,
+          "medianReturnPct": 0.55,
+          "worstTenthPct": -16.66,
+          "avgExcessPct": 0.45,
+          "tStat": -0.29
+        },
+        "2023-now": {
+          "trades": 521,
+          "winRatePct": 53.36,
+          "avgReturnPct": 2.01,
+          "medianReturnPct": 0.94,
+          "worstTenthPct": -14.24,
+          "avgExcessPct": 0.67,
+          "tStat": 1.12
+        }
+      }
+    },
+    "pick, not near results: down 8% or more in 5 sessions, held 5": {
+      "trades": 1728,
+      "winRatePct": 52.6,
+      "avgReturnPct": 0.62,
+      "medianReturnPct": 0.37,
+      "worstTenthPct": -8.51,
+      "avgExcessPct": 0.54,
+      "tStat": 1.47,
+      "periods": {
+        "2011-2019": {
+          "trades": 828,
+          "winRatePct": 54.35,
+          "avgReturnPct": 0.71,
+          "medianReturnPct": 0.64,
+          "worstTenthPct": -8.22,
+          "avgExcessPct": 0.72,
+          "tStat": 0.87
+        },
+        "2020-2022": {
+          "trades": 421,
+          "winRatePct": 50.59,
+          "avgReturnPct": 0.42,
+          "medianReturnPct": 0.05,
+          "worstTenthPct": -10.05,
+          "avgExcessPct": 0.62,
+          "tStat": 0.82
+        },
+        "2023-now": {
+          "trades": 479,
+          "winRatePct": 51.36,
+          "avgReturnPct": 0.63,
+          "medianReturnPct": 0.25,
+          "worstTenthPct": -8.03,
+          "avgExcessPct": 0.15,
+          "tStat": 0.89
+        }
+      }
+    },
+    "pick, not near results: down 8% or more in 5 sessions, held 10": {
+      "trades": 1488,
+      "winRatePct": 54.57,
+      "avgReturnPct": 0.89,
+      "medianReturnPct": 0.82,
+      "worstTenthPct": -11.7,
+      "avgExcessPct": 0.69,
+      "tStat": 1.86,
+      "periods": {
+        "2011-2019": {
+          "trades": 712,
+          "winRatePct": 54.92,
+          "avgReturnPct": 0.83,
+          "medianReturnPct": 0.88,
+          "worstTenthPct": -11.18,
+          "avgExcessPct": 0.9,
+          "tStat": 1.37
+        },
+        "2020-2022": {
+          "trades": 353,
+          "winRatePct": 53.54,
+          "avgReturnPct": 0.32,
+          "medianReturnPct": 0.8,
+          "worstTenthPct": -14.41,
+          "avgExcessPct": 0.41,
+          "tStat": -0.01
+        },
+        "2023-now": {
+          "trades": 423,
+          "winRatePct": 54.85,
+          "avgReturnPct": 1.49,
+          "medianReturnPct": 0.75,
+          "worstTenthPct": -10.94,
+          "avgExcessPct": 0.56,
+          "tStat": 1.85
+        }
+      }
+    },
+    "pick, not near results: down 8% or more in 5 sessions, held 20": {
+      "trades": 1174,
+      "winRatePct": 55.2,
+      "avgReturnPct": 1.67,
+      "medianReturnPct": 1.26,
+      "worstTenthPct": -14.74,
+      "avgExcessPct": 0.98,
+      "tStat": 1.75,
+      "periods": {
+        "2011-2019": {
+          "trades": 570,
+          "winRatePct": 56.32,
+          "avgReturnPct": 1.58,
+          "medianReturnPct": 1.35,
+          "worstTenthPct": -14.26,
+          "avgExcessPct": 1.34,
+          "tStat": 1.21
+        },
+        "2020-2022": {
+          "trades": 275,
+          "winRatePct": 52.73,
+          "avgReturnPct": 1.53,
+          "medianReturnPct": 0.71,
+          "worstTenthPct": -16.44,
+          "avgExcessPct": 0.91,
+          "tStat": 0.66
+        },
+        "2023-now": {
+          "trades": 329,
+          "winRatePct": 55.32,
+          "avgReturnPct": 1.95,
+          "medianReturnPct": 1.45,
+          "worstTenthPct": -14.34,
+          "avgExcessPct": 0.42,
+          "tStat": 1.12
+        }
+      }
+    },
+    "pick, not near results: down 12% or more in 5 sessions, held 5": {
+      "trades": 659,
+      "winRatePct": 53.72,
+      "avgReturnPct": 0.63,
+      "medianReturnPct": 0.69,
+      "worstTenthPct": -10.98,
+      "avgExcessPct": 0.53,
+      "tStat": 0.3,
+      "periods": {
+        "2011-2019": {
+          "trades": 304,
+          "winRatePct": 54.61,
+          "avgReturnPct": 1.21,
+          "medianReturnPct": 1.03,
+          "worstTenthPct": -10.58,
+          "avgExcessPct": 1.06,
+          "tStat": 1
+        },
+        "2020-2022": {
+          "trades": 176,
+          "winRatePct": 50.57,
+          "avgReturnPct": -0.45,
+          "medianReturnPct": 0.15,
+          "worstTenthPct": -11.73,
+          "avgExcessPct": 0.31,
+          "tStat": -0.62
+        },
+        "2023-now": {
+          "trades": 179,
+          "winRatePct": 55.31,
+          "avgReturnPct": 0.68,
+          "medianReturnPct": 0.97,
+          "worstTenthPct": -9.09,
+          "avgExcessPct": -0.15,
+          "tStat": -0.27
+        }
+      }
+    },
+    "pick, not near results: down 12% or more in 5 sessions, held 10": {
+      "trades": 587,
+      "winRatePct": 54.34,
+      "avgReturnPct": 0.82,
+      "medianReturnPct": 0.91,
+      "worstTenthPct": -13.41,
+      "avgExcessPct": 0.85,
+      "tStat": 0.81,
+      "periods": {
+        "2011-2019": {
+          "trades": 273,
+          "winRatePct": 53.85,
+          "avgReturnPct": 1.26,
+          "medianReturnPct": 0.65,
+          "worstTenthPct": -12.62,
+          "avgExcessPct": 1.44,
+          "tStat": 1.22
+        },
+        "2020-2022": {
+          "trades": 156,
+          "winRatePct": 49.36,
+          "avgReturnPct": -0.69,
+          "medianReturnPct": -0.03,
+          "worstTenthPct": -18.25,
+          "avgExcessPct": 0.38,
+          "tStat": -0.62
+        },
+        "2023-now": {
+          "trades": 158,
+          "winRatePct": 60.13,
+          "avgReturnPct": 1.55,
+          "medianReturnPct": 2.95,
+          "worstTenthPct": -12.35,
+          "avgExcessPct": 0.31,
+          "tStat": 0.28
+        }
+      }
+    },
+    "pick, not near results: down 12% or more in 5 sessions, held 20": {
+      "trades": 513,
+      "winRatePct": 55.36,
+      "avgReturnPct": 1.75,
+      "medianReturnPct": 1.64,
+      "worstTenthPct": -15.51,
+      "avgExcessPct": 0.76,
+      "tStat": 0.81,
+      "periods": {
+        "2011-2019": {
+          "trades": 245,
+          "winRatePct": 54.29,
+          "avgReturnPct": 2.13,
+          "medianReturnPct": 1.29,
+          "worstTenthPct": -14.13,
+          "avgExcessPct": 1.68,
+          "tStat": 1.3
+        },
+        "2020-2022": {
+          "trades": 132,
+          "winRatePct": 55.3,
+          "avgReturnPct": 0.68,
+          "medianReturnPct": 2.13,
+          "worstTenthPct": -19.33,
+          "avgExcessPct": -0.1,
+          "tStat": -0.44
+        },
+        "2023-now": {
+          "trades": 136,
+          "winRatePct": 57.35,
+          "avgReturnPct": 2.12,
+          "medianReturnPct": 2.12,
+          "worstTenthPct": -15.51,
+          "avgExcessPct": -0.09,
+          "tStat": 0.26
+        }
+      }
+    },
+    "pick, not near results: 15% or more below its 20-session high, held 5": {
+      "trades": 1720,
+      "winRatePct": 51.22,
+      "avgReturnPct": 0.22,
+      "medianReturnPct": 0.17,
+      "worstTenthPct": -9.47,
+      "avgExcessPct": 0.27,
+      "tStat": 0.6,
+      "periods": {
+        "2011-2019": {
+          "trades": 808,
+          "winRatePct": 50.25,
+          "avgReturnPct": -0.06,
+          "medianReturnPct": 0.06,
+          "worstTenthPct": -10.27,
+          "avgExcessPct": 0.18,
+          "tStat": -0.3
+        },
+        "2020-2022": {
+          "trades": 439,
+          "winRatePct": 51.48,
+          "avgReturnPct": 0.35,
+          "medianReturnPct": 0.23,
+          "worstTenthPct": -9.75,
+          "avgExcessPct": 0.54,
+          "tStat": 0.89
+        },
+        "2023-now": {
+          "trades": 473,
+          "winRatePct": 52.64,
+          "avgReturnPct": 0.59,
+          "medianReturnPct": 0.47,
+          "worstTenthPct": -8.33,
+          "avgExcessPct": 0.2,
+          "tStat": 0.74
+        }
+      }
+    },
+    "pick, not near results: 15% or more below its 20-session high, held 10": {
+      "trades": 1183,
+      "winRatePct": 50.97,
+      "avgReturnPct": 0.67,
+      "medianReturnPct": 0.18,
+      "worstTenthPct": -11.28,
+      "avgExcessPct": 0.48,
+      "tStat": 0.88,
+      "periods": {
+        "2011-2019": {
+          "trades": 541,
+          "winRatePct": 50.28,
+          "avgReturnPct": 0.28,
+          "medianReturnPct": 0.04,
+          "worstTenthPct": -11.36,
+          "avgExcessPct": 0.4,
+          "tStat": -0.24
+        },
+        "2020-2022": {
+          "trades": 303,
+          "winRatePct": 51.49,
+          "avgReturnPct": 0.6,
+          "medianReturnPct": 0.6,
+          "worstTenthPct": -14.42,
+          "avgExcessPct": 0.79,
+          "tStat": 1.25
+        },
+        "2023-now": {
+          "trades": 339,
+          "winRatePct": 51.62,
+          "avgReturnPct": 1.34,
+          "medianReturnPct": 0.41,
+          "worstTenthPct": -10.53,
+          "avgExcessPct": 0.34,
+          "tStat": 0.8
+        }
+      }
+    },
+    "pick, not near results: 15% or more below its 20-session high, held 20": {
+      "trades": 816,
+      "winRatePct": 54.29,
+      "avgReturnPct": 1.22,
+      "medianReturnPct": 1.02,
+      "worstTenthPct": -14.98,
+      "avgExcessPct": 0.33,
+      "tStat": 0.05,
+      "periods": {
+        "2011-2019": {
+          "trades": 372,
+          "winRatePct": 54.84,
+          "avgReturnPct": 0.9,
+          "medianReturnPct": 1.24,
+          "worstTenthPct": -15.11,
+          "avgExcessPct": 0.5,
+          "tStat": -0.21
+        },
+        "2020-2022": {
+          "trades": 205,
+          "winRatePct": 51.71,
+          "avgReturnPct": 1.17,
+          "medianReturnPct": 0.52,
+          "worstTenthPct": -17.25,
+          "avgExcessPct": 0.67,
+          "tStat": 0.18
+        },
+        "2023-now": {
+          "trades": 239,
+          "winRatePct": 55.65,
+          "avgReturnPct": 1.75,
+          "medianReturnPct": 1.26,
+          "worstTenthPct": -14.02,
+          "avgExcessPct": -0.21,
+          "tStat": 0.19
+        }
+      }
+    },
+    "not a pick: down 5% or more in 5 sessions, held 5": {
+      "trades": 88291,
+      "winRatePct": 47.74,
+      "avgReturnPct": -0.13,
+      "medianReturnPct": -0.3,
+      "worstTenthPct": -7.92,
+      "avgExcessPct": -0.01,
+      "tStat": -2.81,
+      "periods": {
+        "2011-2019": {
+          "trades": 51616,
+          "winRatePct": 46.57,
+          "avgReturnPct": -0.32,
+          "medianReturnPct": -0.45,
+          "worstTenthPct": -8.39,
+          "avgExcessPct": -0.04,
+          "tStat": -2.79
+        },
+        "2020-2022": {
+          "trades": 17705,
+          "winRatePct": 49.2,
+          "avgReturnPct": -0.14,
+          "medianReturnPct": -0.1,
+          "worstTenthPct": -8.61,
+          "avgExcessPct": 0.04,
+          "tStat": -2.14
+        },
+        "2023-now": {
+          "trades": 18970,
+          "winRatePct": 49.59,
+          "avgReturnPct": 0.39,
+          "medianReturnPct": -0.05,
+          "worstTenthPct": -6.19,
+          "avgExcessPct": 0.04,
+          "tStat": 0.69
+        }
+      }
+    },
+    "not a pick: down 5% or more in 5 sessions, held 10": {
+      "trades": 69814,
+      "winRatePct": 48.87,
+      "avgReturnPct": 0.07,
+      "medianReturnPct": -0.21,
+      "worstTenthPct": -10.53,
+      "avgExcessPct": -0.06,
+      "tStat": -3.04,
+      "periods": {
+        "2011-2019": {
+          "trades": 40298,
+          "winRatePct": 47.46,
+          "avgReturnPct": -0.3,
+          "medianReturnPct": -0.45,
+          "worstTenthPct": -11.23,
+          "avgExcessPct": -0.09,
+          "tStat": -2.07
+        },
+        "2020-2022": {
+          "trades": 13853,
+          "winRatePct": 49.92,
+          "avgReturnPct": 0.12,
+          "medianReturnPct": -0.01,
+          "worstTenthPct": -11.18,
+          "avgExcessPct": -0.08,
+          "tStat": -2.65
+        },
+        "2023-now": {
+          "trades": 15663,
+          "winRatePct": 51.58,
+          "avgReturnPct": 0.95,
+          "medianReturnPct": 0.26,
+          "worstTenthPct": -8.21,
+          "avgExcessPct": 0.04,
+          "tStat": -0.83
+        }
+      }
+    },
+    "not a pick: down 5% or more in 5 sessions, held 20": {
+      "trades": 49859,
+      "winRatePct": 49.55,
+      "avgReturnPct": 0.51,
+      "medianReturnPct": -0.12,
+      "worstTenthPct": -13.94,
+      "avgExcessPct": -0.12,
+      "tStat": -2.29,
+      "periods": {
+        "2011-2019": {
+          "trades": 28686,
+          "winRatePct": 48.33,
+          "avgReturnPct": 0.02,
+          "medianReturnPct": -0.4,
+          "worstTenthPct": -14.92,
+          "avgExcessPct": -0.17,
+          "tStat": -1.88
+        },
+        "2020-2022": {
+          "trades": 9957,
+          "winRatePct": 50.88,
+          "avgReturnPct": 0.77,
+          "medianReturnPct": 0.25,
+          "worstTenthPct": -14.61,
+          "avgExcessPct": -0.13,
+          "tStat": -1.8
+        },
+        "2023-now": {
+          "trades": 11216,
+          "winRatePct": 51.51,
+          "avgReturnPct": 1.53,
+          "medianReturnPct": 0.34,
+          "worstTenthPct": -11.1,
+          "avgExcessPct": 0.02,
+          "tStat": 0.12
+        }
+      }
+    },
+    "not a pick: down 8% or more in 5 sessions, held 5": {
+      "trades": 42379,
+      "winRatePct": 49.59,
+      "avgReturnPct": -0.05,
+      "medianReturnPct": -0.06,
+      "worstTenthPct": -9.31,
+      "avgExcessPct": 0.02,
+      "tStat": -3.96,
+      "periods": {
+        "2011-2019": {
+          "trades": 25401,
+          "winRatePct": 48.11,
+          "avgReturnPct": -0.26,
+          "medianReturnPct": -0.29,
+          "worstTenthPct": -9.79,
+          "avgExcessPct": -0.07,
+          "tStat": -4.29
+        },
+        "2020-2022": {
+          "trades": 8877,
+          "winRatePct": 50.15,
+          "avgReturnPct": -0.3,
+          "medianReturnPct": 0.02,
+          "worstTenthPct": -10.89,
+          "avgExcessPct": 0.13,
+          "tStat": -1.64
+        },
+        "2023-now": {
+          "trades": 8101,
+          "winRatePct": 53.61,
+          "avgReturnPct": 0.87,
+          "medianReturnPct": 0.46,
+          "worstTenthPct": -6.31,
+          "avgExcessPct": 0.19,
+          "tStat": 0.61
+        }
+      }
+    },
+    "not a pick: down 8% or more in 5 sessions, held 10": {
+      "trades": 35924,
+      "winRatePct": 50.11,
+      "avgReturnPct": 0.09,
+      "medianReturnPct": 0.03,
+      "worstTenthPct": -11.85,
+      "avgExcessPct": -0.07,
+      "tStat": -6.06,
+      "periods": {
+        "2011-2019": {
+          "trades": 21236,
+          "winRatePct": 48.47,
+          "avgReturnPct": -0.27,
+          "medianReturnPct": -0.27,
+          "worstTenthPct": -12.48,
+          "avgExcessPct": -0.17,
+          "tStat": -5.38
+        },
+        "2020-2022": {
+          "trades": 7395,
+          "winRatePct": 50.93,
+          "avgReturnPct": -0.17,
+          "medianReturnPct": 0.2,
+          "worstTenthPct": -13.4,
+          "avgExcessPct": -0.08,
+          "tStat": -3.26
+        },
+        "2023-now": {
+          "trades": 7293,
+          "winRatePct": 54.07,
+          "avgReturnPct": 1.42,
+          "medianReturnPct": 0.76,
+          "worstTenthPct": -8.86,
+          "avgExcessPct": 0.21,
+          "tStat": -0.73
+        }
+      }
+    },
+    "not a pick: down 8% or more in 5 sessions, held 20": {
+      "trades": 28471,
+      "winRatePct": 50.52,
+      "avgReturnPct": 0.58,
+      "medianReturnPct": 0.13,
+      "worstTenthPct": -15.3,
+      "avgExcessPct": -0.12,
+      "tStat": -3.55,
+      "periods": {
+        "2011-2019": {
+          "trades": 16851,
+          "winRatePct": 49.06,
+          "avgReturnPct": 0.11,
+          "medianReturnPct": -0.27,
+          "worstTenthPct": -16.3,
+          "avgExcessPct": -0.22,
+          "tStat": -2.34
+        },
+        "2020-2022": {
+          "trades": 5843,
+          "winRatePct": 51.07,
+          "avgReturnPct": 0.46,
+          "medianReturnPct": 0.27,
+          "worstTenthPct": -16.9,
+          "avgExcessPct": -0.11,
+          "tStat": -3.46
+        },
+        "2023-now": {
+          "trades": 5777,
+          "winRatePct": 54.23,
+          "avgReturnPct": 2.08,
+          "medianReturnPct": 1.02,
+          "worstTenthPct": -11.5,
+          "avgExcessPct": 0.17,
+          "tStat": -0.7
+        }
+      }
+    },
+    "not a pick: down 12% or more in 5 sessions, held 5": {
+      "trades": 15562,
+      "winRatePct": 49.43,
+      "avgReturnPct": -0.26,
+      "medianReturnPct": -0.13,
+      "worstTenthPct": -12.33,
+      "avgExcessPct": -0.06,
+      "tStat": -5.73,
+      "periods": {
+        "2011-2019": {
+          "trades": 9744,
+          "winRatePct": 48.5,
+          "avgReturnPct": -0.26,
+          "medianReturnPct": -0.3,
+          "worstTenthPct": -12.18,
+          "avgExcessPct": -0.19,
+          "tStat": -5.49
+        },
+        "2020-2022": {
+          "trades": 3493,
+          "winRatePct": 48.7,
+          "avgReturnPct": -1.16,
+          "medianReturnPct": -0.32,
+          "worstTenthPct": -15.92,
+          "avgExcessPct": 0.13,
+          "tStat": -2.03
+        },
+        "2023-now": {
+          "trades": 2325,
+          "winRatePct": 54.41,
+          "avgReturnPct": 1.05,
+          "medianReturnPct": 0.65,
+          "worstTenthPct": -6.82,
+          "avgExcessPct": 0.18,
+          "tStat": -0.74
+        }
+      }
+    },
+    "not a pick: down 12% or more in 5 sessions, held 10": {
+      "trades": 13683,
+      "winRatePct": 49.58,
+      "avgReturnPct": -0.36,
+      "medianReturnPct": -0.1,
+      "worstTenthPct": -14.9,
+      "avgExcessPct": -0.25,
+      "tStat": -7.1,
+      "periods": {
+        "2011-2019": {
+          "trades": 8565,
+          "winRatePct": 48.97,
+          "avgReturnPct": -0.35,
+          "medianReturnPct": -0.23,
+          "worstTenthPct": -14.47,
+          "avgExcessPct": -0.31,
+          "tStat": -6.16
+        },
+        "2020-2022": {
+          "trades": 2942,
+          "winRatePct": 47.76,
+          "avgReturnPct": -1.66,
+          "medianReturnPct": -0.55,
+          "worstTenthPct": -21,
+          "avgExcessPct": -0.22,
+          "tStat": -2.66
+        },
+        "2023-now": {
+          "trades": 2176,
+          "winRatePct": 54.46,
+          "avgReturnPct": 1.36,
+          "medianReturnPct": 0.88,
+          "worstTenthPct": -10.15,
+          "avgExcessPct": -0.04,
+          "tStat": -2.35
+        }
+      }
+    },
+    "not a pick: down 12% or more in 5 sessions, held 20": {
+      "trades": 11780,
+      "winRatePct": 49.97,
+      "avgReturnPct": 0.07,
+      "medianReturnPct": -0.01,
+      "worstTenthPct": -18.63,
+      "avgExcessPct": -0.41,
+      "tStat": -6.96,
+      "periods": {
+        "2011-2019": {
+          "trades": 7408,
+          "winRatePct": 49.24,
+          "avgReturnPct": -0.22,
+          "medianReturnPct": -0.22,
+          "worstTenthPct": -18.91,
+          "avgExcessPct": -0.5,
+          "tStat": -5.41
+        },
+        "2020-2022": {
+          "trades": 2478,
+          "winRatePct": 48.67,
+          "avgReturnPct": -0.77,
+          "medianReturnPct": -0.43,
+          "worstTenthPct": -23.24,
+          "avgExcessPct": -0.58,
+          "tStat": -4.44
+        },
+        "2023-now": {
+          "trades": 1894,
+          "winRatePct": 54.54,
+          "avgReturnPct": 2.28,
+          "medianReturnPct": 1.27,
+          "worstTenthPct": -13.53,
+          "avgExcessPct": 0.15,
+          "tStat": -1.77
+        }
+      }
+    },
+    "not a pick: 15% or more below its 20-session high, held 5": {
+      "trades": 42477,
+      "winRatePct": 48.42,
+      "avgReturnPct": -0.18,
+      "medianReturnPct": -0.27,
+      "worstTenthPct": -9.87,
+      "avgExcessPct": -0.06,
+      "tStat": -5.18,
+      "periods": {
+        "2011-2019": {
+          "trades": 26978,
+          "winRatePct": 47.39,
+          "avgReturnPct": -0.28,
+          "medianReturnPct": -0.45,
+          "worstTenthPct": -10.05,
+          "avgExcessPct": -0.12,
+          "tStat": -4.35
+        },
+        "2020-2022": {
+          "trades": 8425,
+          "winRatePct": 49.18,
+          "avgReturnPct": -0.44,
+          "medianReturnPct": -0.19,
+          "worstTenthPct": -11.93,
+          "avgExcessPct": -0.09,
+          "tStat": -2.39
+        },
+        "2023-now": {
+          "trades": 7074,
+          "winRatePct": 51.47,
+          "avgReturnPct": 0.51,
+          "medianReturnPct": 0.21,
+          "worstTenthPct": -7.25,
+          "avgExcessPct": 0.17,
+          "tStat": -1.63
+        }
+      }
+    },
+    "not a pick: 15% or more below its 20-session high, held 10": {
+      "trades": 28898,
+      "winRatePct": 49.19,
+      "avgReturnPct": -0.09,
+      "medianReturnPct": -0.18,
+      "worstTenthPct": -12.93,
+      "avgExcessPct": -0.24,
+      "tStat": -4.91,
+      "periods": {
+        "2011-2019": {
+          "trades": 18107,
+          "winRatePct": 47.82,
+          "avgReturnPct": -0.33,
+          "medianReturnPct": -0.45,
+          "worstTenthPct": -13.25,
+          "avgExcessPct": -0.31,
+          "tStat": -3.98
+        },
+        "2020-2022": {
+          "trades": 5758,
+          "winRatePct": 50.99,
+          "avgReturnPct": -0.33,
+          "medianReturnPct": 0.2,
+          "worstTenthPct": -15.96,
+          "avgExcessPct": -0.39,
+          "tStat": -3.78
+        },
+        "2023-now": {
+          "trades": 5033,
+          "winRatePct": 52.06,
+          "avgReturnPct": 1.07,
+          "medianReturnPct": 0.43,
+          "worstTenthPct": -9.59,
+          "avgExcessPct": 0.19,
+          "tStat": -0.44
+        }
+      }
+    },
+    "not a pick: 15% or more below its 20-session high, held 20": {
+      "trades": 19994,
+      "winRatePct": 50.05,
+      "avgReturnPct": 0.4,
+      "medianReturnPct": 0.01,
+      "worstTenthPct": -16.97,
+      "avgExcessPct": -0.34,
+      "tStat": -5.44,
+      "periods": {
+        "2011-2019": {
+          "trades": 12402,
+          "winRatePct": 48.64,
+          "avgReturnPct": -0.06,
+          "medianReturnPct": -0.45,
+          "worstTenthPct": -17.68,
+          "avgExcessPct": -0.46,
+          "tStat": -4.8
+        },
+        "2020-2022": {
+          "trades": 4029,
+          "winRatePct": 51.4,
+          "avgReturnPct": 0.24,
+          "medianReturnPct": 0.36,
+          "worstTenthPct": -19.35,
+          "avgExcessPct": -0.54,
+          "tStat": -3.66
+        },
+        "2023-now": {
+          "trades": 3563,
+          "winRatePct": 53.41,
+          "avgReturnPct": 2.2,
+          "medianReturnPct": 0.86,
+          "worstTenthPct": -12.21,
+          "avgExcessPct": 0.28,
+          "tStat": -0.02
+        }
+      }
+    }
+  },
+  "newPicks": {
+    "note": "A new pick is a stock in this month's 20 that was not in last month's. A dip is a close at or below the month-end close less the depth. Every version sells on the same day, so a later buy is held for fewer sessions.",
+    "as now: buy the next close": {
+      "trades": 545,
+      "winRatePct": 52.48,
+      "avgReturnPct": 7.5,
+      "medianReturnPct": 1.39,
+      "worstTenthPct": -22.37,
+      "avgExcessPct": 4.75,
+      "tStat": 2.97,
+      "periods": {
+        "2011-2019": {
+          "trades": 269,
+          "winRatePct": 50.56,
+          "avgReturnPct": 3.59,
+          "medianReturnPct": 0.6,
+          "worstTenthPct": -22.22,
+          "avgExcessPct": 3.19,
+          "tStat": 2.1
+        },
+        "2020-2022": {
+          "trades": 111,
+          "winRatePct": 56.76,
+          "avgReturnPct": 17.41,
+          "medianReturnPct": 2.22,
+          "worstTenthPct": -23.51,
+          "avgExcessPct": 11.11,
+          "tStat": 1.51
+        },
+        "2023-now": {
+          "trades": 165,
+          "winRatePct": 52.73,
+          "avgReturnPct": 7.22,
+          "medianReturnPct": 2.7,
+          "worstTenthPct": -21.8,
+          "avgExcessPct": 3.02,
+          "tStat": 2.22
+        }
+      }
+    },
+    "wait for a 3% dip within 10 sessions, else skip": {
+      "trades": 288,
+      "winRatePct": 52.08,
+      "avgReturnPct": 4.45,
+      "medianReturnPct": 0.87,
+      "worstTenthPct": -21.54,
+      "avgExcessPct": 3.1,
+      "tStat": 2.16,
+      "periods": {
+        "2011-2019": {
+          "trades": 142,
+          "winRatePct": 54.93,
+          "avgReturnPct": 4.37,
+          "medianReturnPct": 2.28,
+          "worstTenthPct": -18.21,
+          "avgExcessPct": 4.21,
+          "tStat": 1.87
+        },
+        "2020-2022": {
+          "trades": 51,
+          "winRatePct": 47.06,
+          "avgReturnPct": 3.04,
+          "medianReturnPct": -0.61,
+          "worstTenthPct": -25.29,
+          "avgExcessPct": 2.44,
+          "tStat": 0.83
+        },
+        "2023-now": {
+          "trades": 95,
+          "winRatePct": 50.53,
+          "avgReturnPct": 5.33,
+          "medianReturnPct": 1.36,
+          "worstTenthPct": -22.91,
+          "avgExcessPct": 1.8,
+          "tStat": 0.88
+        }
+      }
+    },
+    "wait for a 5% dip within 10 sessions, else skip": {
+      "trades": 203,
+      "winRatePct": 54.68,
+      "avgReturnPct": 4.99,
+      "medianReturnPct": 2.36,
+      "worstTenthPct": -19.94,
+      "avgExcessPct": 2.89,
+      "tStat": 1.64,
+      "periods": {
+        "2011-2019": {
+          "trades": 105,
+          "winRatePct": 56.19,
+          "avgReturnPct": 3.44,
+          "medianReturnPct": 2.5,
+          "worstTenthPct": -17.38,
+          "avgExcessPct": 2.44,
+          "tStat": 1.32
+        },
+        "2020-2022": {
+          "trades": 30,
+          "winRatePct": 53.33,
+          "avgReturnPct": 7.44,
+          "medianReturnPct": 0.55,
+          "worstTenthPct": -28.37,
+          "avgExcessPct": 5.71,
+          "tStat": 0.85
+        },
+        "2023-now": {
+          "trades": 68,
+          "winRatePct": 52.94,
+          "avgReturnPct": 6.31,
+          "medianReturnPct": 2.97,
+          "worstTenthPct": -22.26,
+          "avgExcessPct": 2.34,
+          "tStat": 0.65
+        }
+      }
+    },
+    "wait for a 5% dip within 20 sessions, else skip": {
+      "trades": 280,
+      "winRatePct": 53.93,
+      "avgReturnPct": 4.87,
+      "medianReturnPct": 2.05,
+      "worstTenthPct": -18.78,
+      "avgExcessPct": 3.35,
+      "tStat": 2.44,
+      "periods": {
+        "2011-2019": {
+          "trades": 141,
+          "winRatePct": 56.03,
+          "avgReturnPct": 3.18,
+          "medianReturnPct": 2.36,
+          "worstTenthPct": -18.07,
+          "avgExcessPct": 2.86,
+          "tStat": 1.88
+        },
+        "2020-2022": {
+          "trades": 50,
+          "winRatePct": 50,
+          "avgReturnPct": 6.91,
+          "medianReturnPct": 0.14,
+          "worstTenthPct": -21.54,
+          "avgExcessPct": 5.28,
+          "tStat": 1.14
+        },
+        "2023-now": {
+          "trades": 89,
+          "winRatePct": 52.81,
+          "avgReturnPct": 6.41,
+          "medianReturnPct": 2.05,
+          "worstTenthPct": -21.57,
+          "avgExcessPct": 3.03,
+          "tStat": 1.25
+        }
+      }
+    },
+    "wait for a 3% dip within 10 sessions, else buy then": {
+      "trades": 545,
+      "winRatePct": 54.86,
+      "avgReturnPct": 6.58,
+      "medianReturnPct": 2.12,
+      "worstTenthPct": -22.18,
+      "avgExcessPct": 4.54,
+      "tStat": 3.11,
+      "periods": {
+        "2011-2019": {
+          "trades": 269,
+          "winRatePct": 55.02,
+          "avgReturnPct": 3.57,
+          "medianReturnPct": 2.12,
+          "worstTenthPct": -20.91,
+          "avgExcessPct": 3.39,
+          "tStat": 2.43
+        },
+        "2020-2022": {
+          "trades": 111,
+          "winRatePct": 55.86,
+          "avgReturnPct": 14.17,
+          "medianReturnPct": 1.02,
+          "worstTenthPct": -23.06,
+          "avgExcessPct": 10.18,
+          "tStat": 1.57
+        },
+        "2023-now": {
+          "trades": 165,
+          "winRatePct": 53.94,
+          "avgReturnPct": 6.38,
+          "medianReturnPct": 3.26,
+          "worstTenthPct": -22.19,
+          "avgExcessPct": 2.61,
+          "tStat": 1.44
+        }
+      }
+    },
+    "wait for a 5% dip within 10 sessions, else buy then": {
+      "trades": 545,
+      "winRatePct": 55.6,
+      "avgReturnPct": 6.36,
+      "medianReturnPct": 2.44,
+      "worstTenthPct": -21.57,
+      "avgExcessPct": 4.35,
+      "tStat": 2.85,
+      "periods": {
+        "2011-2019": {
+          "trades": 269,
+          "winRatePct": 56.88,
+          "avgReturnPct": 3.53,
+          "medianReturnPct": 2.5,
+          "worstTenthPct": -20.85,
+          "avgExcessPct": 3.24,
+          "tStat": 2.51
+        },
+        "2020-2022": {
+          "trades": 111,
+          "winRatePct": 53.15,
+          "avgReturnPct": 13.71,
+          "medianReturnPct": 0.4,
+          "worstTenthPct": -23.06,
+          "avgExcessPct": 10.09,
+          "tStat": 1.44
+        },
+        "2023-now": {
+          "trades": 165,
+          "winRatePct": 55.15,
+          "avgReturnPct": 6.02,
+          "medianReturnPct": 3.44,
+          "worstTenthPct": -19.94,
+          "avgExcessPct": 2.28,
+          "tStat": 1.07
+        }
+      }
+    },
+    "the ones that never dipped 5% in 10 sessions": {
+      "trades": 342,
+      "winRatePct": 60.53,
+      "avgReturnPct": 12.91,
+      "medianReturnPct": 7.64,
+      "worstTenthPct": -18.5,
+      "avgExcessPct": 9,
+      "tStat": 4.12,
+      "periods": {
+        "2011-2019": {
+          "trades": 164,
+          "winRatePct": 58.54,
+          "avgReturnPct": 7.89,
+          "medianReturnPct": 7.42,
+          "worstTenthPct": -19.79,
+          "avgExcessPct": 7.06,
+          "tStat": 3.61
+        },
+        "2020-2022": {
+          "trades": 81,
+          "winRatePct": 64.2,
+          "avgReturnPct": 23.36,
+          "medianReturnPct": 7.24,
+          "worstTenthPct": -22.04,
+          "avgExcessPct": 15.43,
+          "tStat": 1.7
+        },
+        "2023-now": {
+          "trades": 97,
+          "winRatePct": 60.82,
+          "avgReturnPct": 12.66,
+          "medianReturnPct": 9.58,
+          "worstTenthPct": -14.82,
+          "avgExcessPct": 6.92,
+          "tStat": 2.72
+        }
+      }
+    },
+    "the ones that did dip 5% in 10 sessions, bought as now": {
+      "trades": 203,
+      "winRatePct": 38.92,
+      "avgReturnPct": -1.61,
+      "medianReturnPct": -4.44,
+      "worstTenthPct": -24.73,
+      "avgExcessPct": -2.42,
+      "tStat": -1.23,
+      "periods": {
+        "2011-2019": {
+          "trades": 105,
+          "winRatePct": 38.1,
+          "avgReturnPct": -3.14,
+          "medianReturnPct": -3.98,
+          "worstTenthPct": -23.53,
+          "avgExcessPct": -2.87,
+          "tStat": -1.94
+        },
+        "2020-2022": {
+          "trades": 30,
+          "winRatePct": 36.67,
+          "avgReturnPct": 1.35,
+          "medianReturnPct": -4.49,
+          "worstTenthPct": -34.16,
+          "avgExcessPct": -0.57,
+          "tStat": 0.39
+        },
+        "2023-now": {
+          "trades": 68,
+          "winRatePct": 41.18,
+          "avgReturnPct": -0.54,
+          "medianReturnPct": -4.44,
+          "worstTenthPct": -26.82,
+          "avgExcessPct": -2.55,
+          "tStat": -1.51
+        }
+      }
+    }
+  }
+}

@@ -1,48 +1,58 @@
 'use client'
 
 /**
- * Morning brief: the last session's market, sectors and movers, the user's
- * paper book, and material company filings since the close. Written from
- * our own data. It reports what happened; it does not say what to do.
+ * Morning news: the last trading day in a few lines, company news since the
+ * close (the reader's stocks first), then movers, sectors and world markets.
+ * It reports what happened. It does not say what to do.
  */
 
 import React, { useEffect, useState } from 'react'
 import type { Premarket } from '@/lib/brief/premarket'
 import type { Brief, Mover } from '@/lib/brief/core'
 import { CATEGORY_LABEL, type FilingCategory } from '@/lib/filings/categories'
+import { plainWords } from '@/lib/today/plain'
+import { More, Move, Table, signedPct } from './vt'
 
-const card: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: 20, marginBottom: 16,
-}
-const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
-const th: React.CSSProperties = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.15)', fontWeight: 600, fontSize: '0.85em', opacity: 0.8 }
-const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em' }
-const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }
-const gain = (n: number | null): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined })
-const signed = (n: number | null, d = 1) => (n == null ? '' : `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`)
 const num = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
 
-function Movers({ title, rows, extra }: { title: string; rows: Mover[]; extra?: (m: Mover) => React.ReactNode }) {
+/** A summary line from the server in everyday words. The line about long-run averages is left out. */
+const plain = (line: string) => plainWords(line)
+  .replace(/\s*\d+% are above both their 50-day and 200-day averages\./, '')
+  .replace(/in your \w+ book/, 'in your practice account')
+  .replace(/has a new filing/, 'has news')
+  .replace(/have new filings/, 'have news')
+  .replace(/ on average\)/, ')')
+
+const VIEWS = [
+  { id: 'rises', label: 'Biggest rises' },
+  { id: 'falls', label: 'Biggest falls' },
+  { id: 'sectors', label: 'Sectors' },
+  { id: 'world', label: 'World markets overnight' },
+  { id: 'mine', label: 'Your stocks' },
+] as const
+type ViewId = (typeof VIEWS)[number]['id']
+
+function Movers({ rows }: { rows: Mover[] }) {
+  if (rows.length === 0) return <div className="vt-muted">None.</div>
   return (
-    <div style={card}>
-      <h3 style={{ marginTop: 0 }}>{title}</h3>
-      {rows.length === 0 ? <p style={muted}>None.</p> : (
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr><th style={th}>Stock</th><th style={th}>Close</th><th style={th}>Day</th><th style={th}>Week</th>{extra && <th style={th}>Volume</th>}</tr></thead>
-          <tbody>
-            {rows.map(m => (
-              <tr key={m.symbol}>
-                <td style={td}><span style={{ fontWeight: 600 }}>{m.symbol}</span><div style={{ ...muted, fontSize: '0.8em' }}>{m.sector}</div></td>
-                <td style={td}>{num(m.close)}</td>
-                <td style={{ ...td, ...gain(m.dayPct) }}>{signed(m.dayPct, 2)}</td>
-                <td style={{ ...td, ...gain(m.weekPct) }}>{signed(m.weekPct)}</td>
-                {extra && <td style={td}>{extra(m)}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+    <Table
+      head={['Stock', 'Price', 'Day', 'Week']} numeric={[1]} keys={rows.map(m => m.symbol)} limit={5}
+      rows={rows.map(m => [<b key="s">{m.symbol}</b>, num(m.close), <Move key="d" pct={m.dayPct} digits={2} />, <Move key="w" pct={m.weekPct} />])}
+    />
+  )
+}
+
+type Filing = Brief['filings'][number]
+
+function News({ rows }: { rows: Filing[] }) {
+  return (
+    <div className="vt-line-list">
+      {rows.map(f => (
+        <div key={f.url + f.publishedAt}>
+          <b>{f.symbol}</b> <span className="vt-muted vt-small">{CATEGORY_LABEL[f.category as FilingCategory] ?? f.category}</span>
+          <div className="vt-soft" style={{ fontSize: 14 }}>{f.text.slice(0, 140)}{f.text.length > 140 ? '…' : ''} <a href={f.url} target="_blank" rel="noreferrer">Open</a></div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -57,214 +67,119 @@ function PremarketCard() {
       .catch(() => setFailed(true))
   }, [])
 
-  const tone = (n: number): React.CSSProperties => ({ color: n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined, fontWeight: 600 })
-  const move = (n: number, d = 2) => `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`
-  const date = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-  const cell: React.CSSProperties = { padding: '5px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', whiteSpace: 'nowrap' }
-  const head: React.CSSProperties = { ...cell, textAlign: 'left', fontWeight: 600, fontSize: '0.85em', opacity: 0.85 }
-
   return (
-    <div style={card}>
-      <h3 style={{ marginTop: 0 }}>Before the open: what happened abroad</h3>
-      {failed && <p style={{ ...muted, marginBottom: 0 }}>The overnight figures could not be loaded just now.</p>}
-      {!data && !failed && <p style={{ ...muted, marginBottom: 0 }}>Loading the overnight figures…</p>}
+    <section className="vt-card vt-stack">
+      <h2 className="vt-h3">World markets overnight</h2>
+      {failed && <div className="vt-muted">Could not load the overnight numbers. Try again later.</div>}
+      {!data && !failed && <div className="loading">Loading the overnight numbers…</div>}
       {data && (
         <>
-          <p style={{ ...muted, marginTop: 0 }}>
-            Moves since the Indian close on {date(data.since)}. This tells you what to expect at 9:15. It is not a signal: in 15 years of
-            data these moves were already in the opening price and said nothing about the rest of the day.
-          </p>
-          {data.impliedNiftyGapPct == null && data.closed.includes('S&P 500') && <p>The US market has not traded since the Indian close, so there is no US move to carry over.</p>}
-          {data.impliedNiftyGapPct != null && (
-            <p style={{ fontSize: '1.05em' }}>
-              NIFTY usually opens about <b style={tone(data.impliedNiftyGapPct)}>{move(data.impliedNiftyGapPct, 1)}</b> after a US move like this.
-              <span style={muted}> A rough average: 0.3% for each 1% in the S&amp;P 500.</span>
-            </p>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead><tr><th style={head}>Market</th><th style={head}>Move</th><th style={head}>Last</th><th style={head}>Session</th></tr></thead>
-                <tbody>
-                  {data.markets.map(m => (
-                    <tr key={m.key}>
-                      <td style={cell}>{m.label}</td>
-                      <td style={{ ...cell, ...tone(m.pct) }}>{move(m.pct)}</td>
-                      <td style={cell}>{m.last.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-                      <td style={{ ...cell, ...muted }}>{date(m.asOf)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="vt-muted vt-small">The Indian market opens with these moves already counted. They do not tell you what to buy.</div>
+          <Table
+            head={['Market', 'Move', 'Now']} numeric={[2]} keys={data.markets.map(m => m.key)} limit={5}
+            rows={data.markets.map(m => [m.label, <Move key="m" pct={m.pct} digits={2} />, num(m.last)])}
+          />
+          {data.crudeNote && <div className="vt-soft">{plainWords(data.crudeNote)}</div>}
+          <More summary="More">
+            <div className="vt-stack" style={{ gap: 6 }}>
+              {data.impliedNiftyGapPct != null && <div>After a US move like this, NIFTY has usually opened about {signedPct(data.impliedNiftyGapPct)}. This is a rough average.</div>}
+              {data.adrs.length > 0 && (
+                <div>
+                  Indian shares that also trade in the US, overnight:{' '}
+                  {data.adrs.map((a, i) => <span key={a.symbol}>{i > 0 ? ', ' : ''}{a.symbol} <Move pct={a.adrPct} /></span>)}.
+                </div>
+              )}
+              {data.closed.length > 0 && <div>Closed, so no new number: {data.closed.join(', ')}.</div>}
+              {data.missing.length > 0 && <div>Not available right now: {data.missing.join(', ')}.</div>}
+              <div>Numbers are from Yahoo Finance.</div>
             </div>
-            {data.adrs.length > 0 && (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr>
-                      <th style={head}>US-listed share</th>
-                      <th style={head} title="The ADR's move since the last close India had seen">ADR</th>
-                      <th style={head} title="The ADR's move beyond what the stock already did in India on its last session">Extra</th>
-                      <th style={head} title="The opening gap that usually goes with that extra move">Usual gap</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.adrs.map(a => (
-                      <tr key={a.symbol}>
-                        <td style={cell}>{a.symbol}</td>
-                        <td style={{ ...cell, ...tone(a.adrPct) }}>{move(a.adrPct)}</td>
-                        <td style={{ ...cell, ...tone(a.leadPct) }}>{move(a.leadPct)}</td>
-                        <td style={{ ...cell, ...tone(a.impliedGapPct) }}>{move(a.impliedGapPct, 1)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-          {data.crudeNote && <p style={{ marginBottom: 0 }}>{data.crudeNote}</p>}
-          <p style={{ ...muted, marginBottom: 0 }}>
-            Source: Yahoo Finance, read at {new Date(data.fetchedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.
-            {data.closed.length > 0 && ` No session since the Indian close, usually a holiday there: ${data.closed.join(', ')}.`}
-            {data.missing.length > 0 && ` Not available just now: ${data.missing.join(', ')}.`} Crude and gold are futures prices and can jump on the day
-            the contract month changes. GIFT Nifty and daily FII buying by stock have no free source.
-          </p>
+          </More>
         </>
       )}
-    </div>
+    </section>
   )
 }
 
 export default function MorningBriefTab() {
   const [brief, setBrief] = useState<Brief | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [view, setView] = useState<ViewId>('rises')
 
   useEffect(() => {
     fetch('/api/brief')
       .then(async res => {
         if (res.status === 401) { window.location.href = '/login'; return }
         const json = await res.json()
-        if (!json.success) throw new Error(json.error || 'Could not load the brief')
+        if (!json.success) throw new Error(json.error || 'Could not load the news')
         setBrief(json.brief)
       })
       .catch(e => setError(e.message))
   }, [])
 
-  if (error) return <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>
-  if (!brief) return <div style={card}>Writing the brief…</div>
+  const mine = brief?.filings.filter(f => f.held) ?? []
+  const others = brief?.filings.filter(f => !f.held) ?? []
+  const views = VIEWS.filter(v => v.id !== 'mine' || (brief?.book.length ?? 0) > 0)
 
-  const b = brief.breadth
   return (
-    <div>
-      <div style={card}>
-        <h2 style={{ margin: '0 0 6px' }}>🌅 Morning brief</h2>
-        <p style={{ ...muted, margin: '0 0 12px' }}>
-          The market on {brief.asOf} and company filings since that close, from NSE data. It reports what happened. It does not say what to buy or sell.
-        </p>
-        {brief.summary.map(line => <p key={line} style={{ margin: '6px 0', fontSize: '1.05em' }}>{line}</p>)}
-        <p style={{ ...muted, marginBottom: 0 }}>
-          Not covered yet: Asian markets, FII and DII flows, and broker ratings.
-        </p>
-      </div>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 4 }}>
+        <h1 className="vt-h1">Morning news</h1>
+        <div className="vt-muted">What happened in the market since yesterday. Info only.</div>
+      </section>
 
-      <PremarketCard />
+      {error && <div className="error">{error}</div>}
+      {!brief && !error && <div className="loading">Getting the news…</div>}
 
-      <div style={grid}>
-        <div style={card}>
-          <h3 style={{ marginTop: 0 }}>Indices</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={th}>Index</th><th style={th}>Close</th><th style={th}>Day</th><th style={th}>Week</th></tr></thead>
-            <tbody>
-              {brief.indices.map(i => (
-                <tr key={i.name}>
-                  <td style={{ ...td, fontWeight: 600 }}>{i.name}</td>
-                  <td style={td}>{num(i.close)}</td>
-                  <td style={{ ...td, ...gain(i.dayPct) }}>{signed(i.dayPct, 2)}</td>
-                  <td style={{ ...td, ...gain(i.weekPct) }}>{signed(i.weekPct)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {brief && (
+        <>
+          <section className="vt-card vt-stack" style={{ gap: 8 }}>
+            <h2 className="vt-eyebrow">In short</h2>
+            <div className="vt-line-list">
+              {brief.summary.map(line => <div key={line}>{plain(line)}</div>)}
+            </div>
+          </section>
 
-        <div style={card}>
-          <h3 style={{ marginTop: 0 }}>Breadth of NIFTY 500</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr><td style={td}>Rose</td><td style={{ ...td, color: '#34d399' }}>{b.rose}</td></tr>
-              <tr><td style={td}>Fell</td><td style={{ ...td, color: '#f87171' }}>{b.fell}</td></tr>
-              <tr><td style={td}>Above both the 50-day and 200-day averages</td><td style={td}>{b.uptrend}</td></tr>
-              <tr><td style={td}>Below both</td><td style={td}>{b.downtrend}</td></tr>
-              <tr><td style={td}>Closed at a 52-week high</td><td style={td}>{b.atHigh}</td></tr>
-              <tr><td style={td}>Traded three times the usual or more</td><td style={td}>{b.heavyVolume}</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <section className="vt-stack">
+            <h2 className="vt-eyebrow">News on your stocks</h2>
+            <div className="vt-card">
+              {!brief.filingsAvailable ? <div className="vt-muted">Company news is not set up yet.</div>
+                : mine.length === 0 ? <div className="vt-muted">No news on your stocks since the market closed.</div>
+                : <News rows={mine} />}
+            </div>
+          </section>
 
-      {brief.book.length > 0 && <Movers title="Your paper book (its NIFTY 500 stocks), biggest moves first" rows={brief.book} />}
+          {brief.filingsAvailable && (
+            <section className="vt-stack">
+              <h2 className="vt-eyebrow">Other company news</h2>
+              <div className="vt-card vt-stack">
+                {others.length === 0 ? <div className="vt-muted">No other company news since the market closed.</div> : <News rows={others.slice(0, 5)} />}
+                {others.length > 5 && (
+                  <More summary={`${others.length - 5} more`}>
+                    <News rows={others.slice(5)} />
+                  </More>
+                )}
+              </div>
+            </section>
+          )}
 
-      <div style={card}>
-        <h3 style={{ marginTop: 0 }}>Company filings since the close</h3>
-        {!brief.filingsAvailable ? (
-          <p style={{ ...muted, marginBottom: 0 }}>Filings are not reaching the app yet. The filings table has to be added to the database and the collector has to be running.</p>
-        ) : brief.filings.length === 0 ? (
-          <p style={{ ...muted, marginBottom: 0 }}>No material filing from the 500 most traded stocks since the close. This list only fills while the collector is running.</p>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead><tr><th style={th}>Time</th><th style={th}>Stock</th><th style={th}>Kind</th><th style={th}>What was filed</th></tr></thead>
-              <tbody>
-                {brief.filings.map(f => (
-                  <tr key={f.url + f.publishedAt} style={{ background: f.held ? 'rgba(96,165,250,0.12)' : undefined }}>
-                    <td style={{ ...td, whiteSpace: 'nowrap' }}>{when(f.publishedAt)}</td>
-                    <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{f.symbol}{f.held && <span style={{ ...muted, fontWeight: 400 }}> (held)</span>}</td>
-                    <td style={td}>{CATEGORY_LABEL[f.category as FilingCategory] ?? f.category}</td>
-                    <td style={td}>{f.text.slice(0, 260)} <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#60a5fa' }}>Open</a></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="vt-chips">
+            {views.map(v => <button key={v.id} className="vt-chip" aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.label}</button>)}
           </div>
-        )}
-      </div>
 
-      <div style={card}>
-        <h3 style={{ marginTop: 0 }}>Sectors</h3>
-        <p style={muted}>Average move of each sector&apos;s NIFTY 500 stocks, strongest first.</p>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={th}>Sector</th><th style={th}>Day</th><th style={th}>Week</th><th style={th}>Stocks that rose</th></tr></thead>
-            <tbody>
-              {brief.sectors.map(s => (
-                <tr key={s.sector}>
-                  <td style={{ ...td, fontWeight: 600 }}>{s.sector}</td>
-                  <td style={{ ...td, ...gain(s.dayPct) }}>{signed(s.dayPct, 2)}</td>
-                  <td style={{ ...td, ...gain(s.weekPct) }}>{signed(s.weekPct)}</td>
-                  <td style={td}>{s.rising} of {s.stocks}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div style={grid}>
-        <Movers title="Biggest gains" rows={brief.gainers} />
-        <Movers title="Biggest falls" rows={brief.losers} />
-      </div>
-
-      <Movers
-        title="Unusually heavy trading"
-        rows={brief.heavyVolume}
-        extra={m => `${(m as Mover & { volumeRatio: number }).volumeRatio.toFixed(1)}x usual`}
-      />
-
-      {brief.atHigh.length > 0 && (
-        <div style={card}>
-          <h3 style={{ marginTop: 0 }}>Closed at a 52-week high ({brief.atHigh.length})</h3>
-          <p style={{ marginBottom: 0 }}>{brief.atHigh.join(', ')}</p>
-        </div>
+          {view === 'rises' && <section className="vt-card vt-stack"><h2 className="vt-h3">Biggest rises</h2><Movers rows={brief.gainers} /></section>}
+          {view === 'falls' && <section className="vt-card vt-stack"><h2 className="vt-h3">Biggest falls</h2><Movers rows={brief.losers} /></section>}
+          {view === 'mine' && <section className="vt-card vt-stack"><h2 className="vt-h3">Your practice account stocks</h2><Movers rows={brief.book} /></section>}
+          {view === 'sectors' && (
+            <section className="vt-card vt-stack">
+              <h2 className="vt-h3">Sectors</h2>
+              <Table
+                head={['Sector', 'Day', 'Week', 'Stocks up']} numeric={[3]} keys={brief.sectors.map(s => s.sector)} limit={5}
+                rows={brief.sectors.map(s => [<b key="s">{s.sector}</b>, <Move key="d" pct={s.dayPct} digits={2} />, <Move key="w" pct={s.weekPct} />, `${s.rising} of ${s.stocks}`])}
+              />
+            </section>
+          )}
+          {view === 'world' && <PremarketCard />}
+        </>
       )}
     </div>
   )

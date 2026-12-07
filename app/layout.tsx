@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
-import { GeistSans } from 'geist/font/sans'
-import { GeistMono } from 'geist/font/mono'
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
+const plexSans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex-sans', display: 'swap' })
+const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono', display: 'swap' })
+
 export const metadata: Metadata = {
-  title: 'Vibe Trades - Catch the vibe, stack the cash 💸',
-  description: 'AI-powered Indian stock trading signals with real-time momentum analysis, fundamental scoring, and intelligent trade recommendations. Trade smarter with Vibe Trades.',
+  title: 'Vibe Trades',
+  description: 'Tested trading rules for Indian stocks: what to buy and sell today, your book, and the evidence behind every rule.',
   generator: 'Vibe Trades',
 }
 
@@ -17,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable}`}>
+      <body className={`${plexSans.variable} ${plexMono.variable}`}>
         {children}
         <Analytics />
       </body>

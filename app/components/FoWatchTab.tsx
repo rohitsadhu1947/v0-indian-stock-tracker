@@ -1,30 +1,24 @@
 'use client'
 
 /**
- * Day-trade watch: two F&O day-trade signals tracked every evening without
- * placing orders, so their live results can be compared with the backtest.
+ * Day-trade practice: two day-trade ideas followed every evening with pretend
+ * money, so their real results can be compared with how they did in the past.
  */
 
 import React, { useEffect, useMemo, useState } from 'react'
 import type { FoWatchView, PaperTradeRow } from '@/lib/fo-watch/service'
 import type { WatchSignal } from '@/lib/fo-watch/core'
+import { More, Move, RuleTag, Stat, Table, dayWithYear as day, shortDay, signedPct, toneOf } from './vt'
 
-const card: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: 20, marginBottom: 16,
-}
-const muted: React.CSSProperties = { opacity: 0.7, fontSize: '0.9em' }
-const th: React.CSSProperties = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.15)', fontWeight: 600, fontSize: '0.85em', opacity: 0.85, whiteSpace: 'nowrap' }
-const td: React.CSSProperties = { padding: '6px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.9em', whiteSpace: 'nowrap' }
-const gain = (n: number | null | undefined): React.CSSProperties => ({ color: n == null ? undefined : n > 0 ? '#34d399' : n < 0 ? '#f87171' : undefined })
-const signed = (n: number | null | undefined, d = 2) => (n == null ? '' : `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`)
-const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const signed = (n: number | null | undefined) => (n == null ? '' : signedPct(n, 2))
 const price = (n: number | null) => (n == null ? '' : n.toLocaleString('en-IN', { maximumFractionDigits: 2 }))
 
 const STATUS: Record<string, string> = { pending: 'Waiting for prices', 'no-data': 'No prices' }
+const NAME: Record<string, string> = { 'ban-entry': 'Stocks new on the ban list', 'call-volume-spike': 'Stocks with a rush of bets on a rise' }
 
 function reason(t: PaperTradeRow): string {
   if (t.signal === 'ban-entry') return 'New on the ban list'
-  return t.detail.callRatio ? `Calls ${t.detail.callRatio}x usual, puts ${t.detail.putRatio}x` : 'Call volume spike'
+  return t.detail.callRatio ? `Bets on a rise ${t.detail.callRatio}x the usual` : 'A rush of bets on a rise'
 }
 
 export default function FoWatchTab() {
@@ -36,7 +30,7 @@ export default function FoWatchTab() {
       .then(async res => {
         if (res.status === 401) { window.location.href = '/login'; return }
         const json = await res.json()
-        if (!json.success) throw new Error(json.error || 'Could not load the paper trades')
+        if (!json.success) throw new Error(json.error || 'Could not load the practice trades')
         setView(json.view)
       })
       .catch(e => setError(e.message))
@@ -48,95 +42,82 @@ export default function FoWatchTab() {
   const waiting = past.filter(t => t.status === 'pending').length
 
   return (
-    <div>
-      <div style={card}>
-        <h2 style={{ margin: '0 0 6px' }}>📝 Day-trade watch</h2>
-        <p style={{ ...muted, margin: 0 }}>
-          Two day-trade signals from F&amp;O data, tracked on paper. The app places no orders. Each evening it lists the stocks that fire a
-          signal. The paper trade sells short at 09:20 the next session and buys back at 15:15, or earlier at a 3% stop. Results are after
-          costs of 0.31% a trade.
-        </p>
-        <details style={{ marginTop: 8 }}>
-          <summary style={{ cursor: 'pointer', ...muted }}>Why this is on paper only</summary>
-          <p style={{ ...muted, marginBottom: 0 }}>
-            Over 2015 to 2026 both signals made money after costs in a backtest. Both have been weak lately: the ban list signal lost money
-            in 2025 and 2026, and the call volume signal has been flat since 2023. This page records what they do from here, so the
-            decision to trade them or drop them rests on live results. A result needs your Zerodha login on or after the trade date, because
-            the minute prices come from there.
-          </p>
-        </details>
-      </div>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <h1 className="vt-h1">Day-trade practice</h1>
+          <RuleTag paper />
+        </div>
+        <div className="vt-soft">Two day-trade ideas we follow with pretend money.</div>
+        <More summary="How this works">
+          <div className="vt-stack" style={{ gap: 4 }}>
+            <div>Each evening we list the stocks that fit an idea.</div>
+            <div>We sell short at 9:20 am the next trading day.</div>
+            <div>We buy back at 3:15 pm, or sooner if the price rises 3%.</div>
+            <div>Results are after costs of 0.31% a trade.</div>
+            <div>Both ideas made money over 2015 to 2026, but both have been weak lately.</div>
+            <div>A result needs your Zerodha login on or after the trade day.</div>
+            <div>This app never places orders.</div>
+          </div>
+        </More>
+      </section>
 
-      {error && <div style={{ ...card, borderColor: '#ef4444', color: '#fca5a5' }}>⚠️ {error}</div>}
-      {!view && !error && <div style={card}>Loading the paper trades…</div>}
+      {error && <div className="error">{error}</div>}
+      {!view && !error && <div className="loading">Loading the practice trades…</div>}
 
       {view && (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+          <section className="vt-cards">
             {(Object.keys(view.tallies) as WatchSignal[]).map(signal => {
               const t = view.tallies[signal]
               return (
-                <div key={signal} style={card}>
-                  <div style={{ fontWeight: 700 }}>{t.label}</div>
-                  <div style={{ fontSize: '1.6em', fontWeight: 700, margin: '6px 0', ...gain(t.trades ? t.avgNetPct : null) }}>
-                    {t.trades ? signed(t.avgNetPct) : 'No trades yet'}
+                <article key={signal} className="vt-card vt-stack" style={{ gap: 12 }}>
+                  <h2 className="vt-h3">{NAME[signal] ?? t.label}</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+                    <Stat label="Practice, a trade" value={t.trades ? signed(t.avgNetPct) : 'None yet'} tone={t.trades ? toneOf(t.avgNetPct) : undefined} />
+                    <Stat label="In the past, a trade" value={signed(t.backtestNetPct)} tone={toneOf(t.backtestNetPct)} />
+                    <Stat label="Made money" value={t.trades ? `${t.wins} of ${t.trades}` : 'n/a'} />
+                    <Stat label="Practice total" value={t.trades ? signed(t.totalNetPct) : 'n/a'} tone={t.trades ? toneOf(t.totalNetPct) : undefined} />
                   </div>
-                  <div style={muted}>
-                    {t.trades ? `Average of ${t.trades} paper ${t.trades === 1 ? 'trade' : 'trades'}, ${t.wins} made money. Sum of all: ${signed(t.totalNetPct)}.` : 'The average shows once a trade is priced.'}
-                  </div>
-                  <div style={{ ...muted, marginTop: 6 }}>Backtest average: {signed(t.backtestNetPct)} a trade. {t.backtestNote}</div>
-                </div>
+                  <div style={{ fontWeight: 600 }}>{t.backtestNote}</div>
+                </article>
               )
             })}
-          </div>
+          </section>
 
-          <div style={card}>
-            <h3 style={{ margin: '0 0 8px' }}>Next session</h3>
-            {upcoming.length === 0
-              ? <p style={{ ...muted, margin: 0 }}>No signals for the next session. Most days have none.</p>
-              : (
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr><th style={th}>Trade date</th><th style={th}>Stock</th><th style={th}>Why</th></tr></thead>
-                  <tbody>
-                    {upcoming.map(t => <tr key={t.id}><td style={td}>{day(t.tradeDate)}</td><td style={{ ...td, fontWeight: 600 }}>{t.symbol}</td><td style={td}>{reason(t)}</td></tr>)}
-                  </tbody>
-                </table>
-              )}
-          </div>
-
-          <div style={card}>
-            <h3 style={{ margin: '0 0 4px' }}>Past paper trades</h3>
-            <div style={muted}>
-              {past.length ? `${past.length} since ${day(view.since!)}.` : 'None yet.'}
-              {waiting > 0 && ` ${waiting} waiting for prices: connect Zerodha and they fill in at the next evening update.`}
+          <section className="vt-stack">
+            <h2 className="vt-eyebrow">Next trading day</h2>
+            <div className="vt-card vt-line-list">
+              {upcoming.length === 0
+                ? <div className="vt-muted">No practice trades. Most days have none.</div>
+                : upcoming.map(t => (
+                  <div key={t.id}>
+                    <span className="vt-tag vt-tag-sell">SELL SHORT</span> <b>{t.symbol}</b>{' '}
+                    <span className="vt-muted">· {shortDay(t.tradeDate)} · {reason(t)}</span>
+                  </div>
+                ))}
             </div>
-            {past.length > 0 && (
-              <div style={{ overflowX: 'auto', marginTop: 8 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr>{['Trade date', 'Stock', 'Why', 'Sold at 09:20', 'Bought back', 'Before costs', 'After costs'].map(h => <th key={h} style={th}>{h}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {past.map(t => (
-                      <tr key={t.id}>
-                        <td style={td}>{day(t.tradeDate)}</td>
-                        <td style={{ ...td, fontWeight: 600 }}>{t.symbol}</td>
-                        <td style={td}>{reason(t)}</td>
-                        {t.status === 'done' ? (
-                          <>
-                            <td style={td}>{price(t.entryPrice)}</td>
-                            <td style={td}>{price(t.exitPrice)}{t.stopped && <span style={muted}> at the stop</span>}</td>
-                            <td style={{ ...td, ...gain(t.grossPct) }}>{signed(t.grossPct)}</td>
-                            <td style={{ ...td, fontWeight: 600, ...gain(t.netPct) }}>{signed(t.netPct)}</td>
-                          </>
-                        ) : <td style={{ ...td, opacity: 0.6 }} colSpan={4}>{STATUS[t.status] ?? t.status}</td>}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          </section>
+
+          <section className="vt-stack">
+            <h2 className="vt-eyebrow">Past practice trades</h2>
+            <div className="vt-card vt-stack" style={{ gap: 10 }}>
+              {past.length === 0 && <div className="vt-muted">None yet.</div>}
+              {waiting > 0 && <div className="vt-muted vt-small">{waiting} waiting for prices. Connect Zerodha and they fill in the next evening.</div>}
+              {past.length > 0 && (
+                <Table
+                  head={['Date', 'Stock', 'Why', 'Sold at', 'Bought back', 'Result']} keys={past.map(t => String(t.id))} numeric={[3, 4]} limit={10}
+                  rows={past.map(t => t.status === 'done'
+                    ? [
+                      day(t.tradeDate), <b key="s">{t.symbol}</b>, reason(t), price(t.entryPrice),
+                      <span key="x">{price(t.exitPrice)}{t.stopped && <span className="vt-muted" style={{ fontFamily: 'var(--vt-sans)' }}> early</span>}</span>,
+                      <Move key="r" pct={t.netPct} digits={2} />,
+                    ]
+                    : [day(t.tradeDate), <b key="s">{t.symbol}</b>, reason(t), <span key="w" className="vt-muted" style={{ fontFamily: 'var(--vt-sans)' }}>{STATUS[t.status] ?? t.status}</span>, '', ''])}
+                />
+              )}
+            </div>
+          </section>
         </>
       )}
     </div>

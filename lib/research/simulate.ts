@@ -37,6 +37,11 @@ export interface Strategy {
   name: string
   /** Target weights by symbol. They may sum to less than 1; the rest is cash. */
   targets(ctx: StrategyContext): Record<string, number>
+  /**
+   * Optional, asked at every session's close: holdings to sell in full during
+   * the next session. The cash stays idle until the next month-end.
+   */
+  exits?(date: number, held: string[]): string[]
 }
 
 export interface SimOptions {
@@ -54,6 +59,8 @@ export interface SimOptions {
   taxGroups?: TaxGroup[]
   /** Reinvest ordinary dividends (total return) rather than ignore them (price return). */
   dividends: boolean
+  /** Buy at the session's close instead of its average price. Sales stay at the average price. */
+  buyAtClose?: boolean
   /** Share of the last traded price lost when a holding is delisted. */
   delistingHaircut: number
 }
@@ -172,8 +179,10 @@ export function simulate(market: Market, strategy: Strategy, options: Partial<Si
       if (!(weight > 0) || open == null) continue
       const target = weight * equity
       const current = (units.get(symbol) ?? 0) * open
-      if (current === 0) buys.push({ symbol, open, spend: target })
-      else if (current < target * (1 - opt.band)) buys.push({ symbol, open, spend: target - current })
+      // The order is sized on the day's average price; with buyAtClose it is filled at the close
+      const buyPrice = opt.buyAtClose ? lastClose(symbol, date) : open
+      if (current === 0) buys.push({ symbol, open: buyPrice, spend: target })
+      else if (current < target * (1 - opt.band)) buys.push({ symbol, open: buyPrice, spend: target - current })
     }
     const cost = (b: { open: number; spend: number }) => {
       const fill = applySlippage(b.open, 'BUY', opt.costs)
@@ -243,6 +252,8 @@ export function simulate(market: Market, strategy: Strategy, options: Partial<Si
     const equity = equityAt(date, symbol => lastClose(symbol, date))
     result.dates.push(date)
     result.equity.push(equity)
+
+    if (strategy.exits && units.size) for (const symbol of strategy.exits(date, [...units.keys()])) if (units.has(symbol)) blockedExits.add(symbol)
 
     const monthEnd = t < last && Math.floor(sessions[t + 1] / 100) !== Math.floor(date / 100)
     if (monthEnd) {

@@ -9,14 +9,15 @@ import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lte } from 'drizzle-or
 import type { BrokerClient } from '@/lib/broker'
 import logger from '@/lib/logger'
 import { parseBoardMeetings } from '@/lib/market-data/nse-parse'
-import { INDEX_INSTRUMENTS, PORTFOLIO_RULES } from '@/lib/portfolio/config'
+import { INDEX_INSTRUMENTS } from '@/lib/portfolio/config'
 import { dataFreshness, liveUniverse } from '@/lib/portfolio/data'
 import { liveQuotes } from '@/lib/portfolio/live'
 import { sendTelegramMessage } from '@/lib/telegram-alerts'
-import { averagePrice, HOLD_SESSIONS, isWeak, netPct, resultsJump, roughDateAfter, sessionsHeld, SIGNAL, strengthLabel, strengthRank, yearReturn, type Bar } from './core'
+import { entryNow, factorSince, priceChanges } from './entry'
+import { averagePrice, HOLD_SESSIONS, UNIVERSE_SIZE, isWeak, netPct, resultsJump, roughDateAfter, sessionsHeld, SIGNAL, strengthLabel, strengthRank, yearReturn, type Bar } from './core'
 
-const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
-const firstLine = (error: any) => String(error?.cause?.message ?? error?.message ?? error).split('\n')[0]
+export const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
+export const firstLine = (error: any) => String(error?.cause?.message ?? error?.message ?? error).split('\n')[0]
 
 /** Store the results dates listed in a day's board-meeting file. A missing table is logged, never thrown. */
 export async function storeResultsDates(bm: string | null): Promise<number> {
@@ -31,14 +32,18 @@ export async function storeResultsDates(bm: string | null): Promise<number> {
   }
 }
 
-async function sessionsSince(from: string, to: string): Promise<string[]> {
+/** The day's average price when the bar is the exit session's own; otherwise its close. */
+const exitPrice = (bar: { date: unknown; high: number; low: number; close: number; volume: number; turnover: number | null }, exitDate: string): number =>
+  String(bar.date) === exitDate ? averagePrice(bar) : bar.close
+
+export async function sessionsSince(from: string, to: string): Promise<string[]> {
   const rows = await db.select({ date: dailyBars.date }).from(dailyBars)
     .where(and(eq(dailyBars.symbol, INDEX_INSTRUMENTS.NIFTY_50.barSymbol), gte(dailyBars.date, from), lte(dailyBars.date, to)))
     .orderBy(asc(dailyBars.date))
   return rows.map(r => String(r.date))
 }
 
-async function adminTelegram(): Promise<Array<{ token: string; chat: string }>> {
+export async function adminTelegram(): Promise<Array<{ token: string; chat: string }>> {
   const rows = await db
     .select({ token: userPreferences.telegramBotToken, chat: userPreferences.telegramChatId })
     .from(userPreferences).innerJoin(users, eq(users.id, userPreferences.userId))
@@ -69,10 +74,10 @@ export async function strengthRanks(asOf: string, universe: string[]): Promise<M
 
 /** Work out the strength of trades stored before the rule used it. Changes nothing else about them. */
 export async function backfillStrength(): Promise<Array<{ symbol: string; signalDate: string; status: string; rank: number | null }>> {
-  const rows = (await db.select().from(positionalTrades)).filter(r => (r.detail as Record<string, unknown>)?.strengthRank === undefined)
+  const rows = (await db.select().from(positionalTrades).where(eq(positionalTrades.signal, SIGNAL))).filter(r => (r.detail as Record<string, unknown>)?.strengthRank === undefined)
   const done: Array<{ symbol: string; signalDate: string; status: string; rank: number | null }> = []
   for (const date of [...new Set(rows.map(r => r.signalDate))].sort()) {
-    const ranks = await strengthRanks(date, await liveUniverse(date, PORTFOLIO_RULES.universeSize))
+    const ranks = await strengthRanks(date, await liveUniverse(date, UNIVERSE_SIZE))
     for (const r of rows.filter(x => x.signalDate === date)) {
       const rank = ranks.get(r.symbol) ?? null
       await db.update(positionalTrades).set({ detail: { ...(r.detail as Record<string, unknown>), strengthRank: rank } }).where(eq(positionalTrades.id, r.id))
@@ -97,7 +102,7 @@ export async function runPositionalWatch(opts: { asOf?: string; notify?: boolean
     run.asOf = asOf
 
     // 1. New signals at this close
-    const universe = await liveUniverse(asOf, PORTFOLIO_RULES.universeSize)
+    const universe = await liveUniverse(asOf, UNIVERSE_SIZE)
     const [barRows, resultRows] = await Promise.all([
       db.select({ symbol: dailyBars.symbol, date: dailyBars.date, close: dailyBars.close, turnover: dailyBars.turnover })
         .from(dailyBars).where(and(inArray(dailyBars.symbol, universe), gte(dailyBars.date, addDays(asOf, -50)), lte(dailyBars.date, asOf)))
@@ -112,7 +117,7 @@ export async function runPositionalWatch(opts: { asOf?: string; notify?: boolean
       bars.set(r.symbol, [...(bars.get(r.symbol) ?? []), { date: String(r.date), close: r.close, turnover: r.turnover }])
     }
     // One trade per stock at a time: a second strong day in the same results week is not a second signal
-    const held = new Set((await db.select({ symbol: positionalTrades.symbol }).from(positionalTrades).where(inArray(positionalTrades.status, ['new', 'open']))).map(r => r.symbol))
+    const held = new Set((await db.select({ symbol: positionalTrades.symbol }).from(positionalTrades).where(and(eq(positionalTrades.signal, SIGNAL), inArray(positionalTrades.status, ['new', 'open'])))).map(r => r.symbol))
     const found: Array<{ symbol: string; detail: Record<string, unknown> }> = []
     for (const [symbol, list] of bars) {
       if (list[list.length - 1].date !== asOf || held.has(symbol)) continue
@@ -133,32 +138,36 @@ export async function runPositionalWatch(opts: { asOf?: string; notify?: boolean
     }
 
     // 2. Open yesterday's signals at the entry session's average price; close trades that have run 60 sessions
-    const live = await db.select().from(positionalTrades).where(inArray(positionalTrades.status, ['new', 'open']))
+    const live = await db.select().from(positionalTrades).where(and(eq(positionalTrades.signal, SIGNAL), inArray(positionalTrades.status, ['new', 'open'])))
     if (live.length) {
       const earliest = live.map(t => t.entryDate ?? t.signalDate).sort()[0]
       const sessions = await sessionsSince(earliest, asOf)
       const prices = await db.select().from(dailyBars)
         .where(and(inArray(dailyBars.symbol, [...new Set(live.map(t => t.symbol))]), gte(dailyBars.date, earliest), lte(dailyBars.date, asOf)))
       const priceOn = new Map(prices.map(p => [`${p.symbol}|${p.date}`, p]))
+      const changes = await priceChanges(live)
       for (const t of live) {
         if (t.status === 'new') {
           const entryDate = sessions.find(d => d > t.signalDate)
           if (!entryDate) continue
           const bar = priceOn.get(`${t.symbol}|${entryDate}`)
           await db.update(positionalTrades)
-            .set(bar ? { status: 'open', entryDate, entryPrice: averagePrice(bar) } : { status: 'skipped', entryDate })
+            // Bought in the last half hour: NSE's close is the average price of that half hour
+            .set(bar ? { status: 'open', entryDate, entryPrice: bar.close } : { status: 'skipped', entryDate })
             .where(eq(positionalTrades.id, t.id))
           if (bar) run.opened++
           continue
         }
         const held = sessionsHeld(sessions, t.entryDate!, asOf)
         if (held >= HOLD_SESSIONS) {
-          // The exit is the close of the 60th session; a stock with no bar that day leaves at its last close
+          // Sold through the 60th session at its average price; a stock with no bar that day leaves at its last close
           const exitDate = sessions.filter(d => d >= t.entryDate!)[HOLD_SESSIONS - 1]
           const bar = priceOn.get(`${t.symbol}|${exitDate}`) ?? prices.filter(p => p.symbol === t.symbol && String(p.date) <= exitDate).sort((a, b) => String(a.date).localeCompare(String(b.date))).pop()
           if (!bar) continue
+          // The price table is rescaled after a bonus or split; put the sale on the scale of the saved buy price
+          const sold = exitPrice(bar, exitDate) / factorSince(t, changes)
           await db.update(positionalTrades)
-            .set({ status: 'closed', exitDate, exitPrice: bar.close, netPct: netPct(t.entryPrice!, bar.close) })
+            .set({ status: 'closed', exitDate, exitPrice: sold, netPct: netPct(t.entryPrice!, sold) })
             .where(eq(positionalTrades.id, t.id))
           run.closed.push(t.symbol)
         } else if (held === HOLD_SESSIONS - 1) {
@@ -187,13 +196,13 @@ async function notify(run: PositionalRun, found: Array<{ symbol: string; detail:
     lines.push(
       `<b>BUY ${safe(symbol)}</b> (jumped on results)`,
       `Why: up ${d.jumpPct}% over two sessions around results, on ${d.turnoverRatio} times its usual turnover.`,
-      `12-month strength: ${strengthLabel(d.strengthRank)} of the 500.`,
-      `Entry: next session, spread through the day. Last close ${rupees(d.signalClose)}.`,
-      `Exit: sell after ${HOLD_SESSIONS} trading sessions, about ${roughDateAfter(run.asOf!, HOLD_SESSIONS)}.`,
+      `12-month strength: ${strengthLabel(d.strengthRank)} of the ${UNIVERSE_SIZE} most traded stocks.`,
+      `Entry: next session, in the last half hour (after 3 pm). Last close ${rupees(d.signalClose)}.`,
+      `Exit: sell through the day on session ${HOLD_SESSIONS}, about ${roughDateAfter(run.asOf!, HOLD_SESSIONS)}.`,
       'Stop: none in the tested rule. It can fall a long way before the exit date.', '')
   }
   if (run.skippedWeak.length) lines.push(`Not bought: ${run.skippedWeak.map(safe).join(', ')}. They jumped on results but are in the bottom fifth on 12-month strength, where the rule earned nothing in testing.`, '')
-  for (const symbol of run.dueTomorrow) lines.push(`<b>SELL ${safe(symbol)} at the next session's close</b>: its ${HOLD_SESSIONS} sessions are up.`, '')
+  for (const symbol of run.dueTomorrow) lines.push(`<b>SELL ${safe(symbol)} next session, spread through the day</b>: its ${HOLD_SESSIONS} sessions are up.`, '')
   lines.push('Evidence is moderate: the rule beat the index in backtests, with deep falls. The app places no orders.')
   for (const a of await adminTelegram()) await sendTelegramMessage(a.token, a.chat, lines.join('\n'))
 }
@@ -201,7 +210,7 @@ async function notify(run: PositionalRun, found: Array<{ symbol: string; detail:
 export interface PositionalRow {
   symbol: string; status: string; signalDate: string
   jumpPct: number | null; turnoverRatio: number | null; signalClose: number | null
-  /** 12-month strength among the 500 at the signal: 0 weakest, 1 strongest. Null when not known. */
+  /** 12-month strength among the universe at the signal: 0 weakest, 1 strongest. Null when not known. */
   strengthRank: number | null
   entryDate: string | null; entryPrice: number | null
   /** While open: the latest price, the move so far before costs, sessions held and the estimated exit date. */
@@ -226,19 +235,22 @@ export interface PositionalView {
 export async function positionalView(client: BrokerClient | null): Promise<PositionalView | null> {
   try {
     const { latestDate } = await dataFreshness()
-    const rows = await db.select().from(positionalTrades).where(gt(positionalTrades.signalDate, addDays(latestDate ?? '2026-01-01', -400))).orderBy(desc(positionalTrades.signalDate), asc(positionalTrades.symbol))
+    const rows = await db.select().from(positionalTrades).where(and(eq(positionalTrades.signal, SIGNAL), gt(positionalTrades.signalDate, addDays(latestDate ?? '2026-01-01', -400)))).orderBy(desc(positionalTrades.signalDate), asc(positionalTrades.symbol))
     const live = rows.filter(r => r.status === 'new' || r.status === 'open')
     const quotes = live.length ? await liveQuotes([...new Set(live.map(r => r.symbol))], client) : null
     const earliest = live.filter(r => r.entryDate).map(r => r.entryDate!).sort()[0]
     const sessions = earliest && latestDate ? await sessionsSince(earliest, latestDate) : []
+    const changes = await priceChanges(live)
     const row = (r: typeof rows[number]): PositionalRow => {
       const d = (r.detail ?? {}) as Record<string, number>
       const lastPrice = quotes?.quotes[r.symbol]?.price ?? null
+      // A bonus or split since the buy rescales the buy price
+      const entryPrice = r.status === 'open' ? entryNow(r, changes) : r.entryPrice
       const held = r.status === 'open' && latestDate ? sessionsHeld(sessions, r.entryDate!, latestDate) : null
       return {
         symbol: r.symbol, status: r.status, signalDate: r.signalDate, jumpPct: d.jumpPct ?? null, turnoverRatio: d.turnoverRatio ?? null, signalClose: d.signalClose ?? null, strengthRank: d.strengthRank ?? null,
-        entryDate: r.entryDate, entryPrice: r.entryPrice, lastPrice,
-        movePct: r.status === 'open' && r.entryPrice && lastPrice ? (lastPrice / r.entryPrice - 1) * 100 : null,
+        entryDate: r.entryDate, entryPrice, lastPrice,
+        movePct: r.status === 'open' && entryPrice && lastPrice ? (lastPrice / entryPrice - 1) * 100 : null,
         sessionsHeld: held,
         exitAbout: r.status === 'open' && held != null && latestDate ? roughDateAfter(latestDate, Math.max(0, HOLD_SESSIONS - held)) : r.status === 'new' ? roughDateAfter(r.signalDate, HOLD_SESSIONS) : null,
         exitDate: r.exitDate, exitPrice: r.exitPrice, netPct: r.netPct,

@@ -6,22 +6,22 @@
  *   Returns: PortfolioAnalysisReport
  *
  * GET /api/portfolio/analyze
- *   Fetches positions from DB and analyzes them
+ *   Reads the user's holdings at Zerodha (read only) and analyzes them
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/db'
-import { positions } from '@/db/schema'
-import { eq, and } from 'drizzle-orm'
 import { getAuthenticatedUserIdCompat } from '@/lib/multi-user-auth'
 import { analyzePortfolio, type PortfolioPosition } from '@/lib/portfolio-analyst'
 import logger from '@/lib/logger'
+import { brokerHoldings } from '@/lib/portfolio/live'
+import { holdingsToPositions } from '@/lib/portfolio/holdings-report'
+import { brokerClientFor } from '../../model-portfolio/_shared'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 /**
- * GET — Analyze all open positions for the authenticated user
+ * GET — Analyze the shares the user holds at Zerodha
  */
 export async function GET(request: NextRequest) {
   try {
@@ -31,38 +31,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 })
     }
 
-    // Fetch open positions from DB
-    const dbPositions = await db.select()
-      .from(positions)
-      .where(and(
-        eq(positions.userId, userId),
-        eq(positions.status, 'OPEN')
-      ))
-
-    if (dbPositions.length === 0) {
-      return NextResponse.json({
-        success: false,
-        error: 'No open positions found. Add positions first to get portfolio analysis.',
-        positions: [],
-      })
+    // The shares the user really holds at Zerodha. Read only: nothing here places an order.
+    const client = await brokerClientFor(userId)
+    if (!client) {
+      return NextResponse.json({ success: false, notConnected: true, error: 'Zerodha is not connected. Connect it, or paste your holdings.' })
     }
-
-    const portfolioPositions: PortfolioPosition[] = dbPositions.map(pos => ({
-      id: pos.id,
-      symbol: pos.symbol,
-      exchange: pos.exchange ?? 'NSE',
-      entryPrice: pos.entryPrice,
-      currentPrice: pos.currentPrice,
-      quantity: pos.quantity,
-      positionType: (pos.positionType as 'BUY' | 'SELL') ?? 'BUY',
-      stopLoss: pos.stopLoss,
-      target: pos.target,
-      pnl: pos.pnl,
-      pnlPercent: pos.pnlPercent,
-      status: pos.status ?? 'open',
-      entryTime: pos.entryTime ?? pos.createdAt,
-      strategy: pos.strategy,
-    }))
+    const held = await brokerHoldings(client)
+    if (!held) {
+      return NextResponse.json({ success: false, error: 'Zerodha did not send your holdings. Try again, or reconnect.' })
+    }
+    const portfolioPositions = holdingsToPositions(held)
+    if (portfolioPositions.length === 0) {
+      return NextResponse.json({ success: false, error: 'There are no shares in your Zerodha account.', positions: [] })
+    }
 
     const report = await analyzePortfolio(portfolioPositions, String(userId))
 

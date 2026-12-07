@@ -33,7 +33,7 @@ describe('morning brief', () => {
     expect(b.losers[0].symbol).toBe('Z')
     expect(b.atHigh).toEqual(['HIGH'])
     expect(b.heavyVolume[0]).toMatchObject({ symbol: 'HIGH', volumeRatio: 4 })
-    expect(b.summary[0]).toBe('NIFTY 500 fell 0.4% on 2026-11-17 and is +1.2% over five sessions.')
+    expect(b.summary[0]).toBe('NIFTY 500 fell 0.4% on Tue, 17 Nov and is +1.2% over five sessions.')
     expect(b.summary[1]).toBe('6 of 11 NIFTY 500 stocks rose and 5 fell. 55% are above both their 50-day and 200-day averages.')
     expect(b.summary[2]).toBe('Strongest sector: Banks (+3.0% on average). Weakest: Metals (-3.0%).')
   })

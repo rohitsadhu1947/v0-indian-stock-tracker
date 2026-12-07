@@ -28,6 +28,7 @@ import { analyzeDeliveryPattern, type DeliveryAnalysis } from './delivery-analyz
 import { getUserBrokerManager } from './broker'
 import type { BrokerClient } from './broker/types'
 import logger from './logger'
+import { sectorOf } from './portfolio/sectors'
 import Parser from 'rss-parser'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -464,10 +465,9 @@ export async function analyzePortfolio(
   }
 
   // Concentration risk
-  const maxSectorWeight = Math.max(...Object.values(sectorExposure).map(s => s.weight), 0)
-  const concentrationRisk = maxSectorWeight > 40 ? 'HIGH — Over-concentrated in single sector'
-    : maxSectorWeight > 25 ? 'MODERATE — Consider diversifying'
-    : 'LOW — Well diversified'
+  // Stocks whose sector is not known are left out: together they are not one sector
+  const maxSectorWeight = Math.max(...Object.entries(sectorExposure).filter(([name]) => name !== 'Not known').map(([, s]) => s.weight), 0)
+  const concentrationRisk = maxSectorWeight > 40 ? 'HIGH' : maxSectorWeight > 25 ? 'MODERATE' : 'LOW'
 
   // Portfolio risk score
   const avgRisk = analyses.length > 0
@@ -547,7 +547,7 @@ function analyzePosition(
   delivery: DeliveryAnalysis | null,
 ): StockAnalysis {
   const sectorInfo = getSectorInfo(pos.symbol)
-  const sector = sectorInfo?.sector ?? 'Unknown'
+  const sector = sectorInfo?.sector ?? sectorOf(pos.symbol) ?? 'Not known'
   const industry = sectorInfo?.industry ?? 'Unknown'
 
   // Get live price — NEVER fall back to entry price (that produces garbage analysis)

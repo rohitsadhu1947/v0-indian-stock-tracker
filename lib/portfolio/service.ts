@@ -14,19 +14,23 @@
  */
 
 import { db } from '@/db'
-import { modelPortfolios, modelPortfolioEvents } from '@/db/schema'
-import { and, eq, asc, desc } from 'drizzle-orm'
+import { corporateActions, modelPortfolios, modelPortfolioEvents } from '@/db/schema'
+import { and, eq, asc, desc, inArray, ne } from 'drizzle-orm'
+import logger from '@/lib/logger'
 import type { BrokerClient, BrokerHolding } from '@/lib/broker'
 import { FUND_SHARES, MODES, PLAN_FUNDS, PORTFOLIO_RULES, type RiskMode } from './config'
 import type { TrendRegime } from './regime'
 import { exposure, rebalanceStatus, type Exposure } from './allocation'
 import { rankByFactors, selectWithBuffer, stockFacts, type FactorRanked, type StockFacts } from './factors'
-import { planRebalance, applyOrders, bookValue, type BookState, type Order } from './rebalance'
+import { planRebalance, applyOrders, bookValue, type BookState, type Holding, type Order } from './rebalance'
+import { applyShareChanges, dueShareChanges, type PastEvent } from './share-changes'
 import { loadBars, dataFreshness, signalDate, istDate, type DataFreshness } from './data'
 import { brokerHoldings, liveQuotes, type LiveQuote } from './live'
 import { actionKind, exitReason, fundLabel, fundOrderReason, holdingValue, isMarketHours, isPlanFund, orderReason, planTargets, type ActionKind, type ReasonContext } from './plan-core'
 import { rankingInputs, SECTOR_CAP } from './signals'
 import { SECTOR_BY_SYMBOL, sectorOf } from './sectors'
+import type { Caution } from '@/lib/positional/caution'
+import { loadCautions } from '@/lib/positional/caution-service'
 
 /** One paper book per user. */
 const BOOK_KIND = 'stock'
@@ -39,7 +43,43 @@ const MODE_IDS = Object.keys(MODES) as RiskMode[]
 async function getPortfolio(userId: number) {
   const [p] = await db.select().from(modelPortfolios)
     .where(and(eq(modelPortfolios.userId, userId), eq(modelPortfolios.kind, BOOK_KIND))).limit(1)
-  return p ?? null
+  return p ? settleShareChanges(p) : null
+}
+
+/**
+ * Apply bonuses and splits the account has not seen yet: more shares at a lower
+ * buy price. Each one is saved as an 'adjustment' step so it is applied once.
+ * On any failure the account is returned as it was.
+ */
+async function settleShareChanges<P extends { id: number; cash: number; holdings: unknown }>(p: P): Promise<P> {
+  try {
+    const holdings = (p.holdings ?? {}) as Record<string, Holding>
+    const symbols = Object.keys(holdings)
+    if (!symbols.length) return p
+    const actions = await db.select({ symbol: corporateActions.symbol, exDate: corporateActions.exDate, shareFactor: corporateActions.shareFactor }).from(corporateActions)
+      .where(and(inArray(corporateActions.symbol, symbols), inArray(corporateActions.status, ['confirmed', 'inferred']), ne(corporateActions.shareFactor, 1)))
+    if (!actions.length) return p
+    const events = await db.select({ date: modelPortfolioEvents.date, type: modelPortfolioEvents.type, holdings: modelPortfolioEvents.holdings, details: modelPortfolioEvents.details })
+      .from(modelPortfolioEvents).where(eq(modelPortfolioEvents.portfolioId, p.id)).orderBy(asc(modelPortfolioEvents.date), asc(modelPortfolioEvents.id))
+    const past: PastEvent[] = events.map(e => ({ date: String(e.date), type: e.type, holdings: e.holdings as Record<string, unknown> | null, details: e.details }))
+    const due = dueShareChanges(holdings, past, actions.map(a => ({ symbol: a.symbol, exDate: String(a.exDate), shareFactor: a.shareFactor })))
+    if (!due.length) return p
+    const next = applyShareChanges(holdings, due)
+    await db.update(modelPortfolios).set({ holdings: next, updatedAt: new Date() }).where(eq(modelPortfolios.id, p.id))
+    const { quotes } = await liveQuotes(Object.keys(next), null)
+    const value = bookValue({ cash: p.cash, holdings: next }, Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q.price])))
+    for (const c of due) {
+      await db.insert(modelPortfolioEvents).values({
+        portfolioId: p.id, date: istDate(), type: 'adjustment', value, cash: p.cash, holdings: next,
+        details: { symbol: c.symbol, exDate: c.exDate, shareFactor: c.shareFactor },
+      })
+    }
+    logger.info('Practice account adjusted for bonuses or splits', { portfolioId: p.id, changes: due })
+    return { ...p, holdings: next }
+  } catch (error) {
+    logger.warn('Bonuses and splits could not be applied to the practice account', { error: error instanceof Error ? error.message.split('\n')[0] : String(error) })
+    return p
+  }
 }
 
 /** The share of the book kept in funds at the last rebalance. 0 for a book that has never held them. */
@@ -112,6 +152,8 @@ export interface MonthlyPlan {
   prices: { source: 'live' | 'last close'; at: string; lastCloseFor: string[] }
   /** What this mode would hold this month, best first. */
   picks: RankedRow[]
+  /** Stocks among the picks, holdings and orders with a split or bonus near: a flag only, the plan does not use it. */
+  cautions: Record<string, Caution>
   ranking: RankedRow[]
   /** Rank of every ranked stock in each mode, to place any holding against the plan. */
   modeRanks: Record<string, Partial<Record<RiskMode, number>>>
@@ -252,8 +294,10 @@ export async function buildMonthlyPlan(params: {
     notes.push('The market is open but Zerodha is not connected, so these orders are priced at the last close, not the current price.')
   }
 
+  const cautions = await loadCautions([...pickSymbols, ...holdings.map(h => h.symbol), ...rebalance.orders.map(o => o.symbol)])
+
   return {
-    asOf, mode, trendFilter, fundShare,
+    asOf, mode, trendFilter, fundShare, cautions,
     funds: fundShare > 0 ? PLAN_FUNDS.map(f => ({ symbol: f.symbol, label: f.label, targetPct: (fundShare / PLAN_FUNDS.length) * 100, price: live.quotes[f.symbol]?.price ?? null })) : [],
     modeInfo: MODES[mode], regime, exposure: invested, freshness,
     universe: { size: universe.length, ranked: viewed.list.length },
@@ -408,6 +452,8 @@ export async function liveView(userId: number, client: BrokerClient | null) {
   const state = stateOf(portfolio, DEFAULT_CAPITAL)
   const [live, real] = await Promise.all([liveQuotes(Object.keys(state.holdings), client), brokerHoldings(client)])
   return {
+    /** Split and bonus cautions on the real holdings. */
+    cautions: await loadCautions((real ?? []).map(h => h.symbol)),
     brokerConnected: !!client,
     marketOpen: isMarketHours(),
     source: live.source,
@@ -427,7 +473,8 @@ export async function snapshotAllPortfolios(): Promise<number> {
   const all = await db.select().from(modelPortfolios)
   const today = istDate()
   let written = 0
-  for (const p of all) {
+  for (const row of all) {
+    const p = await settleShareChanges(row)
     const state = stateOf(p, p.startingCapital)
     const { quotes } = await liveQuotes(Object.keys(state.holdings), null)
     await db.insert(modelPortfolioEvents).values({

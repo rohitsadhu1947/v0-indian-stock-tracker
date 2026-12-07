@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useCallback } from 'react'
+import { plainWords } from '@/lib/today/plain'
+import { More, Stat, Table, rupees, signedPct, toneOf } from './vt'
 
 interface StockAnalysis {
   symbol: string
@@ -185,20 +187,27 @@ export default function PortfolioAnalyst() {
   const [pasteText, setPasteText] = useState('')
   const [parsedFromPaste, setParsedFromPaste] = useState<ManualPosition[]>([])
   const [parseError, setParseError] = useState<string | null>(null)
+  // Which part of the report is on screen, and whether the typing form shows its extra fields
+  const [view, setView] = useState<'stocks' | 'sectors' | 'market'>('stocks')
+  const [moreFields, setMoreFields] = useState(false)
+
+  const [notConnected, setNotConnected] = useState(false)
 
   const analyzeFromDB = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setNotConnected(false)
     try {
       const res = await fetch('/api/portfolio/analyze')
       const data = await res.json()
       if (data.success) {
         setReport(data.report)
       } else {
-        setError(data.error || 'Analysis failed')
+        setNotConnected(!!data.notConnected)
+        setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
-      setError('Network error — check if server is running')
+      setError('Could not reach the app. Try again.')
     } finally {
       setLoading(false)
     }
@@ -207,7 +216,7 @@ export default function PortfolioAnalyst() {
   const analyzeManual = useCallback(async () => {
     const valid = manualPositions.filter(p => p.symbol && p.entryPrice && p.quantity)
     if (valid.length === 0) {
-      setError('Add at least one position with symbol, entry price, and quantity')
+      setError('Add one holding first: stock, shares and the price you paid.')
       return
     }
     setLoading(true)
@@ -233,10 +242,10 @@ export default function PortfolioAnalyst() {
       if (data.success) {
         setReport(data.report)
       } else {
-        setError(data.error || 'Analysis failed')
+        setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
-      setError('Network error — check if server is running')
+      setError('Could not reach the app. Try again.')
     } finally {
       setLoading(false)
     }
@@ -269,7 +278,7 @@ export default function PortfolioAnalyst() {
 
       if (parts.length < 3) continue
 
-      // Extract symbol — first part that looks like a stock symbol (uppercase letters, no numbers only)
+      // Extract symbol: first part that looks like a stock symbol (uppercase letters, no numbers only)
       let symbol = ''
       let remaining = [...parts]
       for (let i = 0; i < parts.length; i++) {
@@ -338,14 +347,14 @@ export default function PortfolioAnalyst() {
     }
 
     if (positions.length === 0) {
-      setParseError('Could not parse any positions. Use format: SYMBOL  QTY  AVG_PRICE (tab/comma/space separated)')
+      setParseError('Could not read that. Put one holding on each line: name, shares, price.')
     }
     setParsedFromPaste(positions)
   }, [])
 
   const analyzePasted = useCallback(async () => {
     if (parsedFromPaste.length === 0) {
-      setError('No positions parsed. Paste your holdings first.')
+      setError('Paste your holdings first.')
       return
     }
     setLoading(true)
@@ -371,10 +380,10 @@ export default function PortfolioAnalyst() {
       if (data.success) {
         setReport(data.report)
       } else {
-        setError(data.error || 'Analysis failed')
+        setError(data.error || 'The report could not be made. Try again.')
       }
     } catch (err) {
-      setError('Network error — check if server is running')
+      setError('Could not reach the app. Try again.')
     } finally {
       setLoading(false)
     }
@@ -391,586 +400,295 @@ export default function PortfolioAnalyst() {
   }
 
 
+  const run = mode === 'db' ? analyzeFromDB : mode === 'paste' ? analyzePasted : analyzeManual
+  const detail = report?.positions.find(p => p.symbol === expandedStock) ?? null
+  const news = detail?.intelligence
+  const insider = detail?.insiderAnalysis?.available ? detail.insiderAnalysis : null
+  const delivery = detail?.deliveryAnalysis?.available ? detail.deliveryAnalysis : null
+  const options = detail?.derivativesAnalysis?.available ? detail.derivativesAnalysis : null
 
   return (
-    <div style={{ padding: '0 4px' }}>
-      {/* Mode Selector */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-        <button
-          className={`tab-btn ${mode === 'db' ? 'active' : ''}`}
-          onClick={() => setMode('db')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: '6px',
-            border: mode === 'db' ? '2px solid #667eea' : '1px solid #374151',
-            background: mode === 'db' ? '#1e1b4b' : 'transparent',
-            color: mode === 'db' ? '#a5b4fc' : '#9ca3af',
-            cursor: 'pointer',
-            fontSize: '13px',
-            fontWeight: mode === 'db' ? 600 : 400,
-          }}
-        >
-          Analyze My Positions
-        </button>
-        <button
-          className={`tab-btn ${mode === 'paste' ? 'active' : ''}`}
-          onClick={() => setMode('paste')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: '6px',
-            border: mode === 'paste' ? '2px solid #667eea' : '1px solid #374151',
-            background: mode === 'paste' ? '#1e1b4b' : 'transparent',
-            color: mode === 'paste' ? '#a5b4fc' : '#9ca3af',
-            cursor: 'pointer',
-            fontSize: '13px',
-            fontWeight: mode === 'paste' ? 600 : 400,
-          }}
-        >
-          Paste Portfolio
-        </button>
-        <button
-          className={`tab-btn ${mode === 'manual' ? 'active' : ''}`}
-          onClick={() => setMode('manual')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: '6px',
-            border: mode === 'manual' ? '2px solid #667eea' : '1px solid #374151',
-            background: mode === 'manual' ? '#1e1b4b' : 'transparent',
-            color: mode === 'manual' ? '#a5b4fc' : '#9ca3af',
-            cursor: 'pointer',
-            fontSize: '13px',
-            fontWeight: mode === 'manual' ? 600 : 400,
-          }}
-        >
-          Enter Manually
-        </button>
-      </div>
+    <div className="vt-stack" style={{ gap: 24 }}>
+      <section className="vt-stack" style={{ gap: 4 }}>
+        <h1 className="vt-h1">Holdings report</h1>
+        <div className="vt-soft">A check-up on the shares you hold.</div>
+        <div className="vt-muted vt-small">Info only. It reads your Zerodha shares and places no orders.</div>
+      </section>
 
-      {/* Paste Portfolio */}
-      {mode === 'paste' && (
-        <div className="card" style={{ marginBottom: '16px', padding: '12px' }}>
-          <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '8px' }}>
-            Copy-paste your holdings from Kite, Groww, or any broker. Supports tab-separated, comma-separated, or space-separated formats.
-          </div>
-          <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '10px', lineHeight: 1.6 }}>
-            Example formats:<br />
-            <code style={{ color: '#a5b4fc', background: '#1e1b4b', padding: '2px 4px', borderRadius: '3px' }}>ITC&nbsp;&nbsp;500&nbsp;&nbsp;349&nbsp;&nbsp;2025-01-15</code><br />
-            <code style={{ color: '#a5b4fc', background: '#1e1b4b', padding: '2px 4px', borderRadius: '3px' }}>RELIANCE, 10, 1250.50</code><br />
-            <code style={{ color: '#a5b4fc', background: '#1e1b4b', padding: '2px 4px', borderRadius: '3px' }}>HDFCBANK&#9;50&#9;1620&#9;1550&#9;1750</code> (with SL & target)
-          </div>
-          <textarea
-            value={pasteText}
-            onChange={e => {
-              setPasteText(e.target.value)
-              parsePortfolioText(e.target.value)
-            }}
-            placeholder={`Paste your holdings here...\n\nSymbol  Qty  Avg Price  [Entry Date]\nITC     500  349        2025-01-15\nRELIANCE  10  1250.50\nHDFCBANK  50  1620`}
-            style={{
-              width: '100%',
-              minHeight: '140px',
-              background: '#111827',
-              border: '1px solid #374151',
-              borderRadius: '6px',
-              color: '#e5e7eb',
-              padding: '10px',
-              fontSize: '12px',
-              fontFamily: 'monospace',
-              resize: 'vertical',
-            }}
-          />
-          {parseError && (
-            <div style={{ fontSize: '12px', color: '#fca5a5', marginTop: '6px' }}>{parseError}</div>
-          )}
-          {parsedFromPaste.length > 0 && (
-            <div style={{ marginTop: '10px' }}>
-              <div style={{ fontSize: '12px', color: '#10b981', marginBottom: '6px' }}>
-                Parsed {parsedFromPaste.length} position{parsedFromPaste.length > 1 ? 's' : ''}:
-              </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid #374151' }}>
-                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9ca3af' }}>Symbol</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'right', color: '#9ca3af' }}>Qty</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'right', color: '#9ca3af' }}>Avg Price</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9ca3af' }}>Type</th>
-                    <th style={{ padding: '4px 6px', textAlign: 'left', color: '#9ca3af' }}>Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {parsedFromPaste.map((p, i) => (
-                    <tr key={i} style={{ borderBottom: '1px solid #1f2937' }}>
-                      <td style={{ padding: '4px 6px', color: '#e5e7eb' }}>{p.symbol}</td>
-                      <td style={{ padding: '4px 6px', color: '#e5e7eb', textAlign: 'right' }}>{p.quantity}</td>
-                      <td style={{ padding: '4px 6px', color: '#e5e7eb', textAlign: 'right' }}>₹{parseFloat(p.entryPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-                      <td style={{ padding: '4px 6px', color: p.positionType === 'SELL' ? '#ef4444' : '#10b981' }}>{p.positionType === 'SELL' ? 'SHORT' : 'LONG'}</td>
-                      <td style={{ padding: '4px 6px', color: '#6b7280' }}>{p.entryTime}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+      <section className="vt-stack" aria-label="Your holdings">
+        <div className="vt-chips" role="group" aria-label="Choose where the holdings come from">
+          {MODES.map(m => (
+            <button key={m.id} className="vt-chip" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</button>
+          ))}
         </div>
-      )}
 
-      {/* Manual Input Form */}
-      {mode === 'manual' && (
-        <div className="card" style={{ marginBottom: '16px', padding: '12px' }}>
-          <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '10px' }}>
-            Enter your positions below. Use NSE symbols (e.g., RELIANCE, TCS, HDFCBANK).
+        {mode === 'paste' && (
+          <div className="vt-card vt-stack">
+            <div className="vt-soft">One holding on each line: name, shares, price you paid.</div>
+            <textarea
+              aria-label="Holdings to paste"
+              value={pasteText}
+              onChange={e => {
+                setPasteText(e.target.value)
+                parsePortfolioText(e.target.value)
+              }}
+              placeholder={`ITC, 500, 349\nRELIANCE, 10, 1250.50\nHDFCBANK, 50, 1620`}
+              style={{ width: '100%', minHeight: 140, fontFamily: 'var(--vt-mono)', fontSize: 13, resize: 'vertical' }}
+            />
+            <More summary="More">
+              Use commas, tabs or two spaces between the parts. You can add a buy date like 2025-01-15.
+              Write SHORT on a line for a stock you sold short.
+            </More>
+            {parseError && <div className="error">{parseError}</div>}
+            {parsedFromPaste.length > 0 && (
+              <div className="vt-stack" style={{ gap: 8 }}>
+                <h3 className="vt-sub">We read {parsedFromPaste.length} holding{parsedFromPaste.length > 1 ? 's' : ''}</h3>
+                <Table
+                  head={['Stock', 'Shares', 'Bought at', 'Bought on']} numeric={[1, 2]} keys={parsedFromPaste.map((p, i) => `${p.symbol}-${i}`)}
+                  rows={parsedFromPaste.map(p => [
+                    <span key="s"><b>{p.symbol}</b>{p.positionType === 'SELL' ? ' (sold short)' : ''}</span>, p.quantity, rupees(parseFloat(p.entryPrice)),
+                    <span key="d" className="vt-muted">{p.entryTime}</span>,
+                  ])}
+                />
+              </div>
+            )}
           </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid #374151' }}>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Symbol</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Entry Price</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Qty</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Type</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Stop Loss</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Target</th>
-                  <th style={{ padding: '6px', textAlign: 'left', color: '#9ca3af' }}>Entry Date</th>
-                  <th style={{ padding: '6px' }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {manualPositions.map((pos, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid #1f2937' }}>
-                    <td style={{ padding: '4px' }}>
-                      <input
-                        type="text"
-                        value={pos.symbol}
-                        onChange={e => updatePosition(idx, 'symbol', e.target.value)}
-                        placeholder="RELIANCE"
-                        style={inputStyle}
-                      />
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      <input
-                        type="number"
-                        value={pos.entryPrice}
-                        onChange={e => updatePosition(idx, 'entryPrice', e.target.value)}
-                        placeholder="1200"
-                        style={{ ...inputStyle, width: '80px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      <input
-                        type="number"
-                        value={pos.quantity}
-                        onChange={e => updatePosition(idx, 'quantity', e.target.value)}
-                        placeholder="10"
-                        style={{ ...inputStyle, width: '60px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      <select
-                        value={pos.positionType}
-                        onChange={e => updatePosition(idx, 'positionType', e.target.value)}
-                        style={{ ...inputStyle, width: '70px' }}
-                      >
-                        <option value="BUY">LONG</option>
-                        <option value="SELL">SHORT</option>
+        )}
+
+        {mode === 'manual' && (
+          <div className="vt-card vt-stack">
+            {manualPositions.map((pos, idx) => (
+              <div key={idx} className={idx > 0 ? 'vt-divider' : undefined} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+                <label className="vt-field">Stock
+                  <input type="text" value={pos.symbol} onChange={e => updatePosition(idx, 'symbol', e.target.value)} placeholder="RELIANCE" />
+                </label>
+                <label className="vt-field">Shares
+                  <input type="number" value={pos.quantity} onChange={e => updatePosition(idx, 'quantity', e.target.value)} placeholder="10" />
+                </label>
+                <label className="vt-field">Bought at (₹)
+                  <input type="number" value={pos.entryPrice} onChange={e => updatePosition(idx, 'entryPrice', e.target.value)} placeholder="1200" />
+                </label>
+                {moreFields && (
+                  <>
+                    <label className="vt-field">Bought on
+                      <input type="date" value={pos.entryTime} onChange={e => updatePosition(idx, 'entryTime', e.target.value)} />
+                    </label>
+                    <label className="vt-field">Type
+                      <select value={pos.positionType} onChange={e => updatePosition(idx, 'positionType', e.target.value)}>
+                        <option value="BUY">Bought</option>
+                        <option value="SELL">Sold short</option>
                       </select>
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      <input
-                        type="number"
-                        value={pos.stopLoss}
-                        onChange={e => updatePosition(idx, 'stopLoss', e.target.value)}
-                        placeholder="—"
-                        style={{ ...inputStyle, width: '80px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      <input
-                        type="number"
-                        value={pos.target}
-                        onChange={e => updatePosition(idx, 'target', e.target.value)}
-                        placeholder="—"
-                        style={{ ...inputStyle, width: '80px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      <input
-                        type="date"
-                        value={pos.entryTime}
-                        onChange={e => updatePosition(idx, 'entryTime', e.target.value)}
-                        style={{ ...inputStyle, width: '120px' }}
-                      />
-                    </td>
-                    <td style={{ padding: '4px' }}>
-                      {manualPositions.length > 1 && (
-                        <button
-                          onClick={() => removePosition(idx)}
-                          style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '14px' }}
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </label>
+                    <label className="vt-field">Sell if it falls to (₹)
+                      <input type="number" value={pos.stopLoss} onChange={e => updatePosition(idx, 'stopLoss', e.target.value)} placeholder="optional" />
+                    </label>
+                    <label className="vt-field">Price you hope for (₹)
+                      <input type="number" value={pos.target} onChange={e => updatePosition(idx, 'target', e.target.value)} placeholder="optional" />
+                    </label>
+                  </>
+                )}
+                {manualPositions.length > 1 && (
+                  <button className="vt-btn" onClick={() => removePosition(idx)} aria-label={`Remove holding ${idx + 1}`}>Remove</button>
+                )}
+              </div>
+            ))}
+            <div className="vt-chips">
+              <button className="vt-btn" onClick={addPosition}>Add another</button>
+              <button className="vt-chip" aria-pressed={moreFields} onClick={() => setMoreFields(v => !v)}>More fields</button>
+            </div>
           </div>
-          <button
-            onClick={addPosition}
-            style={{
-              marginTop: '8px',
-              padding: '6px 12px',
-              background: 'transparent',
-              border: '1px dashed #374151',
-              color: '#9ca3af',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '12px',
-            }}
-          >
-            + Add Position
-          </button>
-        </div>
-      )}
+        )}
 
-      {/* Analyze Button */}
-      <button
-        onClick={mode === 'db' ? analyzeFromDB : mode === 'paste' ? analyzePasted : analyzeManual}
-        disabled={loading}
-        style={{
-          padding: '10px 24px',
-          background: loading ? '#374151' : 'linear-gradient(135deg, #667eea, #764ba2)',
-          color: '#fff',
-          border: 'none',
-          borderRadius: '8px',
-          cursor: loading ? 'not-allowed' : 'pointer',
-          fontSize: '14px',
-          fontWeight: 600,
-          marginBottom: '16px',
-        }}
-      >
-        {loading ? 'Analyzing... (this takes 15-30s)' : 'Run Deep Portfolio Analysis'}
-      </button>
-
-      {error && (
-        <div style={{ padding: '12px', background: '#7f1d1d33', border: '1px solid #7f1d1d', borderRadius: '8px', color: '#fca5a5', marginBottom: '16px', fontSize: '13px' }}>
-          {error}
-        </div>
-      )}
-
-      {/* Report */}
-      {report && (
         <div>
-          {/* Portfolio Summary Card */}
-          <div className="card" style={{ marginBottom: '16px', padding: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <div style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '1px' }}>Portfolio Summary</div>
-                <div style={{ fontSize: '22px', fontWeight: 700, color: report.totalPnl >= 0 ? '#10b981' : '#ef4444', marginTop: '4px' }}>
-                  {report.totalPnl >= 0 ? '+' : ''}₹{report.totalPnl.toLocaleString('en-IN')}
-                  <span style={{ fontSize: '14px', marginLeft: '8px' }}>({report.totalPnlPercent >= 0 ? '+' : ''}{report.totalPnlPercent.toFixed(2)}%)</span>
-                </div>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>
-                  Invested: ₹{report.totalInvested.toLocaleString('en-IN')} | Current: ₹{report.totalCurrentValue.toLocaleString('en-IN')} | {report.totalPositions} positions
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <MetricBadge label="VIX" value={report.marketContext.vix.toFixed(1)} color={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? '#ef4444' : '#f59e0b'} />
-                <MetricBadge label="FII" value={report.marketContext.fiiStance} color={report.marketContext.fiiStance === 'BUYING' ? '#10b981' : report.marketContext.fiiStance === 'SELLING' ? '#ef4444' : '#9ca3af'} />
-                <MetricBadge label="Geo Risk" value={report.marketContext.geoRisk} color={report.marketContext.geoRisk === 'EXTREME' || report.marketContext.geoRisk === 'HIGH' ? '#ef4444' : '#10b981'} />
-              </div>
+          <button className="vt-btn-primary" onClick={run} disabled={loading}>{loading ? 'Working…' : 'Run the report'}</button>
+        </div>
+      </section>
+
+      {loading && <div className="loading">Making the report. This takes about 30 seconds.</div>}
+      {error && <div className="error">{error}{notConnected && mode === 'db' && <> <a href="/api/auth/kite/login">Connect Zerodha</a></>}</div>}
+
+      {report && report.totalPositions === 0 && (
+        <div className="vt-card vt-soft">No holdings to check. Choose "Paste a list" or "Type them in" above.</div>
+      )}
+      {report && report.totalPositions > 0 && (
+        <>
+          <section className="vt-stack">
+            <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+              <Stat label="Worth now" value={rupees(report.totalCurrentValue, 0)} />
+              <Stat label="Put in" value={rupees(report.totalInvested, 0)} />
+              <Stat label="Profit or loss" value={signedRupees(report.totalPnl)} tone={toneOf(report.totalPnl)} note={signedPct(report.totalPnlPercent)} />
+              <Stat label="Stocks" value={report.totalPositions} />
             </div>
+            <div className="vt-muted vt-small">These are facts, not advice. Do not buy or sell on them.</div>
+          </section>
+
+          <div className="vt-chips" role="group" aria-label="Choose what to see">
+            <button className="vt-chip" aria-pressed={view === 'stocks'} onClick={() => setView('stocks')}>Stocks</button>
+            {Object.keys(report.sectorExposure).length > 0 && (
+              <button className="vt-chip" aria-pressed={view === 'sectors'} onClick={() => setView('sectors')}>Sectors</button>
+            )}
+            <button className="vt-chip" aria-pressed={view === 'market'} onClick={() => setView('market')}>Market</button>
           </div>
 
-          <p style={{ fontSize: '12px', color: '#9ca3af', margin: '0 0 16px' }}>
-            Facts about your holdings: prices, news, option positions, insider trades and delivery volumes. There is no
-            hold or sell advice here; the verdicts this page used to give were never tested.
-          </p>
-
-          {/* Sector Exposure */}
-          {Object.keys(report.sectorExposure).length > 0 && (
-            <div className="card" style={{ marginBottom: '16px', padding: '12px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: '#9ca3af', marginBottom: '8px' }}>
-                SECTOR EXPOSURE — {report.concentrationRisk}
-              </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {Object.entries(report.sectorExposure).map(([sector, data]) => (
-                  <div key={sector} style={{
-                    padding: '6px 10px',
-                    background: '#1f2937',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                  }}>
-                    <span style={{ color: '#e5e7eb', fontWeight: 600 }}>{sector}</span>
-                    <span style={{ color: '#9ca3af', marginLeft: '6px' }}>{data.weight.toFixed(1)}%</span>
-                    <span style={{ color: '#6b7280', marginLeft: '4px' }}>({data.count})</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {view === 'market' && (
+            <section className="vt-grid-3">
+              <Stat label="Fear level" value={FEAR[report.marketContext.vixRisk] ?? nice(report.marketContext.vixRisk)}
+                tone={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? 'vt-down' : undefined}
+                note={`VIX ${report.marketContext.vix.toFixed(1)}. Higher means more fear.`} />
+              <Stat label="Big foreign funds (FII)" value={report.marketContext.fiiStance === 'UNKNOWN' ? 'No numbers today' : nice(report.marketContext.fiiStance)}
+                tone={report.marketContext.fiiStance === 'BUYING' ? 'vt-up' : report.marketContext.fiiStance === 'SELLING' ? 'vt-down' : undefined}
+                note="What they do with Indian shares." />
+              <Stat label="World events" value={`${nice(report.marketContext.geoRisk)} risk`}
+                tone={report.marketContext.geoRisk === 'EXTREME' || report.marketContext.geoRisk === 'HIGH' ? 'vt-down' : undefined}
+                note="Wars, trade fights and the like." />
+            </section>
           )}
 
-          {/* Per-Stock Analysis Cards */}
-          {report.positions.map(stock => (
-            <div key={stock.symbol} className="card" style={{ marginBottom: '12px', padding: '0', overflow: 'hidden' }}>
-              {/* Header */}
-              <div
-                onClick={() => setExpandedStock(expandedStock === stock.symbol ? null : stock.symbol)}
-                style={{
-                  padding: '14px 16px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                  borderBottom: expandedStock === stock.symbol ? '1px solid #1f2937' : 'none',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div>
-                    <span style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.symbol}</span>
-                    <span style={{ fontSize: '11px', color: '#6b7280', marginLeft: '8px' }}>{stock.sector} • {stock.holdingDays}d</span>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '13px', color: stock.hasLivePrice === false ? '#f59e0b' : '#e5e7eb' }}>
-                      ₹{stock.currentPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                      {stock.hasLivePrice === false && <span style={{ fontSize: '10px', color: '#f59e0b' }}> (stale)</span>}
-                    </div>
-                    <div style={{ fontSize: '11px', color: stock.unrealizedPnlPercent >= 0 ? '#10b981' : '#ef4444' }}>
-                      {stock.unrealizedPnlPercent >= 0 ? '+' : ''}{stock.unrealizedPnlPercent.toFixed(2)}%
-                      ({stock.unrealizedPnl >= 0 ? '+' : ''}₹{stock.unrealizedPnl.toLocaleString('en-IN')})
-                    </div>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#6b7280' }}>{expandedStock === stock.symbol ? '▲' : '▼'}</div>
-                </div>
+          {view === 'sectors' && (
+            <section className="vt-stack">
+              <Table
+                head={['Sector', 'Share of money', 'Stocks']} numeric={[1, 2]} keys={Object.entries(report.sectorExposure).sort((a, b) => b[1].weight - a[1].weight).map(([sector]) => sector)}
+                rows={Object.entries(report.sectorExposure).sort((a, b) => b[1].weight - a[1].weight).map(([sector, data]) => [sector, `${data.weight.toFixed(0)}%`, data.count])}
+              />
+              <div className="vt-muted vt-small">
+                {/^HIGH/.test(report.concentrationRisk) ? 'More than 40% of your money is in one sector. That is a lot.'
+                  : /^MODERATE/.test(report.concentrationRisk) ? 'More than 25% of your money is in one sector.'
+                  : 'Your money is spread across sectors.'}
+              </div>
+            </section>
+          )}
+
+          {view === 'stocks' && (
+            <section className="vt-stack">
+              <Table
+                head={['Stock', 'Shares', 'Bought at', 'Now', 'Profit or loss', 'Watch out']} numeric={[1, 2, 3, 4]}
+                keys={report.positions.map((s, i) => `${s.symbol}-${i}`)}
+                rows={report.positions.map(stock => [
+                  <button key="s" className="vt-link-btn" style={{ fontWeight: 600 }} aria-expanded={expandedStock === stock.symbol}
+                    onClick={() => setExpandedStock(expandedStock === stock.symbol ? null : stock.symbol)}>
+                    {stock.symbol}
+                  </button>,
+                  stock.quantity.toLocaleString('en-IN'),
+                  rupees(stock.entryPrice),
+                  rupees(stock.currentPrice),
+                  <span key="pl" className={toneOf(stock.unrealizedPnl)}>{signedRupees(stock.unrealizedPnl)} ({signedPct(stock.unrealizedPnlPercent)})</span>,
+                  <span key="w" className="vt-soft">{watchOut(stock)}</span>,
+                ])}
+              />
+              {!detail && <div className="vt-muted vt-small">Tap a stock name for details.</div>}
+            </section>
+          )}
+
+          {view === 'stocks' && detail && (
+            <section className="vt-card vt-stack" style={{ gap: 18 }} aria-label={`Details for ${detail.symbol}`}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                <h2 className="vt-h3">{detail.symbol}</h2>
+                <span className="vt-muted vt-small">{detail.sector} · held {detail.holdingDays} days</span>
+                <button className="vt-link-btn vt-small" style={{ marginLeft: 'auto' }} onClick={() => setExpandedStock(null)}>Close</button>
               </div>
 
-              {/* Expanded Details */}
-              {expandedStock === stock.symbol && (
-                <div style={{ padding: '16px' }}>
-                  {/* News & Sentiment */}
-                  {stock.intelligence && stock.intelligence.newsHeadlines.length > 0 && (
-                    <div style={{ marginBottom: '14px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>RECENT NEWS</span>
-                        {stock.intelligence.newsSentiment !== null && (
-                          <span style={{
-                            padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: 600,
-                            background: stock.intelligence.newsSentiment > 20 ? '#064e3b' : stock.intelligence.newsSentiment < -20 ? '#7f1d1d' : '#374151',
-                            color: stock.intelligence.newsSentiment > 20 ? '#10b981' : stock.intelligence.newsSentiment < -20 ? '#ef4444' : '#9ca3af',
-                          }}>
-                            Sentiment: {stock.intelligence.newsSentiment > 20 ? 'Positive' : stock.intelligence.newsSentiment < -20 ? 'Negative' : 'Neutral'} ({stock.intelligence.newsSentiment > 0 ? '+' : ''}{stock.intelligence.newsSentiment})
-                          </span>
-                        )}
-                      </div>
-                      {stock.intelligence.newsHeadlines.slice(0, 5).map((h, i) => (
-                        <div key={i} style={{ fontSize: '11px', color: '#d1d5db', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #374151' }}>
-                          {h}
-                        </div>
-                      ))}
-                      {stock.intelligence.newsSentimentFactors.length > 0 && (
-                        <div style={{ marginTop: '6px', fontSize: '11px', color: '#a5b4fc' }}>
-                          Key factors: {stock.intelligence.newsSentimentFactors.join(' | ')}
-                        </div>
-                      )}
-                      {stock.intelligence.newsRisks.length > 0 && (
-                        <div style={{ marginTop: '3px', fontSize: '11px', color: '#fca5a5' }}>
-                          Risks: {stock.intelligence.newsRisks.join(' | ')}
-                        </div>
-                      )}
-                      {stock.intelligence.newsOpportunities.length > 0 && (
-                        <div style={{ marginTop: '3px', fontSize: '11px', color: '#a7f3d0' }}>
-                          Opportunities: {stock.intelligence.newsOpportunities.join(' | ')}
-                        </div>
-                      )}
-                    </div>
+              {news && news.newsHeadlines.length > 0 && (
+                <div className="vt-stack" style={{ gap: 6 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                    <h3 className="vt-eyebrow">News</h3>
+                    {news.newsSentiment !== null && (
+                      <span className={tagFor(news.newsSentiment > 20 ? 1 : news.newsSentiment < -20 ? -1 : 0)}>
+                        {news.newsSentiment > 20 ? 'MOSTLY GOOD' : news.newsSentiment < -20 ? 'MOSTLY BAD' : 'MIXED'}
+                      </span>
+                    )}
+                  </div>
+                  <Lines items={news.newsHeadlines.slice(0, 3)} />
+                  {news.newsRisks.length > 0 && <Lines items={news.newsRisks.slice(0, 2).map(r => `Risk: ${r}`)} />}
+                  {(news.newsHeadlines.length > 3 || news.newsOpportunities.length > 0) && (
+                    <More summary="More">
+                      <Lines items={[...news.newsHeadlines.slice(3, 6), ...news.newsOpportunities.slice(0, 2).map(o => `Could help: ${o}`)]} />
+                    </More>
                   )}
-
-                  {/* Derivatives / F&O Analysis */}
-                  {stock.derivativesAnalysis?.available && (
-                    <div style={{ marginBottom: '14px', padding: '12px', background: '#0f172a', borderRadius: '6px', border: '1px solid #1e293b' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>F&O / DERIVATIVES</span>
-                        <span style={{
-                          padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: 600,
-                          background: stock.derivativesAnalysis.sentimentScore > 10 ? '#064e3b' : stock.derivativesAnalysis.sentimentScore < -10 ? '#7f1d1d' : '#374151',
-                          color: stock.derivativesAnalysis.sentimentScore > 10 ? '#10b981' : stock.derivativesAnalysis.sentimentScore < -10 ? '#ef4444' : '#9ca3af',
-                        }}>
-                          {stock.derivativesAnalysis.sentiment.replace('_', ' ')} ({stock.derivativesAnalysis.sentimentScore > 0 ? '+' : ''}{stock.derivativesAnalysis.sentimentScore})
-                        </span>
-                      </div>
-                      {/* Key metrics row */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '8px', marginBottom: '10px' }}>
-                        <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                          <div style={{ fontSize: '9px', color: '#6b7280' }}>PCR (OI)</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.derivativesAnalysis.putCallRatio > 1.2 ? '#10b981' : stock.derivativesAnalysis.putCallRatio < 0.7 ? '#ef4444' : '#f59e0b' }}>
-                            {stock.derivativesAnalysis.putCallRatio.toFixed(2)}
-                          </div>
-                        </div>
-                        <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                          <div style={{ fontSize: '9px', color: '#6b7280' }}>PCR (Vol)</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.derivativesAnalysis.volumePCR.toFixed(2)}</div>
-                        </div>
-                        {stock.derivativesAnalysis.maxPainStrike && (
-                          <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '9px', color: '#6b7280' }}>Max Pain</div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#a5b4fc' }}>₹{stock.derivativesAnalysis.maxPainStrike.toLocaleString('en-IN')}</div>
-                          </div>
-                        )}
-                        {stock.derivativesAnalysis.highestPutOIStrike && (
-                          <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '9px', color: '#6b7280' }}>Put Support</div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#10b981' }}>₹{stock.derivativesAnalysis.highestPutOIStrike.toLocaleString('en-IN')}</div>
-                          </div>
-                        )}
-                        {stock.derivativesAnalysis.highestCallOIStrike && (
-                          <div style={{ padding: '6px', background: '#111827', borderRadius: '4px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '9px', color: '#6b7280' }}>Call Resistance</div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444' }}>₹{stock.derivativesAnalysis.highestCallOIStrike.toLocaleString('en-IN')}</div>
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ fontSize: '10px', color: '#6b7280', marginTop: '6px' }}>Expiry: {stock.derivativesAnalysis.expiry} | Call OI: {stock.derivativesAnalysis.totalCallOI.toLocaleString('en-IN')} | Put OI: {stock.derivativesAnalysis.totalPutOI.toLocaleString('en-IN')}</div>
-                    </div>
-                  )}
-
-                  {/* Insider / Promoter Tracking */}
-                  {stock.insiderAnalysis?.available && (
-                    <div style={{ marginBottom: '14px', padding: '10px', background: '#1a1a2e', borderRadius: '8px', border: '1px solid #2d2d44' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>INSIDER / PROMOTER ACTIVITY</span>
-                        <span style={{
-                          fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px',
-                          background: stock.insiderAnalysis.score > 10 ? '#064e3b' : stock.insiderAnalysis.score < -10 ? '#7f1d1d' : '#374151',
-                          color: stock.insiderAnalysis.score > 10 ? '#10b981' : stock.insiderAnalysis.score < -10 ? '#ef4444' : '#9ca3af',
-                        }}>
-                          {stock.insiderAnalysis.sentiment} ({stock.insiderAnalysis.score > 0 ? '+' : ''}{stock.insiderAnalysis.score})
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '16px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Net Buy (Cr)</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.insiderAnalysis.netBuyValue > 0 ? '#10b981' : stock.insiderAnalysis.netBuyValue < 0 ? '#ef4444' : '#e5e7eb' }}>
-                            ₹{stock.insiderAnalysis.netBuyValue.toFixed(1)}
-                          </div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Buyers</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#10b981' }}>{stock.insiderAnalysis.uniqueBuyers}</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Sellers</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444' }}>{stock.insiderAnalysis.uniqueSellers}</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Promoter</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.insiderAnalysis.promoterActivity === 'BUYING' ? '#10b981' : stock.insiderAnalysis.promoterActivity === 'SELLING' ? '#ef4444' : '#6b7280' }}>
-                            {stock.insiderAnalysis.promoterActivity}
-                          </div>
-                        </div>
-                      </div>
-                      {stock.insiderAnalysis.signals.map((s, i) => (
-                        <div key={i} style={{ fontSize: '12px', color: '#d1d5db', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #4b5563' }}>{s}</div>
-                      ))}
-                      {stock.insiderAnalysis.recentTrades.length > 0 && (
-                        <div style={{ marginTop: '8px', fontSize: '10px', color: '#6b7280' }}>
-                          Recent: {stock.insiderAnalysis.recentTrades.slice(0, 3).map(t =>
-                            `${t.category} ${t.tradeType} ₹${(t.value / 1e7).toFixed(1)}Cr (${t.date.split('T')[0]})`
-                          ).join(' | ')}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Delivery Volume Analysis */}
-                  {stock.deliveryAnalysis?.available && (
-                    <div style={{ marginBottom: '14px', padding: '10px', background: '#1a1a2e', borderRadius: '8px', border: '1px solid #2d2d44' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#9ca3af' }}>DELIVERY VOLUME</span>
-                        <span style={{
-                          fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px',
-                          background: stock.deliveryAnalysis.pattern === 'ACCUMULATION' || stock.deliveryAnalysis.pattern === 'GENUINE' ? '#064e3b' :
-                                     stock.deliveryAnalysis.pattern === 'DISTRIBUTION' || stock.deliveryAnalysis.pattern === 'SPECULATIVE' ? '#7f1d1d' : '#374151',
-                          color: stock.deliveryAnalysis.pattern === 'ACCUMULATION' || stock.deliveryAnalysis.pattern === 'GENUINE' ? '#10b981' :
-                                stock.deliveryAnalysis.pattern === 'DISTRIBUTION' || stock.deliveryAnalysis.pattern === 'SPECULATIVE' ? '#ef4444' : '#9ca3af',
-                        }}>
-                          {stock.deliveryAnalysis.pattern} ({stock.deliveryAnalysis.score > 0 ? '+' : ''}{stock.deliveryAnalysis.score})
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '16px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Today</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.deliveryAnalysis.currentDeliveryPct > 65 ? '#10b981' : stock.deliveryAnalysis.currentDeliveryPct < 35 ? '#ef4444' : '#f59e0b' }}>
-                            {stock.deliveryAnalysis.currentDeliveryPct}%
-                          </div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>5D Avg</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.deliveryAnalysis.avgDeliveryPct5d}%</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>20D Avg</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: '#e5e7eb' }}>{stock.deliveryAnalysis.avgDeliveryPct20d}%</div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '10px', color: '#6b7280' }}>Trend</div>
-                          <div style={{ fontSize: '15px', fontWeight: 700, color: stock.deliveryAnalysis.deliveryTrend === 'RISING' ? '#10b981' : stock.deliveryAnalysis.deliveryTrend === 'FALLING' ? '#ef4444' : '#f59e0b' }}>
-                            {stock.deliveryAnalysis.deliveryTrend}
-                          </div>
-                        </div>
-                      </div>
-                      {stock.deliveryAnalysis.signals.map((s, i) => (
-                        <div key={i} style={{ fontSize: '12px', color: '#d1d5db', marginBottom: '3px', paddingLeft: '8px', borderLeft: '2px solid #4b5563' }}>{s}</div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Catalysts */}
-                  {stock.catalysts.length > 0 && (
-                    <div style={{ marginBottom: '14px' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#9ca3af', marginBottom: '4px' }}>UPCOMING CATALYSTS</div>
-                      {stock.catalysts.map((c, i) => (
-                        <span key={i} style={{ display: 'inline-block', padding: '3px 8px', background: '#1e1b4b', borderRadius: '4px', fontSize: '10px', color: '#a5b4fc', marginRight: '6px', marginBottom: '4px' }}>
-                          {c}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
                 </div>
               )}
-            </div>
-          ))}
 
-          {/* Timestamp */}
-          <div style={{ fontSize: '10px', color: '#4b5563', textAlign: 'center', marginTop: '16px' }}>
-            Analysis generated: {new Date(report.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+              {(insider || delivery || options) && (
+                <div className="vt-stack vt-divider" style={{ gap: 6 }}>
+                  <h3 className="vt-eyebrow">Big investors</h3>
+                  <Lines items={[
+                    insider ? `Company owners (promoters): ${nice(insider.promoterActivity).toLowerCase()}` : '',
+                    insider ? `Company insiders: ${insider.uniqueBuyers} bought, ${insider.uniqueSellers} sold` : '',
+                    ...(insider ? insider.recentTrades.slice(0, 2).map(t => `${nice(t.category)} ${nice(t.tradeType).toLowerCase()}, ₹${(t.value / 1e7).toFixed(1)} crore, ${t.date.split('T')[0]}`) : []),
+                    delivery ? `Shares bought to keep: ${delivery.currentDeliveryPct}% today, ${delivery.avgDeliveryPct20d}% on a usual day` : '',
+                    options ? `Options traders lean: ${nice(options.sentiment).toLowerCase()}` : '',
+                  ].filter(Boolean)} />
+                  {options && (
+                    <More summary="Options numbers">
+                      <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+                        <Stat label="Puts for each call" value={options.putCallRatio.toFixed(2)} note="Above 1: more bets on a fall." />
+                        {options.highestPutOIStrike && <Stat label="Most puts at" value={rupees(options.highestPutOIStrike)} note="Often acts as a floor." />}
+                        {options.highestCallOIStrike && <Stat label="Most calls at" value={rupees(options.highestCallOIStrike)} note="Often acts as a ceiling." />}
+                        {options.maxPainStrike && <Stat label="Max pain price" value={rupees(options.maxPainStrike)} note="Where option buyers lose most." />}
+                      </div>
+                      <div style={{ marginTop: 8 }}>A put is a bet on a fall. A call is a bet on a rise. We never checked if these predict anything.</div>
+                    </More>
+                  )}
+                </div>
+              )}
+
+              {detail.catalysts.length > 0 && (
+                <div className="vt-stack vt-divider" style={{ gap: 6 }}>
+                  <h3 className="vt-eyebrow">Coming up</h3>
+                  <Lines items={detail.catalysts.slice(0, 5)} />
+                </div>
+              )}
+
+              {!(news && news.newsHeadlines.length > 0) && !insider && !delivery && !options && detail.catalysts.length === 0 && (
+                <div className="vt-muted">Nothing more on this stock.</div>
+              )}
+            </section>
+          )}
+
+          <div className="vt-muted vt-small">
+            Made {new Date(report.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
           </div>
-        </div>
+        </>
       )}
     </div>
   )
 }
 
-// ─── Sub-components ─────────────────────────────────────────────────────────
+const MODES = [
+  { id: 'db', label: 'My Zerodha shares' },
+  { id: 'paste', label: 'Paste a list' },
+  { id: 'manual', label: 'Type them in' },
+] as const
 
-function MetricBadge({ label, value, color }: { label: string; value: string; color: string }) {
-  return (
-    <div style={{ padding: '6px 10px', background: '#111827', borderRadius: '6px', textAlign: 'center', minWidth: '60px' }}>
-      <div style={{ fontSize: '9px', color: '#6b7280', textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontSize: '13px', fontWeight: 700, color }}>{value}</div>
-    </div>
-  )
+const FEAR: Record<string, string> = { LOW: 'Calm', MODERATE: 'Normal', MEDIUM: 'Normal', NORMAL: 'Normal', ELEVATED: 'Raised', HIGH: 'High', EXTREME: 'Very high' }
+
+/** A label from the server, such as NET_SELLER, as ordinary words. */
+const nice = (s: string | null | undefined) => {
+  const t = (s ?? '').replace(/_/g, ' ').trim().toLowerCase()
+  return t ? t[0].toUpperCase() + t.slice(1) : 'Not known'
 }
 
-const inputStyle: React.CSSProperties = {
-  padding: '5px 8px',
-  background: '#111827',
-  border: '1px solid #374151',
-  borderRadius: '4px',
-  color: '#e5e7eb',
-  fontSize: '12px',
-  width: '100px',
+/** Text from the server in the app's plain words, as one short line. */
+const plainLine = (s: string) => {
+  const t = plainWords(s)
+    .replace(/\bFIIs?\b/g, 'big foreign funds')
+    .replace(/\bDIIs?\b/g, 'big Indian funds')
+    .replace(new RegExp('\\s*[' + String.fromCharCode(8211, 8212) + ']\\s*', 'g'), ', ')
+    .trim()
+  return t.length > 110 ? `${t.slice(0, 107).trimEnd()}…` : t
 }
+
+function Lines({ items }: { items: string[] }) {
+  return <div className="vt-stack vt-soft" style={{ gap: 4, fontSize: 14 }}>{items.map((t, i) => <div key={i}>{plainLine(t)}</div>)}</div>
+}
+
+/** The one thing worth a second look on a holding, in a few words. Blank when there is none. */
+function watchOut(s: StockAnalysis): string {
+  if (s.hasLivePrice === false) return 'Old price'
+  if (s.unrealizedPnlPercent <= -15) return 'Down a lot'
+  if (s.insiderAnalysis?.available && s.insiderAnalysis.promoterActivity === 'SELLING') return 'Owners are selling'
+  if (s.intelligence?.newsSentiment != null && s.intelligence.newsSentiment < -20) return 'Bad news lately'
+  return ''
+}
+
+const signedRupees = (n: number) => `${n >= 0 ? '+' : '−'}${rupees(Math.abs(n), 0)}`
+const tagFor = (tone: number) => `vt-tag ${tone > 0 ? 'vt-tag-buy' : tone < 0 ? 'vt-tag-sell' : 'vt-tag-off'}`

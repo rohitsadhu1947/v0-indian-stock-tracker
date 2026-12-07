@@ -1,6 +1,7 @@
 /**
  * The positional signal: buy a stock that jumps on its quarterly results and
- * hold it for 60 sessions. Pure functions.
+ * hold it for 60 sessions. Bought in the last half hour of the next session,
+ * sold through the day on the 60th. Pure functions.
  *
  * The rule and its settings are the ones tested in
  * research/results/positional.json (the "big jump on results" rule).
@@ -13,11 +14,17 @@ export const MIN_JUMP = 0.08
 export const MIN_TURNOVER_RATIO = 3
 /** Sessions held, counting the entry session as 1. */
 export const HOLD_SESSIONS = 60
+/**
+ * The rule runs on the 750 most traded stocks. Stocks ranked 501 to 750 beat
+ * the average stock by 4.8% a trade in testing; past 750 the edge has faded
+ * since 2023 (research/results/more-signals.json).
+ */
+export const UNIVERSE_SIZE = 750
 /** Delivery charges and slippage for buying and selling, as a fraction. */
 export const ROUND_TRIP_COST = 0.0045
 
 /**
- * A results jump on a stock in the bottom fifth of the 500 on 12-month
+ * A results jump on a stock in the bottom fifth of the universe on 12-month
  * strength earned nothing in testing, so it is skipped
  * (research/results/combine.json).
  */
@@ -98,4 +105,25 @@ export function roughDateAfter(from: string, sessions: number): string {
     if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--
   }
   return d.toISOString().slice(0, 10)
+}
+
+// A trade's buy price as it stands today: see lib/positional/entry.ts
+export interface Bought { symbol: string; entryDate: string | null; entryPrice: number | null }
+export interface PriceChange { symbol: string; exDate: string; priceFactor: number }
+
+/**
+ * How much bonuses and splits since the buy have rescaled the price: 0.5 after
+ * a 1:1 bonus, 1 when there were none. An action on the buy date itself is
+ * already in the price paid.
+ */
+export function factorSince(trade: Bought, changes: readonly PriceChange[]): number {
+  if (!trade.entryDate) return 1
+  return changes
+    .filter(c => c.symbol === trade.symbol && c.exDate > trade.entryDate! && c.priceFactor > 0)
+    .reduce((f, c) => f * c.priceFactor, 1)
+}
+
+/** The buy price to compare today's price with. */
+export function entryNow(trade: Bought, changes: readonly PriceChange[]): number | null {
+  return trade.entryPrice == null ? null : trade.entryPrice * factorSince(trade, changes)
 }

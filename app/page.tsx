@@ -15,6 +15,7 @@ import RiskDashboard from './components/RiskDashboard'
 import { generateTradingSignal } from '@/lib/market-utils'
 import { fetchStockQuote } from '@/lib/stock-fetcher'
 import { TabErrorBoundary } from './components/TabErrorBoundary'
+import AppShell from './components/AppShell'
 
 const FundamentalsTab = lazy(() => import('./components/FundamentalsTab'))
 const MarketTab = lazy(() => import('./components/MarketTab'))
@@ -26,6 +27,8 @@ const FoWatchTab = lazy(() => import('./components/FoWatchTab'))
 const SignalsTab = lazy(() => import('./components/SignalsTab'))
 const MorningBriefTab = lazy(() => import('./components/MorningBriefTab'))
 const StockCheckTab = lazy(() => import('./components/StockCheckTab'))
+const TodayTab = lazy(() => import('./components/TodayTab'))
+const EvidenceTab = lazy(() => import('./components/EvidenceTab'))
 
 export default function StockTracker() {
   // ── Auth store ────────────────────────────────────────────────────────────
@@ -485,228 +488,28 @@ export default function StockTracker() {
 
   // 🔒 EARLY RETURN: Show loading while checking auth, don't show "not authenticated" yet
   if (authLoading || isLoggingOut) {
-    return (
-      <div className="container" style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        gap: '20px'
-      }}>
-        <div style={{
-          width: '60px',
-          height: '60px',
-          border: '4px solid rgba(0, 255, 255, 0.2)',
-          borderTop: '4px solid #00ffff',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite'
-        }} />
-        <h2 style={{ color: '#00ffff', margin: 0 }}>
-          {isLoggingOut ? 'Logging out...' : 'Loading...'}
-        </h2>
-        <style>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
-      </div>
-    )
+    return <div className="loading" style={{ paddingTop: '30vh' }}>{isLoggingOut ? 'Signing out…' : 'Loading…'}</div>
   }
 
   if (!authStatus.authenticated) {
     // checkAuth() sends anyone without a session to /login; this shows only until it does
     return (
-      <div className="container">
-        <h1>⚡ Vibe Trades</h1>
-        <div className="alert warning">
-          <strong>Signing you in…</strong>
-          <p style={{ marginTop: '10px' }}>
-            If this does not move on, <a href="/login" style={{ color: '#93c5fd' }}>sign in here</a>.
-          </p>
-        </div>
-        <style jsx>{`
-          ${require('./styles').default}
-        `}</style>
+      <div className="loading" style={{ paddingTop: '30vh' }}>
+        Signing you in… If this does not move on, <a href="/login">sign in here</a>.
       </div>
     )
   }
 
   return (
-    <div className="container">
-      <h1>⚡ Vibe Trades <span style={{ fontSize: '0.6em', color: '#FCD34D', fontWeight: 'normal' }}>- Do I Smell Money? 💸</span></h1>
-
-      <div className={error ? "alert warning" : "alert"}>
-        {error ? (
-          <>
-            <strong>⚠️ Error:</strong> {error}
-          </>
-        ) : (
-          <>
-            <strong>✅ Connected:</strong> Logged in as {authStatus.user?.userId}
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <a href="https://github.com/rohitsadhu1947/v0-indian-stock-tracker/blob/main/USER_GUIDE.md" target="_blank" rel="noopener noreferrer" className="tab" style={{ textDecoration: 'none', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>📚 Guide</a>
-              <a href="https://github.com/rohitsadhu1947/v0-indian-stock-tracker/blob/main/QUICK_REFERENCE.md" target="_blank" rel="noopener noreferrer" className="tab" style={{ textDecoration: 'none', background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}>🚀 Quick Ref</a>
-              <button className={`tab ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>⚙️ Settings</button>
-              {userRole === 'admin' && <button className={`tab ${activeTab === 'admin' ? 'active' : ''}`} onClick={() => setActiveTab('admin')}>👑 Admin</button>}
-              <button className="tab" onClick={handleLogout}>Logout</button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {brokerExpired && (
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(234,179,8,0.15), rgba(234,179,8,0.05))',
-          border: '1px solid rgba(234,179,8,0.4)',
-          borderRadius: '12px',
-          padding: '12px 20px',
-          marginBottom: '12px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px',
-        }}>
-          <div>
-            <strong style={{ color: '#eab308' }}>Zerodha not connected today</strong>
-            <span style={{ color: '#a3a3a3', fontSize: '13px', marginLeft: '8px' }}>
-              Until you reconnect, prices are the last close, not the current price. The ranking itself comes from NSE data each night.
-            </span>
-          </div>
-          <button
-            onClick={() => setActiveTab('admin')}
-            style={{
-              background: 'linear-gradient(135deg, #eab308, #ca8a04)',
-              color: '#000',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '8px 20px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              fontSize: '13px',
-            }}
-          >
-            Reconnect
-          </button>
-        </div>
-      )}
-
-      <div className="controls">
-        <div className="input-group">
-          <input
-            type="text"
-            value={stockInput}
-            onChange={(e) => setStockInput(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && addStock()}
-            placeholder="Enter Stock Symbol (e.g., RELIANCE, TCS, INFY)"
-          />
-          <select value={exchange} onChange={(e) => setExchange(e.target.value)}>
-            <option value="NSE">NSE (India)</option>
-            <option value="BSE">BSE (India)</option>
-          </select>
-          <button onClick={addStock}>Add to Watchlist</button>
-          <button onClick={runScreener} disabled={isLoading}>Run Screener</button>
-          <button onClick={updateWatchlist} disabled={isLoading}>
-            🔄 {isLoading ? 'Loading...' : 'Refresh'}
-          </button>
-        </div>
-      </div>
-
-      <div className="tabs">
-        <button
-          className={`tab ${activeTab === 'plan' ? 'active' : ''}`}
-          onClick={() => setActiveTab('plan')}
-          style={{
-            background: activeTab === 'plan' ? 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)' : undefined,
-            fontWeight: activeTab === 'plan' ? 'bold' : undefined,
-            color: activeTab === 'plan' ? '#fff' : undefined,
-          }}
-        >
-          🧭 Monthly Plan
-        </button>
-        <button
-          className={`tab ${activeTab === 'signals' ? 'active' : ''}`}
-          onClick={() => setActiveTab('signals')}
-        >
-          🎯 Signals
-        </button>
-        <button
-          className={`tab ${activeTab === 'brief' ? 'active' : ''}`}
-          onClick={() => setActiveTab('brief')}
-        >
-          🌅 Brief
-        </button>
-        <button
-          className={`tab ${activeTab === 'screen' ? 'active' : ''}`}
-          onClick={() => setActiveTab('screen')}
-        >
-          🔎 Screener
-        </button>
-        <button
-          className={`tab ${activeTab === 'fowatch' ? 'active' : ''}`}
-          onClick={() => setActiveTab('fowatch')}
-        >
-          📝 Day-trade watch
-        </button>
-        <button
-          className={`tab ${activeTab === 'stockcheck' ? 'active' : ''}`}
-          onClick={() => setActiveTab('stockcheck')}
-          style={{
-            background: activeTab === 'stockcheck' ? 'linear-gradient(135deg, #0891b2 0%, #2563eb 100%)' : undefined,
-            fontWeight: activeTab === 'stockcheck' ? 'bold' : undefined,
-            color: activeTab === 'stockcheck' ? '#fff' : undefined,
-          }}
-        >
-          🔍 Stock Check
-        </button>
-        <button
-          className={`tab ${activeTab === 'portfolio' ? 'active' : ''}`}
-          onClick={() => setActiveTab('portfolio')}
-          style={{
-            background: activeTab === 'portfolio' ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : undefined,
-            fontWeight: activeTab === 'portfolio' ? 'bold' : undefined,
-            color: activeTab === 'portfolio' ? '#fff' : undefined,
-          }}
-        >
-          💼 Portfolio
-        </button>
-        <button 
-          className={`tab ${activeTab === 'fundamentals' ? 'active' : ''}`}
-          onClick={() => setActiveTab('fundamentals')}
-        >
-          📊 Fundamentals
-        </button>
-        <button 
-          className={`tab ${activeTab === 'market' ? 'active' : ''}`}
-          onClick={() => setActiveTab('market')}
-        >
-          🌐 Market
-        </button>
-        <button 
-          className={`tab ${activeTab === 'papertrades' ? 'active' : ''}`}
-          onClick={() => setActiveTab('papertrades')}
-        >
-          📝 Paper Trades
-        </button>
-        <button 
-          className={`tab ${activeTab === 'research' ? 'active' : ''}`}
-          onClick={() => setActiveTab('research')}
-        >
-          📊 Research
-        </button>
-        <button 
-          className={`tab ${activeTab === 'data' ? 'active' : ''}`}
-          onClick={() => setActiveTab('data')}
-          style={{
-            background: activeTab === 'data' ? 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)' : undefined,
-            fontWeight: activeTab === 'data' ? 'bold' : undefined
-          }}
-        >
-          📁 Data
-        </button>
-      </div>
+    <AppShell
+      userId={authStatus.user?.userId ?? ''}
+      isAdmin={userRole === 'admin'}
+      brokerExpired={brokerExpired}
+      error={error}
+      onLogout={handleLogout}
+    >
+      {activeTab === 'today' && <Suspense fallback={<div className="loading">Loading...</div>}><TabErrorBoundary tabName="Today"><TodayTab /></TabErrorBoundary></Suspense>}
+      {activeTab === 'evidence' && <Suspense fallback={<div className="loading">Loading...</div>}><TabErrorBoundary tabName="Evidence"><EvidenceTab /></TabErrorBoundary></Suspense>}
 
       {activeTab === 'stockcheck' && <Suspense fallback={<div className="loading">Loading...</div>}><TabErrorBoundary tabName="Stock Check"><StockCheckTab /></TabErrorBoundary></Suspense>}
 
@@ -761,9 +564,6 @@ export default function StockTracker() {
         </div>
       )}
 
-      <style jsx>{`
-        ${require('./styles').default}
-      `}</style>
-    </div>
+    </AppShell>
   )
 }
