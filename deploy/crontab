@@ -1,0 +1,6 @@
+SHELL=/bin/bash
+30 8 * * 1-5 root /opt/trade-aarvion/bin/cron.sh morning-note
+25 15 * * 1-5 root /opt/trade-aarvion/bin/cron.sh end-of-day
+30 20 * * 1-5 root /opt/trade-aarvion/bin/cron.sh market-data
+30 22 * * 1-5 root /opt/trade-aarvion/bin/cron.sh market-data
+15 2 * * * root /opt/trade-aarvion/bin/backup.sh
