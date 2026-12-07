@@ -1,0 +1,6 @@
+trade.aarvion.ai {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000 {
+		header_down Location "^https?://(localhost|127\.0\.0\.1):3000" "https://trade.aarvion.ai"
+	}
+}

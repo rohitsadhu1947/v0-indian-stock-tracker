@@ -153,6 +153,41 @@ export async function verifyPassword(
   return bcrypt.compare(password, hash)
 }
 
+export async function setUserPassword(
+  userId: number,
+  newPassword: string
+): Promise<{ success: boolean; error?: string }> {
+  const check = isValidPassword(newPassword)
+  if (!check.valid) return { success: false, error: check.error }
+
+  const passwordHash = await hashPassword(newPassword)
+  const updated = await db
+    .update(users)
+    .set({ passwordHash })
+    .where(eq(users.id, userId))
+    .returning({ id: users.id })
+  return updated.length ? { success: true } : { success: false, error: 'User not found' }
+}
+
+export async function changePassword(
+  userId: number,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; error?: string }> {
+  const [user] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) {
+    return { success: false, error: 'Current password is wrong' }
+  }
+  if (currentPassword === newPassword) {
+    return { success: false, error: 'New password must be different from the current one' }
+  }
+  return setUserPassword(userId, newPassword)
+}
+
 // ============================================================================
 // SESSION MANAGEMENT
 // ============================================================================

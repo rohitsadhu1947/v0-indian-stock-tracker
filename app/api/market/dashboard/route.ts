@@ -21,6 +21,9 @@ import { fetchFIIDIIData, analyzeSmartMoney } from '@/lib/smart-money-tracker'
 import { detectGeopoliticalEvents } from '@/lib/geopolitical-monitor'
 import { generateMorningNote, calculateSentimentV2 } from '@/lib/morning-note'
 import logger from '@/lib/logger'
+import { marketAdvice } from '@/lib/advice/core'
+import { logAdvice } from '@/lib/advice/service'
+import { istDate } from '@/lib/portfolio/data'
 
 export const dynamic = 'force-dynamic'
 
@@ -259,6 +262,8 @@ export async function GET(request: NextRequest) {
       score: morningNote.sentiment.score,
       overrides: morningNote.sentiment.overrides.length,
     })
+
+    await logAdvice(marketAdvice(stockSpotlight, istDate()))
 
     // ── Build response ───────────────────────────────────────────────────────
 
