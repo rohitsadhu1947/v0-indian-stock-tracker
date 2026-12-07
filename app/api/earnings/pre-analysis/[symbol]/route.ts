@@ -5,6 +5,9 @@ import { eq, desc } from 'drizzle-orm'
 import { getUserBrokerManager } from '@/lib/broker'
 import type { BrokerClient, InstrumentData } from '@/lib/broker'
 import { getAuthenticatedUserIdCompat } from '@/lib/multi-user-auth'
+import { earningsAdvice } from '@/lib/advice/core'
+import { logAdvice } from '@/lib/advice/service'
+import { istDate } from '@/lib/portfolio/data'
 
 /**
  * GET /api/earnings/pre-analysis/[symbol]
@@ -76,6 +79,7 @@ export async function GET(
     })
 
     console.log(`✅ ${symbol} Pre-Earnings Analysis Complete: ${verdict.recommendation}`)
+    await logAdvice(earningsAdvice(symbol, verdict.tradePlan, istDate()))
 
     return NextResponse.json({
       success: true,
