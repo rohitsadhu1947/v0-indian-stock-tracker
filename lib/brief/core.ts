@@ -5,6 +5,8 @@
  */
 import type { ScreenRow } from '@/lib/screener/service'
 
+const dayMonth = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
 export interface IndexMove { name: string; close: number; dayPct: number | null; weekPct: number | null }
 export interface BriefFiling { symbol: string; category: string; text: string; url: string; publishedAt: string; rank: number | null }
 export interface Mover { symbol: string; sector: string; dayPct: number; weekPct: number | null; close: number }
@@ -76,7 +78,7 @@ export function buildBrief(input: {
   const summary: string[] = []
   const main = input.indices.find(i => i.name === 'NIFTY 500') ?? input.indices[0]
   if (main?.dayPct != null) {
-    summary.push(`${main.name} ${main.dayPct >= 0 ? 'rose' : 'fell'} ${Math.abs(main.dayPct).toFixed(1)}% on ${input.asOf}${main.weekPct != null ? ` and is ${signed(main.weekPct)} over five sessions` : ''}.`)
+    summary.push(`${main.name} ${main.dayPct >= 0 ? 'rose' : 'fell'} ${Math.abs(main.dayPct).toFixed(1)}% on ${dayMonth(input.asOf)}${main.weekPct != null ? ` and is ${signed(main.weekPct)} over five sessions` : ''}.`)
   }
   if (breadth.stocks) {
     summary.push(`${breadth.rose} of ${breadth.stocks} NIFTY 500 stocks rose and ${breadth.fell} fell. ${Math.round(breadth.uptrend / breadth.stocks * 100)}% are above both their 50-day and 200-day averages.`)

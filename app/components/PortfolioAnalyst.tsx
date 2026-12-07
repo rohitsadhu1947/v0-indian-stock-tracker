@@ -535,7 +535,7 @@ export default function PortfolioAnalyst() {
               <Stat label="Fear level" value={FEAR[report.marketContext.vixRisk] ?? nice(report.marketContext.vixRisk)}
                 tone={report.marketContext.vixRisk === 'EXTREME' || report.marketContext.vixRisk === 'HIGH' ? 'vt-down' : undefined}
                 note={`VIX ${report.marketContext.vix.toFixed(1)}. Higher means more fear.`} />
-              <Stat label="Big foreign funds (FII)" value={nice(report.marketContext.fiiStance)}
+              <Stat label="Big foreign funds (FII)" value={report.marketContext.fiiStance === 'UNKNOWN' ? 'No numbers today' : nice(report.marketContext.fiiStance)}
                 tone={report.marketContext.fiiStance === 'BUYING' ? 'vt-up' : report.marketContext.fiiStance === 'SELLING' ? 'vt-down' : undefined}
                 note="What they do with Indian shares." />
               <Stat label="World events" value={`${nice(report.marketContext.geoRisk)} risk`}
@@ -547,10 +547,14 @@ export default function PortfolioAnalyst() {
           {view === 'sectors' && (
             <section className="vt-stack">
               <Table
-                head={['Sector', 'Share of money', 'Stocks']} numeric={[1, 2]} keys={Object.keys(report.sectorExposure)}
-                rows={Object.entries(report.sectorExposure).map(([sector, data]) => [sector, `${data.weight.toFixed(0)}%`, data.count])}
+                head={['Sector', 'Share of money', 'Stocks']} numeric={[1, 2]} keys={Object.entries(report.sectorExposure).sort((a, b) => b[1].weight - a[1].weight).map(([sector]) => sector)}
+                rows={Object.entries(report.sectorExposure).sort((a, b) => b[1].weight - a[1].weight).map(([sector, data]) => [sector, `${data.weight.toFixed(0)}%`, data.count])}
               />
-              <div className="vt-muted vt-small">Risk from too much in one sector: {nice(report.concentrationRisk).toLowerCase()}.</div>
+              <div className="vt-muted vt-small">
+                {/^HIGH/.test(report.concentrationRisk) ? 'More than 40% of your money is in one sector. That is a lot.'
+                  : /^MODERATE/.test(report.concentrationRisk) ? 'More than 25% of your money is in one sector.'
+                  : 'Your money is spread across sectors.'}
+              </div>
             </section>
           )}
 

@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import type { Screen, ScreenRow } from '@/lib/screener/service'
 import { DEFAULT_MODE, MODES, type RiskMode } from '@/lib/portfolio/config'
-import { More, signedPct, toneOf } from './vt'
+import { More, shortDay, signedPct, toneOf } from './vt'
 
 const MODE_IDS = Object.keys(MODES) as RiskMode[]
 const signed = (n: number | null, d = 1) => (n == null ? '' : signedPct(n, d))
@@ -83,7 +83,7 @@ const listColumn = (m: RiskMode, main: boolean): Column => ({
 const columnsFor = (mode: RiskMode): Record<View, Column[]> => ({
   prices: [
     STOCK, CLOSE,
-    { key: 'dayPct', label: 'Today', hint: 'Change on the last trading day', value: r => r.dayPct, cell: r => signed(r.dayPct, 2), tone: r => gain(r.dayPct) },
+    { key: 'dayPct', label: 'Last day', hint: 'Change on the last trading day', value: r => r.dayPct, cell: r => signed(r.dayPct, 2), tone: r => gain(r.dayPct) },
     { key: 'weekPct', label: 'This week', hint: 'Change over 5 trading days', value: r => r.weekPct, cell: r => signed(r.weekPct), tone: r => gain(r.weekPct) },
     { key: 'momentumPct', label: '12 months', hint: '12-month rise, leaving out the latest month', value: r => r.momentumPct, cell: r => signed(r.momentumPct, 0), tone: r => gain(r.momentumPct) },
     listColumn(mode, true),
@@ -251,7 +251,7 @@ export default function ScreenerTab() {
         <section className="vt-card vt-stack" style={{ gap: 10 }}>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
             <div className="vt-muted vt-small">
-              <span className="vt-mono">{rows.length}</span> of <span className="vt-mono">{inIndex.length}</span> stocks. Tap a heading to sort.
+              <span className="vt-mono">{rows.length}</span> of <span className="vt-mono">{inIndex.length}</span> stocks. Prices from {shortDay(screen.asOf)}. Tap a heading to sort.
             </div>
             <button className="vt-chip" aria-pressed={moreColumns} onClick={() => setMoreColumns(v => !v)}>More columns</button>
           </div>
@@ -292,7 +292,7 @@ export default function ScreenerTab() {
               <div>We also checked trading on the other price columns over 3 to 7 days. It made no money after costs.</div>
               <div>Company results have not been checked as a way to pick stocks.</div>
               <div>A machine reads the results from company filings. A number can be wrong, so check the filing.</div>
-              <div>Prices are from last night&apos;s NSE data ({screen.asOf}).{view === 'results' ? ` Results are in for ${covered} of the ${inIndex.length} stocks.` : ''}</div>
+              <div>Prices are from last night&apos;s NSE data ({shortDay(screen.asOf)}).{view === 'results' ? ` Results are in for ${covered} of the ${inIndex.length} stocks.` : ''}</div>
             </div>
           </More>
         </section>
