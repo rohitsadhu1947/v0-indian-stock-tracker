@@ -33,8 +33,8 @@ export interface RankingInputs {
   regime: TrendRegime | null
 }
 
-/** Everything a mode's ranking needs as of a signal date: the universe, its bars and the market trend. */
-export async function rankingInputs(asOf: string): Promise<RankingInputs> {
+/** Everything a mode's ranking needs as of a signal date: the universe, its bars and the market trend. Read fresh from the database. */
+async function readRankingInputs(asOf: string): Promise<RankingInputs> {
   const since = daysBefore(asOf, 420)
   const [indexBars, universe] = await Promise.all([
     loadBars([INDEX_INSTRUMENTS.NIFTY_200.barSymbol], since, asOf),
@@ -45,6 +45,26 @@ export async function rankingInputs(asOf: string): Promise<RankingInputs> {
     bars: await loadBars(universe, since, asOf),
     regime: trendRegime(indexBars[INDEX_INSTRUMENTS.NIFTY_200.barSymbol] ?? []),
   }
+}
+
+/** How long a read is reused. Prices change once a day, in the evening, so a few minutes is safe. */
+const RANKING_KEEP_MS = 10 * 60 * 1000
+const kept = new Map<string, { at: number; inputs: Promise<RankingInputs> }>()
+
+/**
+ * The ranking inputs for a signal date. This is the slowest read in the app
+ * (a year of prices for 500 stocks), and every page that shows the monthly
+ * list needs it, so one read is shared for a few minutes. Callers must not
+ * change what they get back.
+ */
+export function rankingInputs(asOf: string): Promise<RankingInputs> {
+  const hit = kept.get(asOf)
+  if (hit && Date.now() - hit.at < RANKING_KEEP_MS) return hit.inputs
+  const inputs = readRankingInputs(asOf)
+  kept.clear()
+  kept.set(asOf, { at: Date.now(), inputs })
+  inputs.catch(() => { if (kept.get(asOf)?.inputs === inputs) kept.delete(asOf) })
+  return inputs
 }
 
 /** The model's picks for a mode: the top names within the sector limit, keeping previous picks still inside the exit rank. */
@@ -67,7 +87,8 @@ export async function recordMonthlySignals(): Promise<{ signalDate: string | nul
   const missing = (Object.keys(MODES) as RiskMode[]).filter(m => !existing.some(e => e.mode === m))
   if (!missing.length) return { signalDate: asOf, recorded: [] }
 
-  const inputs = await rankingInputs(asOf)
+  // The nightly job runs right after new prices arrive, so it always reads fresh
+  const inputs = await readRankingInputs(asOf)
   if (!inputs.universe.length) return { signalDate: asOf, recorded: [] }
 
   const recorded: RiskMode[] = []
