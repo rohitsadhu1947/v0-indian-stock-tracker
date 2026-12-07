@@ -1,11 +1,11 @@
 /**
  * PATCH /api/admin/users/[userId]
  * 
- * Update user status or details (Admin only)
+ * Update user status, details or password (Admin only)
  */
 
 import { NextResponse } from 'next/server'
-import { requireRole } from '@/lib/multi-user-auth'
+import { requireRole, setUserPassword } from '@/lib/multi-user-auth'
 import { db } from '@/db'
 import { users } from '@/db/schema'
 import { eq } from 'drizzle-orm'
@@ -26,8 +26,19 @@ export async function PATCH(
     }
     
     const body = await request.json()
-    const { status, role, name } = body
-    
+    const { status, role, name, password } = body
+
+    if (password !== undefined) {
+      if (typeof password !== 'string') {
+        return NextResponse.json({ error: 'Invalid password' }, { status: 400 })
+      }
+      const result = await setUserPassword(userIdNum, password)
+      if (!result.success) {
+        return NextResponse.json({ error: result.error }, { status: 400 })
+      }
+      return NextResponse.json({ success: true, message: 'Password reset' })
+    }
+
     // Build update object
     const updates: any = {}
     if (status) updates.status = status

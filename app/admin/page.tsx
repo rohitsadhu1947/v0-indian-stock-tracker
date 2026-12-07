@@ -74,6 +74,11 @@ function AdminDashboard() {
     role: 'viewer' as 'admin' | 'viewer' | 'trader' | 'custom',
   })
   const [creating, setCreating] = useState(false)
+  const [resetTarget, setResetTarget] = useState<{ id: number; email: string } | null>(null)
+  const [resetForm, setResetForm] = useState({ password: '', confirm: '' })
+  const [resetError, setResetError] = useState('')
+  const [resetting, setResetting] = useState(false)
+  const [notice, setNotice] = useState('')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
 
@@ -189,6 +194,39 @@ function AdminDashboard() {
       await fetchUsers()
     } catch (err: any) {
       setError(err.message)
+    }
+  }
+
+  function openResetPassword(user: User) {
+    setResetTarget({ id: user.id, email: user.email })
+    setResetForm({ password: '', confirm: '' })
+    setResetError('')
+  }
+
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault()
+    if (!resetTarget) return
+    if (resetForm.password !== resetForm.confirm) {
+      setResetError('The passwords do not match.')
+      return
+    }
+
+    setResetting(true)
+    setResetError('')
+    try {
+      const res = await fetch(`/api/admin/users/${resetTarget.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: resetForm.password }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to reset password')
+      setNotice(`Password reset for ${resetTarget.email}. Give the new password to them privately.`)
+      setResetTarget(null)
+    } catch (err: any) {
+      setResetError(err.message)
+    } finally {
+      setResetting(false)
     }
   }
 
@@ -328,6 +366,13 @@ function AdminDashboard() {
         </div>
 
         {/* Error Message */}
+        {notice && (
+          <div className="mb-6 p-4 bg-green-900/40 border border-green-700 rounded-lg text-green-200 flex justify-between gap-4">
+            <span>{notice}</span>
+            <button onClick={() => setNotice('')} className="text-green-300 hover:text-white">Close</button>
+          </div>
+        )}
+
         {error && (
           <div className="mb-6 p-4 bg-red-900/50 border border-red-700 rounded-lg">
             <div className="text-red-200 font-semibold mb-2">Error</div>
@@ -404,6 +449,12 @@ function AdminDashboard() {
                             }`}
                           >
                             {user.status === 'active' ? 'Suspend' : 'Activate'}
+                          </button>
+                          <button
+                            onClick={() => openResetPassword(user)}
+                            className="px-3 py-1 text-xs bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+                          >
+                            Reset password
                           </button>
                           <button
                             onClick={() => (window.location.href = `/?view_user_id=${user.id}`)}
@@ -665,6 +716,66 @@ function AdminDashboard() {
                   disabled={creating}
                 >
                   {creating ? 'Creating...' : 'Create User'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {resetTarget && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-lg p-8 max-w-md w-full border border-gray-700">
+            <h2 className="text-2xl font-bold text-white mb-2">Reset Password</h2>
+            <p className="text-gray-400 mb-6">{resetTarget.email}</p>
+
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              {resetError && (
+                <div className="p-3 bg-red-900/50 border border-red-700 rounded-lg text-red-300 text-sm">{resetError}</div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">New password *</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={resetForm.password}
+                  onChange={(e) => setResetForm({ ...resetForm, password: e.target.value })}
+                  className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                  minLength={8}
+                  autoFocus
+                />
+                <p className="text-xs text-gray-500 mt-1">Min 8 chars, 1 uppercase, 1 lowercase, 1 number</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">Confirm new password *</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={resetForm.confirm}
+                  onChange={(e) => setResetForm({ ...resetForm, confirm: e.target.value })}
+                  className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setResetTarget(null)}
+                  className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+                  disabled={resetting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
+                  disabled={resetting}
+                >
+                  {resetting ? 'Saving...' : 'Reset Password'}
                 </button>
               </div>
             </form>
