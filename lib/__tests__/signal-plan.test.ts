@@ -27,3 +27,19 @@ describe('signal plan', () => {
     expect(strengthWords(null)).toBe('')
   })
 })
+
+import { plainStep } from '@/lib/today/plain'
+import type { Action } from '@/lib/signals/actions'
+
+describe('a results buy on the dashboard', () => {
+  const buy: Action = {
+    key: 'k', side: 'BUY', symbol: 'ABC', rule: 'Results buy', paper: false, optional: false, when: 'Next session, after 3 pm', shares: 10, price: 500, priceNote: '',
+    stop: 425, stopNote: '', target: '', sellAt: 575, guide: null, exit: 'Sell on session 60, about Tue, 9 Feb', why: 'Up 9% around results on 3 times its usual turnover',
+  }
+  it('says the sell price, the get-out price and the last day', () => {
+    expect(plainStep(buy, 'Tue, 8 Dec').then).toBe('Sell at ₹575, or get out at ₹425. If neither comes, sell around Tue, 9 Feb')
+  })
+  it('keeps the old wording for a buy with no sell price', () => {
+    expect(plainStep({ ...buy, sellAt: null }, 'Tue, 8 Dec').then).toBe('Sell around Tue, 9 Feb')
+  })
+})

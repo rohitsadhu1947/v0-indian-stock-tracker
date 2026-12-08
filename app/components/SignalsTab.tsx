@@ -16,7 +16,7 @@ import CautionNote from './CautionNote'
 import type { DayTradeView, MonthlyView } from '@/lib/signals/service'
 import { sharesFor, type DayTradeSignal, type DayTradeState } from '@/lib/signals/core'
 import { DEFAULT_CAPITAL, LOSS_LIMIT_PCT, nextActions, RESULTS_SLOTS } from '@/lib/signals/actions'
-import { dividendGuide, listingGuide, resultsGuide, splitGuide, typicalLow, type PriceGuide } from '@/lib/signals/price-guide'
+import { dividendGuide, listingGuide, splitGuide, type PriceGuide } from '@/lib/signals/price-guide'
 import { RESULTS_PLAN, signalPrices, signalState, strengthWords } from '@/lib/signals/signal-plan'
 import { actionDay, todayActions } from '@/lib/today/core'
 import { monthlyWhat, plainStep, plainText } from '@/lib/today/plain'
@@ -57,41 +57,6 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
   )
 }
 
-/** A new buy: the stock, how many, when to buy and when to sell. The guide prices fold away. */
-function BuyCard({ symbol, paper, why, amount, price, buyOn, sell, guide, caution, children }: {
-  symbol: string; paper: boolean; why: React.ReactNode; amount: number; price: number | null; buyOn: string; sell: string
-  guide: PriceGuide | null; caution?: Caution; children?: React.ReactNode
-}) {
-  const shares = sharesFor(amount, price)
-  return (
-    <article className="vt-card" style={{ padding: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-        <SideTag side="BUY" />
-        <RuleTag paper={paper} />
-        <span className="vt-h3">{symbol}</span>
-      </div>
-      <div className="vt-muted vt-small" style={{ marginBottom: 6 }}>{why}<CautionNote caution={caution} /></div>
-      <Line label="How many">{shares > 0 ? <><b>{shares.toLocaleString('en-IN')}</b> shares, about {rupees(amount, 0)}</> : 'Set an amount first'}</Line>
-      <Line label="Buy"><b>{buyOn}, after 3 pm</b>. Last price {rupees(price)}</Line>
-      <Line label="Sell">{sell}</Line>
-      {(guide || children) && (
-        <div style={{ marginTop: 10 }}>
-          <More summary="Guide prices">
-            {guide && (
-              <div className="vt-grid-3" style={{ gap: 8 }}>
-                <Stat label="Bad case" value={rupees(guide.bad)} tone="vt-down" />
-                <Stat label="Usual case" value={rupees(guide.typical)} />
-                <Stat label="Good case" value={rupees(guide.good)} tone="vt-up" />
-              </div>
-            )}
-            {children && <div style={{ marginTop: 8 }}>{children}</div>}
-          </More>
-        </div>
-      )}
-    </article>
-  )
-}
-
 /**
  * One signal a reader can act on: what to buy and when, the price to sell at, the price to
  * get out at, the last day, and one short reason. The counts are from the tested rule.
@@ -118,7 +83,44 @@ function SignalCard({ symbol, amount, price, buyOn, lastDay, why, caution }: {
   )
 }
 
-const GuideNote = () => <div className="vt-muted vt-small">Guide prices show where past trades like this ended. Not a target.</div>
+/**
+ * A practice signal with a fixed sell day. These rules were not tested with a sell price or a
+ * get-out price, so the card gives the day to sell and where past trades ended, and says so.
+ */
+function PracticeCard({ symbol, amount, price, buyOn, sellOn, guide, why }: {
+  symbol: string; amount: number; price: number | null; buyOn: string; sellOn: string; guide: PriceGuide | null; why: React.ReactNode
+}) {
+  const shares = sharesFor(amount, price)
+  const pct = (to: number) => (price ? signedPct((to / price - 1) * 100) : '')
+  return (
+    <article className="vt-card" style={{ padding: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+        <SideTag side="BUY" />
+        <RuleTag paper />
+        <span className="vt-h3">{symbol}</span>
+      </div>
+      <Line label="Buy"><b>{buyOn}, after 3 pm</b>, at about <b>{rupees(price)}</b>{shares > 0 && <>. {shares.toLocaleString('en-IN')} shares, about {rupees(amount, 0)}</>}</Line>
+      <Line label="Sell on"><b>{sellOn}</b>, after 3 pm, at whatever the price is</Line>
+      {guide && <Line label="Usual price then"><b>{rupees(guide.typical)}</b> ({pct(guide.typical)}). {Math.round(guide.wonPct)} of 100 past trades made money</Line>}
+      {guide && <Line label="Range">Half of past trades ended between {rupees(guide.bad)} and {rupees(guide.good)}</Line>}
+      <Line label="Get out at">No tested price. The trade is short, so the sell day is the way out</Line>
+      <Line label="Why">{why}</Line>
+    </article>
+  )
+}
+
+/** The signals the app follows on its own, folded away and named so they do not read as the reader's trades. */
+function Followed({ count, tally, children }: { count: number; tally: { trades: number; wins: number; avgNetPct: number }; children: React.ReactNode }) {
+  return (
+    <More summary={`Earlier signals the app is following (${count})`}>
+      <div className="vt-stack" style={{ gap: 10 }}>
+        <div>These are not your trades. The app follows each signal it gave to see how it does.</div>
+        <Tally open={count} tally={tally} />
+        {children}
+      </div>
+    </More>
+  )
+}
 
 function DayTradeCard({ s, amount, today }: { s: DayTradeSignal; amount: number; today: string }) {
   const planPrice = s.entryPrice ?? s.referencePrice
@@ -136,7 +138,8 @@ function DayTradeCard({ s, amount, today }: { s: DayTradeSignal; amount: number;
       <Line label="Sell">
         {s.entryPrice ? <>Sold at <b>{rupees(s.entryPrice)}</b> at 9:20 am</> : <>At <b>9:20 am</b>. Last price {rupees(s.referencePrice)}</>}
       </Line>
-      <Line label="Buy back">At <b>3:15 pm</b>, or sooner if it rises to <b>{rupees(s.stopPrice)}</b></Line>
+      <Line label="Buy back"><b>At 3:15 pm</b> the same day, at whatever the price is</Line>
+      <Line label="Get out at"><b className="vt-down">{rupees(s.stopPrice)}</b>. Buy back at once if it rises this far (3% above your sell price)</Line>
       {s.state !== 'waiting' && s.state !== 'missed' && (
         <Line label={s.state === 'open' ? 'Now' : 'Result'}>
           {rupees(s.lastPrice)} <Move pct={s.movePct} digits={2} />
@@ -172,8 +175,8 @@ function RuleHead({ paper, title, sure, idea, boxes, asOf }: {
 function Tally({ open, tally }: { open: number; tally: { trades: number; wins: number; avgNetPct: number } }) {
   return (
     <div className="vt-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-      <Stat label="Open now" value={open} />
-      <Stat label="Finished" value={tally.trades} />
+      <Stat label="Being followed" value={open} />
+      <Stat label="Ended" value={tally.trades} />
       <Stat label="Made money" value={tally.trades ? `${tally.wins} of ${tally.trades}` : 'n/a'} />
       <Stat label="Average gain" value={tally.trades ? signedPct(tally.avgNetPct) : 'n/a'} tone={tally.trades ? (tally.avgNetPct >= 0 ? 'vt-up' : 'vt-down') : undefined} />
     </div>
@@ -183,7 +186,7 @@ function Tally({ open, tally }: { open: number; tally: { trades: number; wins: n
 const Sub = ({ children }: { children: React.ReactNode }) => <h3 className="vt-sub">{children}</h3>
 const Empty = ({ children }: { children: React.ReactNode }) => <div className="vt-muted" style={{ fontSize: 14 }}>{children}</div>
 const sellTag = (text: string) => <span className="vt-tag vt-tag-sell">{text}</span>
-const OPEN_HEAD = ['Stock', 'Bought on', 'Bought at', 'Now', 'Change', 'Sell on']
+const OPEN_HEAD = ['Stock', 'Signal on', 'Price then', 'Now', 'Change', 'Sell on']
 
 interface ClosedRow { symbol: string; signalDate: string; entryDate: string | null; entryPrice: number | null; exitDate: string | null; exitPrice: number | null; netPct: number | null }
 function ClosedTrades({ rows }: { rows: ClosedRow[] }) {
@@ -473,27 +476,25 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="Before a dividend" sure="not sure" asOf={dividends.asOf}
                 idea="Buy when a big dividend is announced and sell just before the date."
-                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell if it falls', 'No rule'], ['Sell', 'The trading day before the date, after 3 pm']]}
+                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell on', 'The trading day before the date, after 3 pm'], ['Get out at', 'No tested price']]}
               />
-              <Tally open={dividends.open.length} tally={dividends.tally} />
-              <Sub>New buys</Sub>
+              <Sub>New signals ({dividends.fresh.length})</Sub>
               {dividends.fresh.length === 0 ? <Empty>No big dividend announced right now.</Empty> : (
                 <>
                   <div className="vt-cards">
                     {dividends.fresh.map((r: DividendRow) => {
                       const price = r.lastPrice ?? r.signalClose
                       return (
-                        <BuyCard key={r.symbol + r.signalDate} symbol={r.symbol} paper amount={positionAmount} price={price}
-                          buyOn={dayWord} sell={`${shortDay(r.sellOn)}, after 3 pm`} guide={dividendGuide(price)}
-                          why={<>Dividend of {rupees(r.amount)} a share on {shortDay(r.exDate)}. That is {r.yieldPct}% of the price.</>} />
+                        <PracticeCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price}
+                          buyOn={dayWord} sellOn={shortDay(r.sellOn)} guide={dividendGuide(price)}
+                          why={<>It pays a dividend of {rupees(r.amount)} a share on {shortDay(r.exDate)}, which is {r.yieldPct}% of the price. Shares often rise in the days before a big dividend. Sell before the date, because the price drops by about the dividend on it.</>} />
                       )
                     })}
                   </div>
-                  <GuideNote />
                 </>
               )}
-              <Sub>Open trades ({dividends.open.length})</Sub>
-              {dividends.open.length === 0 ? <Empty>None open.</Empty> : (
+              <Followed count={dividends.open.length} tally={dividends.tally}>
+              {dividends.open.length === 0 ? <Empty>None right now.</Empty> : (
                 <Table
                   head={OPEN_HEAD} numeric={[2, 3]} keys={dividends.open.map(r => r.symbol + r.signalDate)}
                   rows={dividends.open.map(r => [
@@ -502,6 +503,7 @@ export default function SignalsTab() {
                   ])}
                 />
               )}
+              </Followed>
               <ClosedTrades rows={dividends.closed} />
               <More summary="How it did in the past">
                 Over 15 years this beat the market by 2% to 3.3% a trade.
@@ -516,27 +518,25 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="Before a share split" sure="not sure yet" asOf={splits.asOf}
                 idea="Buy when a share split date is announced and sell just before it."
-                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell if it falls', 'No rule'], ['Sell', 'The trading day before the split, after 3 pm']]}
+                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell on', 'The trading day before the split, after 3 pm'], ['Get out at', 'No tested price']]}
               />
-              <Tally open={splits.open.length} tally={splits.tally} />
-              <Sub>New buys</Sub>
+              <Sub>New signals ({splits.fresh.length})</Sub>
               {splits.fresh.length === 0 ? <Empty>No new share split announced. They come once or twice a month.</Empty> : (
                 <>
                   <div className="vt-cards">
                     {splits.fresh.map((r: SplitRow) => {
                       const price = r.lastPrice ?? r.signalClose
                       return (
-                        <BuyCard key={r.symbol + r.signalDate} symbol={r.symbol} paper amount={positionAmount} price={price}
-                          buyOn={dayWord} sell={`${shortDay(r.sellOn)}, after 3 pm`} guide={splitGuide(price)}
-                          why={<>Share split on {shortDay(r.exDate)}: {r.split}.</>} />
+                        <PracticeCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price}
+                          buyOn={dayWord} sellOn={shortDay(r.sellOn)} guide={splitGuide(price)}
+                          why={<>Its shares split on {shortDay(r.exDate)}: {r.split}. Shares often rise in the days before a split and lag after it, so sell the day before.</>} />
                       )
                     })}
                   </div>
-                  <GuideNote />
                 </>
               )}
-              <Sub>Open trades ({splits.open.length})</Sub>
-              {splits.open.length === 0 ? <Empty>None open.</Empty> : (
+              <Followed count={splits.open.length} tally={splits.tally}>
+              {splits.open.length === 0 ? <Empty>None right now.</Empty> : (
                 <Table
                   head={OPEN_HEAD} numeric={[2, 3]} keys={splits.open.map(r => r.symbol + r.signalDate)}
                   rows={splits.open.map(r => [
@@ -545,6 +545,7 @@ export default function SignalsTab() {
                   ])}
                 />
               )}
+              </Followed>
               <ClosedTrades rows={splits.closed} />
               <More summary="How it did in the past">
                 Over 231 share splits in 15 years, this beat the market by about 2.1% a trade.
@@ -559,7 +560,7 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="New listings" sure="sure of the warning, not of the buy" asOf={listings.asOf}
                 idea="Stay away before early investors can sell, then try a buy."
-                boxes={[['Buy', '3 trading days after the 30-day date, after 3 pm'], ['Sell if it falls', 'No rule'], ['Sell', `${listings.holdSessions} trading days later, after 3 pm`]]}
+                boxes={[['Buy', '3 trading days after the 30-day date, after 3 pm'], ['Sell on', `${listings.holdSessions} trading days later, after 3 pm`], ['Get out at', 'No tested price']]}
               />
               <Sub>Do not buy now ({listings.avoid.length})</Sub>
               {listings.avoid.length === 0 ? <Empty>No new listing to stay away from right now.</Empty> : (
@@ -574,25 +575,23 @@ export default function SignalsTab() {
                   />
                 </>
               )}
-              <Sub>Practice buys</Sub>
-              <Tally open={listings.open.length} tally={listings.tally} />
+              <Sub>New practice signals ({listings.fresh.length})</Sub>
               {listings.fresh.length === 0 ? <Empty>No new practice buy right now.</Empty> : (
                 <>
                   <div className="vt-cards">
                     {listings.fresh.map((r: ListingRow) => {
                       const price = r.lastPrice ?? r.signalClose
                       return (
-                        <BuyCard key={r.symbol + r.signalDate} symbol={r.symbol} paper amount={positionAmount} price={price}
-                          buyOn={dayWord} sell={`Around ${shortDay(r.sellAbout)}, after 3 pm`} guide={listingGuide(price)}
-                          why={<>{r.name ? `${r.name}. ` : ''}Listed on {day(r.listedOn)}.</>} />
+                        <PracticeCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price}
+                          buyOn={dayWord} sellOn={`About ${shortDay(r.sellAbout)}`} guide={listingGuide(price)}
+                          why={<>{r.name ? `${r.name}. ` : ''}It listed on {shortDay(r.listedOn)}. Early investors could sell from {shortDay(r.lockDate)}, and that selling is now past. New shares often recover in the month after it.</>} />
                       )
                     })}
                   </div>
-                  <GuideNote />
                 </>
               )}
-              <Sub>Open trades ({listings.open.length})</Sub>
-              {listings.open.length === 0 ? <Empty>None open.</Empty> : (
+              <Followed count={listings.open.length} tally={listings.tally}>
+              {listings.open.length === 0 ? <Empty>None right now.</Empty> : (
                 <Table
                   head={OPEN_HEAD} numeric={[2, 3]} keys={listings.open.map(r => r.symbol + r.signalDate)}
                   rows={listings.open.map(r => [
@@ -601,6 +600,7 @@ export default function SignalsTab() {
                   ])}
                 />
               )}
+              </Followed>
               <ClosedTrades rows={listings.closed} />
               <More summary="How it did in the past">
                 In 543 new listings, shares lagged the market by about 1.6% in the week before early investors could sell.
@@ -616,7 +616,7 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="Day trades" sure="not sure"
                 idea="A bet that a stock falls today: sell first, buy back later."
-                boxes={[['Sell', 'At 9:20 am, at the market price'], ['Buy back early', 'If it rises 3% above your sell price'], ['Buy back', 'At 3:15 pm the same day']]}
+                boxes={[['Sell first', 'At 9:20 am, at the market price'], ['Buy back', 'At 3:15 pm the same day'], ['Get out at', '3% above your sell price']]}
               />
               {dayView.signals.length === 0
                 ? <Empty>No day trades right now. Most days have none.</Empty>

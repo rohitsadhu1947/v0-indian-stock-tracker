@@ -23,6 +23,7 @@ export interface Step {
   realMoney: boolean
 }
 
+const inr2 = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
 /** The app's terms in everyday words. */
@@ -45,6 +46,11 @@ function plainWhen(when: string, dayWord: string): string {
 }
 
 function plainThen(a: Action): string {
+  // A buy with a sell price and a get-out price: say both, then the last day
+  if (a.side === 'BUY' && a.sellAt && a.stop) {
+    const last = a.exit.match(/about ([A-Za-z]{3},? \d{1,2} [A-Za-z]{3})/)
+    return `Sell at ${inr2(a.sellAt)}, or get out at ${inr2(a.stop)}${last ? `. If neither comes, sell around ${last[1]}` : ''}`
+  }
   const about = a.exit.match(/about ([A-Za-z]{3},? \d{1,2} [A-Za-z]{3})/)
   if (about) return `Sell around ${about[1]}`
   const on = a.exit.match(/^Sell ([A-Za-z]{3},? \d{1,2} [A-Za-z]{3})/)
