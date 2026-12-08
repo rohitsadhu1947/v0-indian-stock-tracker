@@ -3,6 +3,7 @@
  * on results, opens a paper trade at the next session's average price and
  * closes it 60 sessions later. No orders are placed.
  */
+import { RESULTS_PLAN } from '@/lib/signals/signal-plan'
 import { db } from '@/db'
 import { dailyBars, positionalTrades, resultsDates, userPreferences, users } from '@/db/schema'
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lte } from 'drizzle-orm'
@@ -197,9 +198,10 @@ async function notify(run: PositionalRun, found: Array<{ symbol: string; detail:
       `<b>BUY ${safe(symbol)}</b> (jumped on results)`,
       `Why: up ${d.jumpPct}% over two sessions around results, on ${d.turnoverRatio} times its usual turnover.`,
       `12-month strength: ${strengthLabel(d.strengthRank)} of the ${UNIVERSE_SIZE} most traded stocks.`,
-      `Entry: next session, in the last half hour (after 3 pm). Last close ${rupees(d.signalClose)}.`,
-      `Exit: sell through the day on session ${HOLD_SESSIONS}, about ${roughDateAfter(run.asOf!, HOLD_SESSIONS)}.`,
-      'Stop: none in the tested rule. It can fall a long way before the exit date.', '')
+      `Buy: next trading day, after 3 pm. Last close ${rupees(d.signalClose)}.`,
+      `Sell at: ${RESULTS_PLAN.targetPct}% above your buy price. ${RESULTS_PLAN.reachedOf100} of 100 past trades got there.`,
+      `Get out at: ${RESULTS_PLAN.stopPct}% below your buy price. ${RESULTS_PLAN.fellOf100} of 100 ended there.`,
+      `Or sell on: about ${roughDateAfter(run.asOf!, HOLD_SESSIONS)}, if neither price comes first.`, '')
   }
   if (run.skippedWeak.length) lines.push(`Not bought: ${run.skippedWeak.map(safe).join(', ')}. They jumped on results but are in the bottom fifth on 12-month strength, where the rule earned nothing in testing.`, '')
   for (const symbol of run.dueTomorrow) lines.push(`<b>SELL ${safe(symbol)} next session, spread through the day</b>: its ${HOLD_SESSIONS} sessions are up.`, '')
@@ -210,6 +212,8 @@ async function notify(run: PositionalRun, found: Array<{ symbol: string; detail:
 export interface PositionalRow {
   symbol: string; status: string; signalDate: string
   jumpPct: number | null; turnoverRatio: number | null; signalClose: number | null
+  /** The day the board met to approve the results that set it off. */
+  resultsDate: string | null
   /** 12-month strength among the universe at the signal: 0 weakest, 1 strongest. Null when not known. */
   strengthRank: number | null
   entryDate: string | null; entryPrice: number | null
@@ -243,12 +247,13 @@ export async function positionalView(client: BrokerClient | null): Promise<Posit
     const changes = await priceChanges(live)
     const row = (r: typeof rows[number]): PositionalRow => {
       const d = (r.detail ?? {}) as Record<string, number>
+      const resultsDate = ((r.detail ?? {}) as Record<string, unknown>).resultsDate
       const lastPrice = quotes?.quotes[r.symbol]?.price ?? null
       // A bonus or split since the buy rescales the buy price
       const entryPrice = r.status === 'open' ? entryNow(r, changes) : r.entryPrice
       const held = r.status === 'open' && latestDate ? sessionsHeld(sessions, r.entryDate!, latestDate) : null
       return {
-        symbol: r.symbol, status: r.status, signalDate: r.signalDate, jumpPct: d.jumpPct ?? null, turnoverRatio: d.turnoverRatio ?? null, signalClose: d.signalClose ?? null, strengthRank: d.strengthRank ?? null,
+        symbol: r.symbol, status: r.status, signalDate: r.signalDate, jumpPct: d.jumpPct ?? null, turnoverRatio: d.turnoverRatio ?? null, signalClose: d.signalClose ?? null, resultsDate: typeof resultsDate === 'string' ? resultsDate : null, strengthRank: d.strengthRank ?? null,
         entryDate: r.entryDate, entryPrice, lastPrice,
         movePct: r.status === 'open' && entryPrice && lastPrice ? (lastPrice / entryPrice - 1) * 100 : null,
         sessionsHeld: held,
