@@ -15,13 +15,13 @@ import type { Caution } from '@/lib/positional/caution'
 import CautionNote from './CautionNote'
 import type { DayTradeView, MonthlyView } from '@/lib/signals/service'
 import { sharesFor, type DayTradeSignal, type DayTradeState } from '@/lib/signals/core'
-import { DEFAULT_CAPITAL, LOSS_LIMIT_PCT, nextActions, RESULTS_SLOTS } from '@/lib/signals/actions'
-import { dividendGuide, listingGuide, splitGuide, type PriceGuide } from '@/lib/signals/price-guide'
-import { RESULTS_PLAN, signalPrices, signalState, strengthWords } from '@/lib/signals/signal-plan'
+import { DEFAULT_CAPITAL, nextActions, RESULTS_SLOTS } from '@/lib/signals/actions'
+import { DIVIDEND_PLAN, LISTING_PLAN, RESULTS_PLAN, SPLIT_PLAN, signalPrices, signalState, strengthWords, type EventPlan } from '@/lib/signals/signal-plan'
+import { DayTradeCard, EarlierSignals, NewSignals, PracticeCard, SignalCard, newSignalCount } from './SignalCards'
 import { actionDay, todayActions } from '@/lib/today/core'
-import { monthlyWhat, plainStep, plainText } from '@/lib/today/plain'
+import { monthlyWhat, plainText } from '@/lib/today/plain'
 import { useUIStore } from '@/lib/stores/ui-store'
-import { More, Move, RuleTag, SideTag, Stat, StepRow, Table, dayWithYear as day, rupees, shortDay, signedPct } from './vt'
+import { More, Move, RuleTag, SideTag, Stat, Table, dayWithYear as day, rupees, shortDay, signedPct } from './vt'
 
 const AMOUNT_KEY = 'signals.dayTradeAmount'
 const POSITION_KEY = 'signals.positionAmount'
@@ -40,75 +40,6 @@ const RULES = [
 ] as const
 type RuleId = (typeof RULES)[number]['id']
 
-const STATE: Record<DayTradeState, { text: string; cls: string }> = {
-  waiting: { text: 'Sell at 9:20 am', cls: 'vt-tag vt-tag-paper' },
-  open: { text: 'Open', cls: 'vt-tag vt-tag-live' },
-  stopped: { text: 'Rose 3%: trade over', cls: 'vt-tag vt-tag-sell' },
-  closed: { text: 'Closed at 3:15 pm', cls: 'vt-tag vt-tag-off' },
-  missed: { text: 'No prices that day', cls: 'vt-tag vt-tag-off' },
-}
-
-function Line({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: 'flex', gap: 12, padding: '6px 0', borderBottom: '1px solid var(--vt-line-soft)', fontSize: 14 }}>
-      <div className="vt-muted" style={{ width: 76, flexShrink: 0 }}>{label}</div>
-      <div className="vt-soft">{children}</div>
-    </div>
-  )
-}
-
-/**
- * One signal a reader can act on: what to buy and when, the price to sell at, the price to
- * get out at, the last day, and one short reason. The counts are from the tested rule.
- */
-function SignalCard({ symbol, amount, price, buyOn, lastDay, why, caution }: {
-  symbol: string; amount: number; price: number | null; buyOn: string; lastDay: string | null; why: React.ReactNode; caution?: Caution
-}) {
-  const shares = sharesFor(amount, price)
-  const plan = signalPrices(price)
-  return (
-    <article className="vt-card" style={{ padding: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-        <SideTag side="BUY" />
-        <RuleTag paper={false} />
-        <span className="vt-h3">{symbol}</span>
-      </div>
-      <Line label="Buy"><b>{buyOn}, after 3 pm</b>, at about <b>{rupees(price)}</b>{shares > 0 && <>. {shares.toLocaleString('en-IN')} shares, about {rupees(amount, 0)}</>}</Line>
-      <Line label="Sell at"><b className="vt-up">{rupees(plan?.target)}</b> (+{RESULTS_PLAN.targetPct}%). {RESULTS_PLAN.reachedOf100} of 100 past trades got here</Line>
-      <Line label="Get out at"><b className="vt-down">{rupees(plan?.stop)}</b> (−{RESULTS_PLAN.stopPct}%). {RESULTS_PLAN.fellOf100} of 100 ended here</Line>
-      <Line label="Or sell on">{lastDay ? <><b>{shortDay(lastDay)}</b>, if neither price comes first</> : 'After about 3 months, if neither price comes first'}</Line>
-      <Line label="Why">{why}<CautionNote caution={caution} /></Line>
-      <div className="vt-muted vt-small" style={{ marginTop: 8 }}>Work out both prices again from the price you really pay.</div>
-    </article>
-  )
-}
-
-/**
- * A practice signal with a fixed sell day. These rules were not tested with a sell price or a
- * get-out price, so the card gives the day to sell and where past trades ended, and says so.
- */
-function PracticeCard({ symbol, amount, price, buyOn, sellOn, guide, why }: {
-  symbol: string; amount: number; price: number | null; buyOn: string; sellOn: string; guide: PriceGuide | null; why: React.ReactNode
-}) {
-  const shares = sharesFor(amount, price)
-  const pct = (to: number) => (price ? signedPct((to / price - 1) * 100) : '')
-  return (
-    <article className="vt-card" style={{ padding: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-        <SideTag side="BUY" />
-        <RuleTag paper />
-        <span className="vt-h3">{symbol}</span>
-      </div>
-      <Line label="Buy"><b>{buyOn}, after 3 pm</b>, at about <b>{rupees(price)}</b>{shares > 0 && <>. {shares.toLocaleString('en-IN')} shares, about {rupees(amount, 0)}</>}</Line>
-      <Line label="Sell on"><b>{sellOn}</b>, after 3 pm, at whatever the price is</Line>
-      {guide && <Line label="Usual price then"><b>{rupees(guide.typical)}</b> ({pct(guide.typical)}). {Math.round(guide.wonPct)} of 100 past trades made money</Line>}
-      {guide && <Line label="Range">Half of past trades ended between {rupees(guide.bad)} and {rupees(guide.good)}</Line>}
-      <Line label="Get out at">No tested price. The trade is short, so the sell day is the way out</Line>
-      <Line label="Why">{why}</Line>
-    </article>
-  )
-}
-
 /** The signals the app follows on its own, folded away and named so they do not read as the reader's trades. */
 function Followed({ count, tally, children }: { count: number; tally: { trades: number; wins: number; avgNetPct: number }; children: React.ReactNode }) {
   return (
@@ -119,35 +50,6 @@ function Followed({ count, tally, children }: { count: number; tally: { trades: 
         {children}
       </div>
     </More>
-  )
-}
-
-function DayTradeCard({ s, amount, today }: { s: DayTradeSignal; amount: number; today: string }) {
-  const planPrice = s.entryPrice ?? s.referencePrice
-  const shares = sharesFor(amount, planPrice)
-  const pnl = s.movePct != null && s.entryPrice ? (s.movePct / 100) * s.entryPrice * shares : null
-  return (
-    <article className="vt-card" style={{ padding: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-        <SideTag side="SHORT" />
-        <span className="vt-h3">{s.symbol}</span>
-        <span className={STATE[s.state].cls}>{STATE[s.state].text}</span>
-      </div>
-      <div className="vt-muted vt-small" style={{ marginBottom: 6 }}>{s.tradeDate === today ? 'Today' : day(s.tradeDate)}. {plainText(s.reason)}.</div>
-      <Line label="How many">{shares > 0 ? <><b>{shares.toLocaleString('en-IN')}</b> shares, about {rupees(amount, 0)}</> : 'Set an amount first'}</Line>
-      <Line label="Sell">
-        {s.entryPrice ? <>Sold at <b>{rupees(s.entryPrice)}</b> at 9:20 am</> : <>At <b>9:20 am</b>. Last price {rupees(s.referencePrice)}</>}
-      </Line>
-      <Line label="Buy back"><b>At 3:15 pm</b> the same day, at whatever the price is</Line>
-      <Line label="Get out at"><b className="vt-down">{rupees(s.stopPrice)}</b>. Buy back at once if it rises this far (3% above your sell price)</Line>
-      {s.state !== 'waiting' && s.state !== 'missed' && (
-        <Line label={s.state === 'open' ? 'Now' : 'Result'}>
-          {rupees(s.lastPrice)} <Move pct={s.movePct} digits={2} />
-          {pnl != null && <span className="vt-mono"> ({pnl >= 0 ? '+' : '−'}{rupees(Math.abs(pnl), 0)})</span>}
-          <span className="vt-muted"> before costs of about 0.3%</span>
-        </Line>
-      )}
-    </article>
   )
 }
 
@@ -183,10 +85,13 @@ function Tally({ open, tally }: { open: number; tally: { trades: number; wins: n
   )
 }
 
+/** What the sell and get-out prices did to a practice rule in the test, in three short sentences. */
+const planNote = (p: EventPlan) => `With a sell price ${p.targetPct}% up and a get-out price ${p.stopPct}% down, ${p.reachedOf100} of 100 past trades reached the sell price and ${p.fellOf100} fell to the get-out price. The average gain was ${p.avgPct}% a trade before costs, and the worst trade lost ${Math.abs(p.worstPct)}%. Selling only on the sell day made ${p.plainAvgPct}% a trade, but the worst trade lost ${Math.abs(p.plainWorstPct)}%. Costs are about 0.3% a trade.`
+
 const Sub = ({ children }: { children: React.ReactNode }) => <h3 className="vt-sub">{children}</h3>
 const Empty = ({ children }: { children: React.ReactNode }) => <div className="vt-muted" style={{ fontSize: 14 }}>{children}</div>
 const sellTag = (text: string) => <span className="vt-tag vt-tag-sell">{text}</span>
-const OPEN_HEAD = ['Stock', 'Signal on', 'Price then', 'Now', 'Change', 'Sell on']
+const OPEN_HEAD = ['Stock', 'Buy day', 'Price that day', 'Now', 'Change', 'Sell on']
 
 interface ClosedRow { symbol: string; signalDate: string; entryDate: string | null; entryPrice: number | null; exitDate: string | null; exitPrice: number | null; netPct: number | null }
 function ClosedTrades({ rows }: { rows: ClosedRow[] }) {
@@ -194,7 +99,7 @@ function ClosedTrades({ rows }: { rows: ClosedRow[] }) {
   return (
     <More summary={`Signals that have ended (${rows.length})`}>
       <Table
-        head={['Stock', 'Signal on', 'Price then', 'Ended on', 'Price at the end', 'Change']} numeric={[2, 4]} keys={rows.map(r => r.symbol + r.signalDate)}
+        head={['Stock', 'Buy day', 'Price that day', 'Ended on', 'Price at the end', 'Change']} numeric={[2, 4]} keys={rows.map(r => r.symbol + r.signalDate)}
         rows={rows.map(r => [<b key="s" style={{ color: 'var(--vt-text)' }}>{r.symbol}</b>, r.entryDate && day(r.entryDate), rupees(r.entryPrice), r.exitDate && day(r.exitDate), rupees(r.exitPrice), <Move key="m" pct={r.netPct} />])}
       />
     </More>
@@ -216,8 +121,6 @@ export default function SignalsTab() {
   const [capital, setCapital] = useState(DEFAULT_CAPITAL)
   const [rule, setRule] = useState<RuleId>('results')
   const [done, setDone] = useState<string[]>([])
-  const [showPractice, setShowPractice] = useState(false)
-  const [showDown, setShowDown] = useState(false)
 
   useEffect(() => {
     try { const saved = Number(localStorage.getItem(AMOUNT_KEY)); if (saved >= 1000) setAmount(saved) } catch { /* no storage */ }
@@ -284,9 +187,9 @@ export default function SignalsTab() {
   const dayWord = when.isToday ? 'Today' : shortDay(when.date)
   // The monthly update is one row here; its orders are a list on their own page
   const todo = todayActions(actions, monthly)
-  const steps = todo.items.map(a => plainStep(a, dayWord))
-  const real = steps.filter(s => s.realMoney), practice = steps.filter(s => !s.realMoney)
-  const total = real.length + (todo.plan ? 1 : 0)
+  // New signals are cards; sells of earlier signals are one folded note, since the app does not know what the reader bought
+  const earlier = [...todo.items, ...todo.optional].filter(a => a.side === 'SELL')
+  const total = (todo.plan ? 1 : 0) + newSignalCount({ positional, dividends, splits, listings, dayTrades: dayView?.signals ?? [] }, today).real
   const loadingRest = positional === undefined || monthly === undefined
   const toPast = () => setActiveTab('evidence')
   const pastLink = <button className="vt-link-btn vt-small" onClick={toPast}>See all the checks</button>
@@ -326,54 +229,13 @@ export default function SignalsTab() {
               <div className="vt-step-extra">{todo.plan.sells > 0 && todo.plan.buys > 0 ? 'Sell first, then buy. ' : ''}<button className="vt-link-btn" style={{ fontSize: 14 }} onClick={() => setActiveTab('plan')}>See the list</button></div>
             </div>
           )}
-          {real.map((s, i) => (
-            <div key={s.key} className="vt-stack" style={{ gap: 4 }}>
-              <StepRow n={i + 1 + (todo.plan ? 1 : 0)} step={s} done={done.includes(s.key)} onDone={on => mark(s.key, on)} />
-              {cautions[s.symbol] && <div style={{ fontSize: 15, paddingLeft: 4 }}><CautionNote caution={cautions[s.symbol]} /></div>}
-            </div>
-          ))}
-          {total === 0 && (
-            loadingRest
-              ? <div className="loading">Loading the rest…</div>
-              : <div className="vt-card vt-soft">Nothing to buy or sell {when.isToday ? 'today' : `on ${dayWord}`}. New steps come each evening after 8:30 pm.</div>
-          )}
+          {total === 0 && !loadingRest && !todo.plan && <div className="vt-muted" style={{ fontSize: 14 }}>Nothing on the to-do list {when.isToday ? 'today' : `for ${dayWord}`}.</div>}
 
-          {(practice.length > 0 || todo.optional.length > 0) && (
-            <div className="vt-card vt-line-list">
-              {practice.length > 0 && (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{practice.length} practice {practice.length === 1 ? 'trade' : 'trades'}</div>
-                      <div className="vt-muted vt-small">We are still trying these out. No real money yet.</div>
-                    </div>
-                    <button className="vt-btn" onClick={() => setShowPractice(v => !v)}>{showPractice ? 'Hide' : 'Show'}</button>
-                  </div>
-                  {showPractice && (
-                    <div className="vt-stack" style={{ gap: 6, marginTop: 10, fontSize: 14 }}>
-                      {practice.map(s => <div key={s.key}><b>{s.verb} {s.symbol}</b> <span className="vt-muted">· {s.howMany} · {s.when}{s.then ? ` · ${s.then}` : ''}</span></div>)}
-                    </div>
-                  )}
-                </div>
-              )}
-              {todo.optional.length > 0 && (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{todo.optional.length} {todo.optional.length === 1 ? 'stock is' : 'stocks are'} down more than {LOSS_LIMIT_PCT}%</div>
-                      <div className="vt-muted vt-small">You do not have to sell. Selling now only limits the loss.</div>
-                    </div>
-                    <button className="vt-btn" onClick={() => setShowDown(v => !v)}>{showDown ? 'Hide' : 'Show'}</button>
-                  </div>
-                  {showDown && (
-                    <div className="vt-stack" style={{ gap: 6, marginTop: 10, fontSize: 14 }}>
-                      {todo.optional.map(a => <div key={a.key}><b>{a.symbol}</b> <span className="vt-muted">· {plainStep(a, dayWord).why} · now {rupees(a.price)}</span></div>)}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+          <h2 className="vt-eyebrow" style={{ marginTop: 12 }}>New signals {when.isToday ? 'today' : `for ${dayWord}`}</h2>
+          {loadingRest
+            ? <div className="loading">Loading the signals…</div>
+            : <NewSignals views={{ positional, dividends, splits, listings, dayTrades: dayView.signals }} today={today} dayWord={dayWord} perStock={positionAmount} perDayTrade={amount} cautions={cautions} />}
+          <EarlierSignals sells={earlier} dayWord={dayWord} />
 
           <More summary="Change amounts">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -439,7 +301,7 @@ export default function SignalsTab() {
                   <div>These are not your trades. The app gave these signals in the last 3 months and follows each one to see how it does.</div>
                   {positional.open.length === 0 ? <Empty>None right now.</Empty> : (
                     <Table
-                      head={['Stock', 'Signal on', 'Price then', 'Now', 'Change', 'Sell at', 'Get out at', 'Where it is']} numeric={[2, 3, 5, 6]} keys={positional.open.map(r => r.symbol + r.signalDate)}
+                      head={['Stock', 'Buy day', 'Price that day', 'Now', 'Change', 'Sell at', 'Get out at', 'Where it is']} numeric={[2, 3, 5, 6]} keys={positional.open.map(r => r.symbol + r.signalDate)}
                       rows={positional.open.map(r => {
                         const plan = signalPrices(r.entryPrice)
                         const state = signalState(r.entryPrice, r.lastPrice)
@@ -476,7 +338,7 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="Before a dividend" sure="not sure" asOf={dividends.asOf}
                 idea="Buy when a big dividend is announced and sell just before the date."
-                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell on', 'The trading day before the date, after 3 pm'], ['Get out at', 'No tested price']]}
+                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell at', `${DIVIDEND_PLAN.targetPct}% up, or the trading day before the date`], ['Get out at', `${DIVIDEND_PLAN.stopPct}% down`]]}
               />
               <Sub>New signals ({dividends.fresh.length})</Sub>
               {dividends.fresh.length === 0 ? <Empty>No big dividend announced right now.</Empty> : (
@@ -486,7 +348,7 @@ export default function SignalsTab() {
                       const price = r.lastPrice ?? r.signalClose
                       return (
                         <PracticeCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price}
-                          buyOn={dayWord} sellOn={shortDay(r.sellOn)} guide={dividendGuide(price)}
+                          buyOn={dayWord} sellOn={shortDay(r.sellOn)} plan={DIVIDEND_PLAN}
                           why={<>It pays a dividend of {rupees(r.amount)} a share on {shortDay(r.exDate)}, which is {r.yieldPct}% of the price. Shares often rise in the days before a big dividend. Sell before the date, because the price drops by about the dividend on it.</>} />
                       )
                     })}
@@ -508,7 +370,7 @@ export default function SignalsTab() {
               <More summary="How it did in the past">
                 Over 15 years this beat the market by 2% to 3.3% a trade.
                 It is weak now. Dividends are announced later than before, and since 2023 the gain is about 0.5%.
-                Practice only. No real money yet. {pastLink}
+                {planNote(DIVIDEND_PLAN)} Practice only. No real money yet. {pastLink}
               </More>
             </div>
           ) : <div className={dividends === undefined ? 'loading' : 'error'}>{dividends === undefined ? 'Loading…' : 'This could not be loaded. Please try again.'}</div>)}
@@ -518,7 +380,7 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="Before a share split" sure="not sure yet" asOf={splits.asOf}
                 idea="Buy when a share split date is announced and sell just before it."
-                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell on', 'The trading day before the split, after 3 pm'], ['Get out at', 'No tested price']]}
+                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell at', `${SPLIT_PLAN.targetPct}% up, or the trading day before the split`], ['Get out at', `${SPLIT_PLAN.stopPct}% down`]]}
               />
               <Sub>New signals ({splits.fresh.length})</Sub>
               {splits.fresh.length === 0 ? <Empty>No new share split announced. They come once or twice a month.</Empty> : (
@@ -528,7 +390,7 @@ export default function SignalsTab() {
                       const price = r.lastPrice ?? r.signalClose
                       return (
                         <PracticeCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price}
-                          buyOn={dayWord} sellOn={shortDay(r.sellOn)} guide={splitGuide(price)}
+                          buyOn={dayWord} sellOn={shortDay(r.sellOn)} plan={SPLIT_PLAN}
                           why={<>Its shares split on {shortDay(r.exDate)}: {r.split}. Shares often rise in the days before a split and lag after it, so sell the day before.</>} />
                       )
                     })}
@@ -550,7 +412,7 @@ export default function SignalsTab() {
               <More summary="How it did in the past">
                 Over 231 share splits in 15 years, this beat the market by about 2.1% a trade.
                 Just over half the trades made money. The worst lost 19%.
-                That is only about 15 trades a year, so it is practice only for now. {pastLink}
+                {planNote(SPLIT_PLAN)} That is only about 15 trades a year, so it is practice only for now. {pastLink}
               </More>
             </div>
           ) : <div className={splits === undefined ? 'loading' : 'error'}>{splits === undefined ? 'Loading…' : 'This could not be loaded. Please try again.'}</div>)}
@@ -560,7 +422,7 @@ export default function SignalsTab() {
               <RuleHead
                 paper title="New listings" sure="sure of the warning, not of the buy" asOf={listings.asOf}
                 idea="Stay away before early investors can sell, then try a buy."
-                boxes={[['Buy', '3 trading days after the 30-day date, after 3 pm'], ['Sell on', `${listings.holdSessions} trading days later, after 3 pm`], ['Get out at', 'No tested price']]}
+                boxes={[['Buy', '3 trading days after the 30-day date, after 3 pm'], ['Sell at', `${LISTING_PLAN.targetPct}% up, or ${listings.holdSessions} trading days later`], ['Get out at', `${LISTING_PLAN.stopPct}% down`]]}
               />
               <Sub>Do not buy now ({listings.avoid.length})</Sub>
               {listings.avoid.length === 0 ? <Empty>No new listing to stay away from right now.</Empty> : (
@@ -583,7 +445,7 @@ export default function SignalsTab() {
                       const price = r.lastPrice ?? r.signalClose
                       return (
                         <PracticeCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price}
-                          buyOn={dayWord} sellOn={`About ${shortDay(r.sellAbout)}`} guide={listingGuide(price)}
+                          buyOn={dayWord} sellOn={`About ${shortDay(r.sellAbout)}`} plan={LISTING_PLAN}
                           why={<>{r.name ? `${r.name}. ` : ''}It listed on {shortDay(r.listedOn)}. Early investors could sell from {shortDay(r.lockDate)}, and that selling is now past. New shares often recover in the month after it.</>} />
                       )
                     })}
@@ -606,7 +468,7 @@ export default function SignalsTab() {
                 In 543 new listings, shares lagged the market by about 1.6% in the week before early investors could sell.
                 The practice buy beat the market by about 2.3%, but only 52% of trades made money.
                 It is weak: a few big winners made most of the gain. Practice only.
-                The app cannot yet spot companies split off from another, which have no such dates. {pastLink}
+                {planNote(LISTING_PLAN)} The app cannot yet spot companies split off from another, which have no such dates. {pastLink}
               </More>
             </div>
           ) : <div className={listings === undefined ? 'loading' : 'error'}>{listings === undefined ? 'Loading…' : 'This could not be loaded. Please try again.'}</div>)}

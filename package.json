@@ -34,6 +34,7 @@
     "research:avoid-after-split": "tsx scripts/research/avoid-after-split.ts",
     "research:stops-targets": "tsx scripts/research/stops-targets.ts",
     "research:dividend-and-dip": "tsx scripts/research/dividend-and-dip.ts",
+    "research:event-exits": "tsx scripts/research/event-exits.ts",
     "research:price-guide": "tsx scripts/research/price-guide.ts",
     "research:three-ideas": "tsx scripts/research/three-ideas.ts",
     "research:growth-dip": "tsx scripts/research/growth-dip.ts",

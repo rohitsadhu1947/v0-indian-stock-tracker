@@ -9,6 +9,7 @@
  * price made more a year with much deeper falls, and the page says so.
  */
 import tested from '@/research/results/stops-targets.json'
+import eventExits from '@/research/results/event-exits.json'
 
 interface TestedRow { key: string; cagrPct: number; maxDrawdownPct: number; trades: number; hitTargetPct: number; stoppedPct: number }
 const rows = tested.rows as unknown as TestedRow[]
@@ -55,4 +56,47 @@ export function strengthWords(rank: number | null | undefined): string {
   if (rank == null) return ''
   const ahead = Math.round(rank * 100)
   return ahead >= 80 ? `Over 12 months it has done better than ${ahead} of 100 big stocks` : ahead >= 40 ? `Over 12 months it is ahead of ${ahead} of 100 big stocks` : `Over 12 months it has been weaker than most big stocks`
+}
+
+interface ExitRow { targetPct: number | null; stopPct: number | null; trades: number; avgPct: number; reachedSellPct: number; reachedGetOutPct: number; soldOnDayPct: number; worstPct: number }
+
+export interface EventPlan {
+  targetPct: number
+  stopPct: number
+  trades: number
+  /** Of 100 past trades: reached the sell price, fell to the get-out price, or were sold on the sell day. */
+  reachedOf100: number
+  fellOf100: number
+  soldOnDayOf100: number
+  /** Average gain a trade before costs with this plan, and with no sell or get-out price at all. */
+  avgPct: number
+  plainAvgPct: number
+  worstPct: number
+  plainWorstPct: number
+}
+
+/** One tested pair from research/results/event-exits.json, with the plain rule beside it. */
+function eventPlan(rows: ExitRow[], targetPct: number, stopPct: number): EventPlan {
+  const row = rows.find(r => r.targetPct === targetPct && r.stopPct === stopPct)!
+  const plain = rows.find(r => r.targetPct == null && r.stopPct == null)!
+  const reached = Math.round(row.reachedSellPct), fell = Math.round(row.reachedGetOutPct)
+  return {
+    targetPct, stopPct, trades: row.trades, reachedOf100: reached, fellOf100: fell, soldOnDayOf100: 100 - reached - fell,
+    avgPct: row.avgPct, plainAvgPct: plain.avgPct, worstPct: row.worstPct, plainWorstPct: plain.worstPct,
+  }
+}
+
+/**
+ * The practice signals. No pair beat selling on the sell day: every sell price and
+ * get-out price tested lowered the average gain. These are the widest pairs tested,
+ * which gave up the least, and they cut the worst loss.
+ */
+export const SPLIT_PLAN = eventPlan(eventExits.splitBuy as ExitRow[], 8, 8)
+export const DIVIDEND_PLAN = eventPlan(eventExits.dividendBuy as ExitRow[], 8, 8)
+export const LISTING_PLAN = eventPlan(eventExits.listingBuy as ExitRow[], 20, 12)
+
+/** The sell price and get-out price of a practice signal for a buy price. Null without a price. */
+export function eventPrices(buyPrice: number | null | undefined, plan: EventPlan): SignalPrices | null {
+  if (!buyPrice || !(buyPrice > 0)) return null
+  return { target: round2(buyPrice * (1 + plan.targetPct / 100)), stop: round2(buyPrice * (1 - plan.stopPct / 100)) }
 }
