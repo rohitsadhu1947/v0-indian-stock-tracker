@@ -11,6 +11,7 @@ import type { DividendView } from '@/lib/positional/dividend-service'
 import type { ListingView } from '@/lib/positional/listing-service'
 import { sharesFor, type DayTradeSignal } from './core'
 import type { MonthlyView } from './service'
+import { RESULTS_PLAN, signalPrices } from './signal-plan'
 import { dividendGuide, listingGuide, planGuide, resultsGuide, splitGuide, type PriceGuide } from './price-guide'
 
 /** Positions the results-buy book holds at once in testing. */
@@ -43,6 +44,8 @@ export interface Action {
   stop: number | null
   stopNote: string
   target: string
+  /** The price to sell at, when the rule was tested with one. */
+  sellAt?: number | null
   /** Where past signals of this rule ended, as prices. Buys only. */
   guide: PriceGuide | null
   exit: string
@@ -102,11 +105,13 @@ export function nextActions(input: {
     }
     for (const r of positional.fresh) {
       const price = r.lastPrice ?? r.signalClose
+      const plan = signalPrices(price)
       out.push({
         key: `results-buy-${r.symbol}`, side: 'BUY', symbol: r.symbol, rule: 'Results buy', paper: false, optional: false,
         when: 'Next session, after 3 pm', shares: sharesFor(perStock, price), price, priceNote: 'Any price. In testing it did not matter how far the stock had moved that day',
-        stop: price ? round2(price * (1 - LOSS_LIMIT_PCT / 100)) : null, stopNote: `Optional: ${LOSS_LIMIT_PCT}% below your buy price`,
-        target: 'None. Targets cut the return in testing', guide: resultsGuide(price, r.strengthRank), exit: r.exitAbout ? `Sell on session ${positional.holdSessions}, about ${shortDay(r.exitAbout)}` : `Sell on session ${positional.holdSessions}`,
+        stop: plan?.stop ?? null, stopNote: `${RESULTS_PLAN.stopPct}% below your buy price`,
+        target: `${RESULTS_PLAN.targetPct}% above your buy price`, sellAt: plan?.target ?? null,
+        guide: resultsGuide(price, r.strengthRank), exit: r.exitAbout ? `Sell on session ${positional.holdSessions}, about ${shortDay(r.exitAbout)}` : `Sell on session ${positional.holdSessions}`,
         why: `Up ${r.jumpPct}% around results on ${r.turnoverRatio} times its usual turnover`,
       })
     }
