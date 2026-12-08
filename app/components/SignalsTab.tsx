@@ -17,6 +17,7 @@ import type { DayTradeView, MonthlyView } from '@/lib/signals/service'
 import { sharesFor, type DayTradeSignal, type DayTradeState } from '@/lib/signals/core'
 import { DEFAULT_CAPITAL, LOSS_LIMIT_PCT, nextActions, RESULTS_SLOTS } from '@/lib/signals/actions'
 import { dividendGuide, listingGuide, resultsGuide, splitGuide, typicalLow, type PriceGuide } from '@/lib/signals/price-guide'
+import { RESULTS_PLAN, signalPrices, signalState, strengthWords } from '@/lib/signals/signal-plan'
 import { actionDay, todayActions } from '@/lib/today/core'
 import { monthlyWhat, plainStep, plainText } from '@/lib/today/plain'
 import { useUIStore } from '@/lib/stores/ui-store'
@@ -87,6 +88,32 @@ function BuyCard({ symbol, paper, why, amount, price, buyOn, sell, guide, cautio
           </More>
         </div>
       )}
+    </article>
+  )
+}
+
+/**
+ * One signal a reader can act on: what to buy and when, the price to sell at, the price to
+ * get out at, the last day, and one short reason. The counts are from the tested rule.
+ */
+function SignalCard({ symbol, amount, price, buyOn, lastDay, why, caution }: {
+  symbol: string; amount: number; price: number | null; buyOn: string; lastDay: string | null; why: React.ReactNode; caution?: Caution
+}) {
+  const shares = sharesFor(amount, price)
+  const plan = signalPrices(price)
+  return (
+    <article className="vt-card" style={{ padding: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+        <SideTag side="BUY" />
+        <RuleTag paper={false} />
+        <span className="vt-h3">{symbol}</span>
+      </div>
+      <Line label="Buy"><b>{buyOn}, after 3 pm</b>, at about <b>{rupees(price)}</b>{shares > 0 && <>. {shares.toLocaleString('en-IN')} shares, about {rupees(amount, 0)}</>}</Line>
+      <Line label="Sell at"><b className="vt-up">{rupees(plan?.target)}</b> (+{RESULTS_PLAN.targetPct}%). {RESULTS_PLAN.reachedOf100} of 100 past trades got here</Line>
+      <Line label="Get out at"><b className="vt-down">{rupees(plan?.stop)}</b> (−{RESULTS_PLAN.stopPct}%). {RESULTS_PLAN.fellOf100} of 100 ended here</Line>
+      <Line label="Or sell on">{lastDay ? <><b>{shortDay(lastDay)}</b>, if neither price comes first</> : 'After about 3 months, if neither price comes first'}</Line>
+      <Line label="Why">{why}<CautionNote caution={caution} /></Line>
+      <div className="vt-muted vt-small" style={{ marginTop: 8 }}>Work out both prices again from the price you really pay.</div>
     </article>
   )
 }
@@ -162,9 +189,9 @@ interface ClosedRow { symbol: string; signalDate: string; entryDate: string | nu
 function ClosedTrades({ rows }: { rows: ClosedRow[] }) {
   if (!rows.length) return null
   return (
-    <More summary={`Finished trades (${rows.length})`}>
+    <More summary={`Signals that have ended (${rows.length})`}>
       <Table
-        head={['Stock', 'Bought on', 'Bought at', 'Sold on', 'Sold at', 'Change']} numeric={[2, 4]} keys={rows.map(r => r.symbol + r.signalDate)}
+        head={['Stock', 'Signal on', 'Price then', 'Ended on', 'Price at the end', 'Change']} numeric={[2, 4]} keys={rows.map(r => r.symbol + r.signalDate)}
         rows={rows.map(r => [<b key="s" style={{ color: 'var(--vt-text)' }}>{r.symbol}</b>, r.entryDate && day(r.entryDate), rupees(r.entryPrice), r.exitDate && day(r.exitDate), rupees(r.exitPrice), <Move key="m" pct={r.netPct} />])}
       />
     </More>
@@ -378,52 +405,64 @@ export default function SignalsTab() {
               <RuleHead
                 paper={false} title="After good results" sure="fairly sure" asOf={positional.asOf}
                 idea="Buy a stock that jumps 8% or more on heavy trading after good results."
-                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell if it falls', `No rule. Your choice: sell at ${LOSS_LIMIT_PCT}% down`], ['Sell', `After ${positional.holdSessions} trading days, about 3 months`]]}
+                boxes={[['Buy', 'The next trading day, after 3 pm'], ['Sell at', `${RESULTS_PLAN.targetPct}% up, or after about 3 months`], ['Get out at', `${RESULTS_PLAN.stopPct}% down`]]}
               />
-              <Tally open={positional.open.length} tally={positional.tally} />
 
-              <Sub>New buys</Sub>
+              <Sub>New signals ({positional.fresh.length})</Sub>
               {positional.fresh.length === 0
-                ? <Empty>No new buys. They come a few a week when companies report results.</Empty>
+                ? <Empty>No new signal today. They come a few a week, in the weeks when companies report results.</Empty>
                 : (
-                  <>
-                    <div className="vt-cards">
-                      {positional.fresh.map((r: PositionalRow) => {
-                        const price = r.lastPrice ?? r.signalClose
-                        return (
-                          <BuyCard key={r.symbol + r.signalDate} symbol={r.symbol} paper={false} amount={positionAmount} price={price} caution={cautions[r.symbol]}
-                            buyOn={dayWord} sell={r.exitAbout ? `Around ${shortDay(r.exitAbout)}` : `After ${positional.holdSessions} trading days`} guide={resultsGuide(price, r.strengthRank)}
-                            why={<>Up {r.jumpPct}% after results, with {r.turnoverRatio} times the usual trading.</>}>
-                            A usual trade dipped to about {rupees(typicalLow(price, 'results'))} on the way and still worked.
-                            Your choice: sell if it falls to {rupees(price ? price * (1 - LOSS_LIMIT_PCT / 100) : null)}.
-                          </BuyCard>
-                        )
-                      })}
-                    </div>
-                    <GuideNote />
-                  </>
+                  <div className="vt-cards">
+                    {positional.fresh.map((r: PositionalRow) => {
+                      const price = r.lastPrice ?? r.signalClose
+                      const strength = strengthWords(r.strengthRank)
+                      return (
+                        <SignalCard key={r.symbol + r.signalDate} symbol={r.symbol} amount={positionAmount} price={price} caution={cautions[r.symbol]}
+                          buyOn={dayWord} lastDay={r.exitAbout}
+                          why={<>
+                            It rose {r.jumpPct}% after its results{r.resultsDate ? ` on ${shortDay(r.resultsDate)}` : ''}, on {r.turnoverRatio} times its normal trading.
+                            {strength && ` ${strength}.`} In our 15-year check, stocks that did this kept rising for about 3 months.
+                          </>} />
+                      )
+                    })}
+                  </div>
                 )}
               {positional.skippedWeak.length > 0 && (
-                <Empty>Not bought: {positional.skippedWeak.map(r => r.symbol).join(', ')}. They have been weak over 12 months.</Empty>
+                <Empty>No signal for {positional.skippedWeak.map(r => r.symbol).join(', ')}. They jumped on results but have been weak for 12 months.</Empty>
               )}
 
-              <Sub>Open trades ({positional.open.length})</Sub>
-              {positional.open.length === 0 ? <Empty>None open.</Empty> : (
-                <Table
-                  head={OPEN_HEAD} numeric={[2, 3]} keys={positional.open.map(r => r.symbol + r.signalDate)}
-                  rows={positional.open.map(r => [
-                    <span key="s"><b>{r.symbol}</b>{isWeak(r.strengthRank) && <> <span className="vt-tag vt-tag-paper">Weak</span></>}<CautionNote caution={cautions[r.symbol]} /></span>,
-                    r.entryDate && day(r.entryDate), rupees(r.entryPrice), rupees(r.lastPrice), <Move key="m" pct={r.movePct} />,
-                    r.sessionsHeld != null && r.sessionsHeld >= positional.holdSessions - 1 ? sellTag('Sell next trading day') : r.exitAbout && day(r.exitAbout),
-                  ])}
-                />
-              )}
+              <More summary={`Earlier signals the app is following (${positional.open.length})`}>
+                <div className="vt-stack" style={{ gap: 10 }}>
+                  <div>These are not your trades. The app gave these signals in the last 3 months and follows each one to see how it does.</div>
+                  {positional.open.length === 0 ? <Empty>None right now.</Empty> : (
+                    <Table
+                      head={['Stock', 'Signal on', 'Price then', 'Now', 'Change', 'Sell at', 'Get out at', 'Where it is']} numeric={[2, 3, 5, 6]} keys={positional.open.map(r => r.symbol + r.signalDate)}
+                      rows={positional.open.map(r => {
+                        const plan = signalPrices(r.entryPrice)
+                        const state = signalState(r.entryPrice, r.lastPrice)
+                        return [
+                          <span key="s"><b>{r.symbol}</b>{isWeak(r.strengthRank) && <> <span className="vt-tag vt-tag-paper">Weak</span></>}<CautionNote caution={cautions[r.symbol]} /></span>,
+                          r.entryDate && day(r.entryDate), rupees(r.entryPrice), rupees(r.lastPrice), <Move key="m" pct={r.movePct} />,
+                          rupees(plan?.target), rupees(plan?.stop),
+                          state === 'at sell price' ? <span key="w" className="vt-tag vt-tag-buy">At its sell price</span>
+                            : state === 'at get-out price' ? sellTag('At its get-out price')
+                              : r.sessionsHeld != null && r.sessionsHeld >= positional.holdSessions - 1 ? sellTag('Last day is next')
+                                : r.exitAbout ? `Open until ${shortDay(r.exitAbout)}` : '',
+                        ]
+                      })}
+                    />
+                  )}
+                  <div>"Where it is" looks at the latest price only. A stock that touched a price earlier and came back still shows as open.</div>
+                </div>
+              </More>
               <ClosedTrades rows={positional.closed} />
               <More summary="How it did in the past">
-                We checked 15 years of prices. Stocks like this beat the market by about 3.7% in {positional.holdSessions} trading days.
-                It made 24% to 29% a year, with a biggest drop of about 50%.
-                Selling at {LOSS_LIMIT_PCT}% down cut the biggest drop to 38% and the yearly gain from 30% to 24%.
-                {positional.open.some(r => isWeak(r.strengthRank)) && ' Stocks marked Weak were bought before a newer check. We would not buy them now.'}
+                We checked this on 15 years of prices, {RESULTS_PLAN.trades.toLocaleString('en-IN')} trades.
+                Of every 100, {RESULTS_PLAN.reachedOf100} reached the sell price, {RESULTS_PLAN.fellOf100} fell to the get-out price and {RESULTS_PLAN.timedOutOf100} were sold on the last day.
+                It made {RESULTS_PLAN.yearlyPct}% a year, with a biggest drop of {RESULTS_PLAN.biggestDropPct}%.
+                Holding every trade for the full 3 months, with no sell or get-out price, made {RESULTS_PLAN.heldYearlyPct}% a year, but with a biggest drop of {RESULTS_PLAN.heldBiggestDropPct}%.
+                The sell price is where most past trades got to. It is not a promise.
+                {positional.open.some(r => isWeak(r.strengthRank)) && ' Stocks marked Weak got their signal before a newer check. They would not get one now.'}
                 {' '}{priceNote(positional.prices)} {pastLink}
               </More>
             </div>
