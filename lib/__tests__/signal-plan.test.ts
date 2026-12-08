@@ -43,3 +43,22 @@ describe('a results buy on the dashboard', () => {
     expect(plainStep({ ...buy, sellAt: null }, 'Tue, 8 Dec').then).toBe('Sell around Tue, 9 Feb')
   })
 })
+
+import { DIVIDEND_PLAN, LISTING_PLAN, SPLIT_PLAN, eventPrices } from '@/lib/signals/signal-plan'
+
+describe('practice signal plans', () => {
+  it('read a tested pair and keep the plain rule beside it', () => {
+    for (const plan of [SPLIT_PLAN, DIVIDEND_PLAN, LISTING_PLAN]) {
+      expect(plan.reachedOf100 + plan.fellOf100 + plan.soldOnDayOf100).toBe(100)
+      // No pair beat selling on the sell day, and each cut the worst loss
+      expect(plan.avgPct).toBeLessThan(plan.plainAvgPct)
+      expect(plan.worstPct).toBeGreaterThan(plan.plainWorstPct)
+    }
+    expect(LISTING_PLAN.targetPct).toBe(20)
+    expect(LISTING_PLAN.stopPct).toBe(12)
+  })
+  it('turn a buy price into the two prices', () => {
+    expect(eventPrices(500, LISTING_PLAN)).toEqual({ target: 600, stop: 440 })
+    expect(eventPrices(null, SPLIT_PLAN)).toBeNull()
+  })
+})

@@ -95,11 +95,17 @@ export function nextActions(input: {
           when: 'Next session, spread through the day', shares: null, price: r.lastPrice, priceNote: 'Any price', stop: null, stopNote: '', target: '', guide: null,
           exit: '', why: `Its ${positional.holdSessions} sessions are up`,
         })
-      } else if (r.movePct != null && r.movePct <= -LOSS_LIMIT_PCT) {
+      } else if (r.movePct != null && r.movePct <= -RESULTS_PLAN.stopPct) {
         out.push({
           key: `results-limit-${r.symbol}`, side: 'SELL', symbol: r.symbol, rule: 'Results buy', paper: false, optional: true,
-          when: 'Next session', shares: null, price: r.lastPrice, priceNote: 'Any price', stop: r.entryPrice ? round2(r.entryPrice * (1 - LOSS_LIMIT_PCT / 100)) : null,
-          stopNote: `${LOSS_LIMIT_PCT}% below the buy price`, target: '', guide: null, exit: '', why: `Down ${Math.abs(r.movePct).toFixed(1)}% from the buy price, past the optional loss limit`,
+          when: 'Next session', shares: null, price: r.lastPrice, priceNote: 'Any price', stop: signalPrices(r.entryPrice)?.stop ?? null,
+          stopNote: `${RESULTS_PLAN.stopPct}% below the buy price`, target: '', guide: null, exit: '', why: `Down ${Math.abs(r.movePct).toFixed(1)}% from the buy price, at its get-out price`,
+        })
+      } else if (r.movePct != null && r.movePct >= RESULTS_PLAN.targetPct) {
+        out.push({
+          key: `results-target-${r.symbol}`, side: 'SELL', symbol: r.symbol, rule: 'Results buy', paper: false, optional: true,
+          when: 'Next session', shares: null, price: r.lastPrice, priceNote: 'Any price', stop: null, stopNote: '',
+          target: `${RESULTS_PLAN.targetPct}% above the buy price`, sellAt: signalPrices(r.entryPrice)?.target ?? null, guide: null, exit: '', why: `Up ${r.movePct.toFixed(1)}% from the buy price, at its sell price`,
         })
       }
     }

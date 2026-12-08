@@ -16,9 +16,9 @@ import type { BrokerHoldingRow, MonthlyPlan } from '@/lib/portfolio/service'
 import type { Brief } from '@/lib/brief/core'
 import { DEFAULT_CAPITAL, RESULTS_SLOTS, nextActions } from '@/lib/signals/actions'
 import { actionDay, bookSnapshot, ideaGroups, todayActions, topNews } from '@/lib/today/core'
-import { moneySummary, plainStep, stepHeadline } from '@/lib/today/plain'
+import { moneySummary, stepHeadline } from '@/lib/today/plain'
 import { useUIStore, type ActiveTab } from '@/lib/stores/ui-store'
-import { StepRow } from './vt'
+import { EarlierSignals, NewSignals, newSignalCount } from './SignalCards'
 
 export interface TodayData {
   /** IST date and minutes past midnight when the page was built. */
@@ -67,8 +67,6 @@ function Money({ title, note, value, today, todayPct, overall, overallPct, overa
 
 export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) => void }) {
   const [done, setDone] = useState<string[]>([])
-  const [showPractice, setShowPractice] = useState(false)
-  const [showDown, setShowDown] = useState(false)
   const doneKey = `today.done.${data.istDate}`
   useEffect(() => {
     try { setDone(JSON.parse(localStorage.getItem(doneKey) ?? '[]')) } catch { /* no storage */ }
@@ -86,11 +84,13 @@ export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) 
     ? nextActions({ today: data.istDate, dayTrades: data.day.signals, positional: data.positional, splits: data.splits, dividends: data.dividends, listings: data.listings, monthly: data.monthly, perStock: data.perStock, perDayTrade: data.perDayTrade })
     : []
   const todo = todayActions(actions, data.monthly)
-  const steps = todo.items.map(a => plainStep(a, dayWord))
-  const real = steps.filter(s => s.realMoney), practice = steps.filter(s => !s.realMoney)
   const PLAN_KEY = 'monthly-plan'
-  const total = real.length + (todo.plan ? 1 : 0)
-  const doneCount = real.filter(s => done.includes(s.key)).length + (todo.plan && done.includes(PLAN_KEY) ? 1 : 0)
+  const views = { positional: data.positional, dividends: data.dividends, splits: data.splits, listings: data.listings, dayTrades: data.day?.signals ?? [] }
+  const fresh = newSignalCount(views, data.istDate)
+  // Sells of earlier signals are one folded note: the app does not know which signals the reader bought
+  const earlier = [...todo.items, ...todo.optional].filter(a => a.side === 'SELL')
+  const total = fresh.real + (todo.plan ? 1 : 0)
+  const doneCount = todo.plan && done.includes(PLAN_KEY) ? 1 : 0
 
   const book = data.plan?.book
   const snapshot = bookSnapshot(data.performance?.book, data.performance?.benchmark ?? [], book?.exists ? book.value : null)
@@ -125,7 +125,6 @@ export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) 
               <div className="vt-step-extra">{todo.plan.sells > 0 && todo.plan.buys > 0 ? 'Sell first, then buy. ' : ''}<button className="vt-link-btn" style={{ fontSize: 14 }} onClick={() => go('plan')}>See the list</button></div>
             </div>
           )}
-          {real.map((s, i) => <StepRow key={s.key} n={i + 1 + (todo.plan ? 1 : 0)} step={s} done={done.includes(s.key)} onDone={on => mark(s.key, on)} />)}
           <div className="vt-muted vt-small">
             This app never places orders. You place them yourself in Kite. Share counts use {rupees(data.perStock)} for each stock.{' '}
             <button className="vt-link-btn vt-small" onClick={() => go('signals')}>Change the amount</button>
@@ -133,42 +132,12 @@ export function TodayView({ data, go }: { data: TodayData; go: (tab: ActiveTab) 
         </section>
       )}
 
-      {(practice.length > 0 || todo.optional.length > 0) && (
-        <section className="vt-card vt-line-list">
-          {practice.length > 0 && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{practice.length} practice {practice.length === 1 ? 'trade' : 'trades'}</div>
-                  <div className="vt-muted vt-small">We are still trying these out. No real money yet.</div>
-                </div>
-                <button className="vt-btn" onClick={() => setShowPractice(v => !v)}>{showPractice ? 'Hide' : 'Show'}</button>
-              </div>
-              {showPractice && (
-                <div className="vt-stack" style={{ gap: 6, marginTop: 10, fontSize: 14 }}>
-                  {practice.map(s => <div key={s.key}><b>{s.verb} {s.symbol}</b> <span className="vt-muted">· {s.howMany} · {s.when}{s.then ? ` · ${s.then}` : ''}</span></div>)}
-                </div>
-              )}
-            </div>
-          )}
-          {todo.optional.length > 0 && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{todo.optional.length} {todo.optional.length === 1 ? 'stock is' : 'stocks are'} down more than 15%</div>
-                  <div className="vt-muted vt-small">You do not have to sell. Selling now only limits the loss.</div>
-                </div>
-                <button className="vt-btn" onClick={() => setShowDown(v => !v)}>{showDown ? 'Hide' : 'Show'}</button>
-              </div>
-              {showDown && (
-                <div className="vt-stack" style={{ gap: 6, marginTop: 10, fontSize: 14 }}>
-                  {todo.optional.map(a => <div key={a.key}><b>{a.symbol}</b> <span className="vt-muted">· {plainStep(a, dayWord).why}</span></div>)}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-      )}
+      <section className="vt-stack" aria-label="New signals">
+        <h2 className="vt-eyebrow">New signals {when.isToday ? 'today' : `for ${dayWord}`}</h2>
+        <NewSignals views={views} today={data.istDate} dayWord={dayWord} perStock={data.perStock} perDayTrade={data.perDayTrade} />
+        <EarlierSignals sells={earlier} dayWord={dayWord} />
+        <div><button className="vt-link-btn vt-small" onClick={() => go('signals')}>See every signal and how each kind has done</button></div>
+      </section>
 
       <section className="vt-stack">
         <h2 className="vt-eyebrow">Your money</h2>

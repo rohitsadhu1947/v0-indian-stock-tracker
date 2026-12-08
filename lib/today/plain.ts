@@ -63,7 +63,9 @@ function plainThen(a: Action): string {
 function plainWhy(a: Action): string {
   if (/sessions are up$/.test(a.why)) return 'You have held it for the planned time'
   const down = a.why.match(/^Down ([\d.]+)% from the buy price/)
-  if (down) return `It is down ${down[1]}% from where it was bought`
+  if (down) return `It is down ${down[1]}% from its buy price, at its get-out price`
+  const up = a.why.match(/^Up ([\d.]+)% from the buy price/)
+  if (up) return `It is up ${up[1]}% from its buy price, at its sell price`
   const jump = a.why.match(/^Up ([\d.]+)% around results on ([\d.]+) times/)
   if (jump) return `It jumped ${jump[1]}% after its results, with ${jump[2]} times the usual trading`
   if (/^The split is on/.test(a.why)) return plainWords(a.why.split('. ')[0]) + '. Shares often lag after a split'
