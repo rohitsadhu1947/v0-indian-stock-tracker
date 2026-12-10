@@ -234,11 +234,22 @@ export const TESTED_RULES: TestedRule[] = [
     rule: 'Buy and sell within the day on common price patterns.',
     metrics: [
       { label: 'Ideas that made money', value: '0 of 22' },
-      { label: 'Best one, a trade', value: '+0.06%' },
+      { label: 'Best one, a trade', value: '+0.03%' },
     ],
     more: 'Opening range, gaps, VWAP, previous high and low, last half hour, strongest and weakest stocks. Most show a real pattern before costs. The count is after costs. The best figure assumes tight costs.',
     verdict: 'Charges of 0.2% to 0.3% a trade take all the gain.',
     source: 'intraday-rules.json',
+  },
+  {
+    id: 'daytrade-futures', status: 'rejected', kind: 'Same-day trades', strength: 'did not work', name: '59 same-day ideas in futures and on the indexes',
+    rule: 'The same-day ideas again in futures, where charges are about half, and on NIFTY and BANKNIFTY.',
+    metrics: [
+      { label: 'Ideas that passed', value: '0 of 59' },
+      { label: 'Charges a trade', value: '0.07% to 0.16%' },
+    ],
+    more: 'Opening range, gaps, VWAP, previous high and low, with the market, after a quiet day, with a sell price, and holding only for the night. 27 on stocks with futures, 18 on NIFTY 5-minute prices, 14 on NIFTY and BANKNIFTY futures. An idea had to make money after charges in 2015–19, 2020–22 and 2023–26.',
+    verdict: 'The patterns are real but smaller than the charges. Buying a 3% gap down made money only on days the whole market fell.',
+    source: 'daytrade-more.json',
   },
   {
     id: 'swing', status: 'rejected', kind: 'Held about 5 days', strength: 'did not work', name: '9 ways to buy a dip for a few days',

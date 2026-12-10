@@ -23,6 +23,8 @@ export interface Plan {
   exit: number
   /** Leave earlier if the price reaches this level against the trade. */
   stop?: number
+  /** Leave earlier if the price reaches this level in favour of the trade. */
+  target?: number
 }
 
 export interface IntradayRule {
@@ -44,7 +46,7 @@ export function vwapBefore(bars: MinuteBar[], end: number): number | null {
 }
 
 /** First close outside the opening range, traded at the next bar's open, with the stop at the far side of the range. */
-function openingRange(rangeMinutes: number, want: 'long' | 'short' | 'either', needVolume = false) {
+export function openingRange(rangeMinutes: number, want: 'long' | 'short' | 'either', needVolume = false) {
   return (s: Session): Plan | null => {
     const end = indexAt(s.bars, minuteOf('09:15') + rangeMinutes)
     if (end < 2) return null
@@ -64,7 +66,7 @@ function openingRange(rangeMinutes: number, want: 'long' | 'short' | 'either', n
 }
 
 /** A gap at the open against the previous close, traded from the second bar. */
-function gap(direction: 'up' | 'down', side: 'long' | 'short', minPct: number) {
+export function gap(direction: 'up' | 'down', side: 'long' | 'short', minPct: number) {
   return (s: Session): Plan | null => {
     if (s.bars.length < 3 || !(s.prevClose > 0)) return null
     const move = (s.bars[0][1] / s.prevClose - 1) * 100
@@ -74,7 +76,7 @@ function gap(direction: 'up' | 'down', side: 'long' | 'short', minPct: number) {
 }
 
 /** First close beyond the previous day's high (buy) or low (sell short), when the day did not open beyond it. */
-function previousRange(side: 'long' | 'short', stopPct: number) {
+export function previousRange(side: 'long' | 'short', stopPct: number) {
   return (s: Session): Plan | null => {
     const level = side === 'long' ? s.prevHigh : s.prevLow
     if (!(level > 0) || !s.bars.length) return null
@@ -92,7 +94,7 @@ function previousRange(side: 'long' | 'short', stopPct: number) {
 }
 
 /** At 10:00: with the trend when the price is clear of VWAP and of the open on the same side. */
-function vwapTrend(side: 'long' | 'short') {
+export function vwapTrend(side: 'long' | 'short') {
   return (s: Session): Plan | null => {
     const i = indexAt(s.bars, minuteOf('10:00'))
     if (i < 3 || s.bars[i][0] > minuteOf('10:10')) return null
@@ -104,7 +106,7 @@ function vwapTrend(side: 'long' | 'short') {
 }
 
 /** At 11:00: against a price stretched 2% from VWAP. */
-function vwapFade(side: 'long' | 'short') {
+export function vwapFade(side: 'long' | 'short') {
   return (s: Session): Plan | null => {
     const i = indexAt(s.bars, minuteOf('11:00'))
     if (i < 6 || s.bars[i][0] > minuteOf('11:10')) return null
@@ -116,7 +118,7 @@ function vwapFade(side: 'long' | 'short') {
 }
 
 /** The last half hour in the direction of the first: prices from the previous close to 09:45 set the side. */
-function lastHalfHour(follow: 'up' | 'down') {
+export function lastHalfHour(follow: 'up' | 'down') {
   return (s: Session): Plan | null => {
     const early = indexAt(s.bars, minuteOf('09:45')), late = indexAt(s.bars, minuteOf('15:00'))
     if (early < 1 || late < 0 || s.bars[late][0] > minuteOf('15:05') || !(s.prevClose > 0)) return null
@@ -148,7 +150,7 @@ export const INTRADAY_RULES: IntradayRule[] = [
 
 export interface PlanResult { ret: number; stopped: boolean; entryMinute: number; exitMinute: number }
 
-/** Carry a plan out on the session's bars. When one bar could have hit the stop, the stop is taken. */
+/** Carry a plan out on the session's bars. When one bar could have hit the stop, the stop is taken, also ahead of the target. */
 export function carryOut(bars: MinuteBar[], plan: Plan): PlanResult | null {
   const start = plan.entryIndex
   if (start < 0 || start >= bars.length || bars[start][0] >= plan.exit) return null
@@ -160,9 +162,14 @@ export function carryOut(bars: MinuteBar[], plan: Plan): PlanResult | null {
   for (let i = start; i < bars.length; i++) {
     const [minute, open, high, low] = bars[i]
     if (i > start && minute >= plan.exit) { exit = open; exitMinute = minute; break }
-    if (plan.stop == null) continue
-    const gapped = sign > 0 ? open <= plan.stop : open >= plan.stop
-    if (gapped || (sign > 0 ? low <= plan.stop : high >= plan.stop)) { exit = gapped ? open : plan.stop; exitMinute = minute; stopped = true; break }
+    if (plan.stop != null) {
+      const gapped = sign > 0 ? open <= plan.stop : open >= plan.stop
+      if (gapped || (sign > 0 ? low <= plan.stop : high >= plan.stop)) { exit = gapped ? open : plan.stop; exitMinute = minute; stopped = true; break }
+    }
+    if (plan.target != null) {
+      const gapped = sign > 0 ? open >= plan.target : open <= plan.target
+      if (gapped || (sign > 0 ? high >= plan.target : low <= plan.target)) { exit = gapped ? open : plan.target; exitMinute = minute; break }
+    }
   }
   return { ret: sign * (exit / entry - 1), stopped, entryMinute: bars[start][0], exitMinute }
 }

@@ -84,3 +84,19 @@ describe('carryOut', () => {
     expect(carryOut(s.bars, { side: 'long', entryIndex: 74, exit: 915 })).toBeNull()
   })
 })
+
+describe('a sell price', () => {
+  it('leaves at the target when the price reaches it', () => {
+    const s = session([100, 100, 101, 103, 106, ...flat(70, 106)])
+    const result = carryOut(s.bars, { side: 'long', entryIndex: 1, exit: 915, stop: 98, target: 104 })!
+    expect(result.stopped).toBe(false)
+    expect(result.ret).toBeCloseTo(0.04, 6)
+  })
+
+  it('takes the stop when one bar reaches both', () => {
+    const bars: MinuteBar[] = [[555, 100, 100, 100, 100, 1], [560, 100, 105, 97, 100, 1], [565, 100, 100, 100, 100, 1]]
+    const result = carryOut(bars, { side: 'long', entryIndex: 1, exit: 915, stop: 98, target: 104 })!
+    expect(result.stopped).toBe(true)
+    expect(result.ret).toBeCloseTo(-0.02, 6)
+  })
+})

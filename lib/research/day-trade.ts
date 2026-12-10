@@ -75,3 +75,19 @@ export function intradayCharges(positionRupees = 50000): number {
   const gst = 0.18 * (brokerage + exchange + sebi)
   return (brokerage + exchange + sebi + stt + stamp + gst) / positionRupees
 }
+
+/**
+ * Charges for a same-day or overnight round trip in futures at Zerodha, as a
+ * fraction of the contract value: brokerage (Rs 20 an order at this size),
+ * STT of 0.05% on the sell side (the rate since 1 April 2026), exchange and
+ * SEBI fees, stamp duty on the buy side, and GST. Slippage is separate.
+ */
+export function futuresCharges(positionRupees = 700000): number {
+  const brokerage = 2 * Math.min(20, positionRupees * 0.0003)
+  const exchange = 2 * positionRupees * 0.0000183
+  const sebi = 2 * positionRupees * 0.000001
+  const stt = positionRupees * 0.0005
+  const stamp = positionRupees * 0.00002
+  const gst = 0.18 * (brokerage + exchange + sebi)
+  return (brokerage + exchange + sebi + stt + stamp + gst) / positionRupees
+}

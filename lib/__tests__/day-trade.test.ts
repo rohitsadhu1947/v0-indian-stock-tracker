@@ -54,3 +54,12 @@ describe('windowReturn and intradayCharges', () => {
     expect(intradayCharges(50000) * 100).toBeCloseTo(0.106, 2)
   })
 })
+
+describe('futures charges', () => {
+  it('come to about 0.06% of a 7 lakh contract, mostly STT', async () => {
+    const { futuresCharges, intradayCharges } = await import('@/lib/research/day-trade')
+    expect(futuresCharges()).toBeGreaterThan(0.0006)
+    expect(futuresCharges()).toBeLessThan(0.00066)
+    expect(futuresCharges()).toBeLessThan(intradayCharges())
+  })
+})
