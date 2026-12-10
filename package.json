@@ -22,6 +22,7 @@
     "research:fo": "tsx scripts/research/fo-signals.ts",
     "research:fo-daytrade": "tsx scripts/research/fo-daytrade.ts",
     "research:intraday": "tsx scripts/research/intraday-rules.ts",
+    "research:daytrade-more": "tsx scripts/research/daytrade-more.ts",
     "research:positional": "tsx scripts/research/positional.ts",
     "research:global": "tsx scripts/research/global-cues.ts",
     "research:crude": "tsx scripts/research/crude-daytrade.ts",
